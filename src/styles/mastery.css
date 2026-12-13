@@ -21,7 +21,7 @@
 .mastery-thresholds li.is-current { font-weight: bold; }
 
 .shelf { margin: 20px 0 28px; display: flex; flex-direction: column; gap: 28px; }
-.shelf-row { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 0 12px 14px; }
+.shelf-row { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; padding: 0 12px 14px; }
 .shelf-board {
   position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
   background: #c79b6a; border: 3px solid var(--ink); box-shadow: 0 6px 0 #9a7148;
@@ -41,5 +41,5 @@ a.shelf-item:hover .product-badge, a.shelf-item:focus-visible .product-badge { t
 }
 
 @media (max-width: 720px) {
-  .shelf-row { grid-template-columns: repeat(3, 1fr); }
+  .shelf-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
