@@ -6,6 +6,8 @@ import { bossUnlocked, levelInfo, pathComplete, resetProgress, totalXp, useProgr
 import { useLocalState, useRunner } from '../ui/hooks';
 import { RunOutput } from '../ui/ResultTable';
 import { href } from '../ui/router';
+import { BadgeMedal, badgeTier, TIER_LABEL } from '../ui/BadgeMedal';
+import { Mascot } from '../ui/Mascot';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
 import { Window } from '../ui/Window';
@@ -24,7 +26,7 @@ export function BossView({ pathId }: { pathId: number }) {
         <ProblemSolver problem={path.boss} nextHref={href({ name: 'path', pathId })} />
       ) : (
         <Window title="Boss jeszcze śpi" icon="dragon">
-          <p>Zalicz quizy wszystkich lekcji tej ścieżki, aby stanąć do walki.</p>
+          <Mascot mood="think" size={56}>Ciii… smok drzemie na zapleczu. Zalicz quizy wszystkich lekcji tej ścieżki, to razem go obudzimy.</Mascot>
           <a className="btn" href={href({ name: 'path', pathId })}>◀ Ścieżka {pathId}</a>
         </Window>
       )}
@@ -47,7 +49,7 @@ export function ConsoleView() {
   const exec = async () => setOut(await run(sql));
   return (
     <div className="console-view">
-      <h1 className="pixel-title">Konsola SQL</h1>
+      <h1 className="pixel-title title-with-icon"><span className="lesson-icon"><Sprite name="magnifier" size={36} /></span> Konsola SQL</h1>
       <p className="muted">Swobodne zapytania na pełnej bazie. Każde wykonuje się w transakcji tylko do odczytu — niczego nie zepsujesz. Schemat masz pod przyciskiem „Schemat”.</p>
       <SqlEditor value={sql} onChange={setSql} onRun={exec} minHeight={220} ariaLabel="Konsola SQL" />
       <div className="row">
@@ -66,24 +68,29 @@ export function BadgesView() {
   const lvl = levelInfo(xp);
   const solved = Object.values(progress.problems).filter((p) => p.solved).length;
   const quizzes = Object.values(progress.quizzes).filter((q) => q.passed).length;
+  const earnedCount = PATHS.filter((p) => pathComplete(p, progress)).length;
   return (
     <div className="badges-view">
       <h1 className="pixel-title">Odznaki i statystyki</h1>
+      <Mascot mood={earnedCount > 0 ? 'cheer' : 'happy'} size={56}>
+        {earnedCount > 0
+          ? `Masz już ${earnedCount} ${earnedCount === 1 ? 'odznakę' : earnedCount < 5 ? 'odznaki' : 'odznak'}! Ramki są brzoskwiniowe, lawendowe i masłowe — im dalsza ścieżka, tym cenniejsza.`
+          : 'Tu trzymamy gablotę z odznakami. Za każdą ukończoną ścieżkę dostajesz jedną — ramki są brzoskwiniowe, lawendowe i masłowe.'}
+      </Mascot>
       <div className="stats">
-        <div className="stat"><span className="stat-num">{lvl.level}</span><span>poziom · {lvl.title}</span></div>
-        <div className="stat"><span className="stat-num">{xp}</span><span>XP</span></div>
-        <div className="stat"><span className="stat-num">{quizzes}</span><span>zaliczone quizy</span></div>
-        <div className="stat"><span className="stat-num">{solved}</span><span>rozwiązane zadania</span></div>
+        <div className="stat stat-pink"><Sprite name="star" size={32} /><span className="stat-num">{lvl.level}</span><span>poziom · {lvl.title}</span></div>
+        <div className="stat stat-butter"><Sprite name="coin" size={32} /><span className="stat-num">{xp}</span><span>XP</span></div>
+        <div className="stat stat-mint"><Sprite name="heart" size={32} /><span className="stat-num">{quizzes}</span><span>zaliczone quizy</span></div>
+        <div className="stat stat-blue"><Sprite name="apple" size={32} /><span className="stat-num">{solved}</span><span>rozwiązane zadania</span></div>
       </div>
       <div className="badge-grid">
         {PATHS.map((p) => {
           const earned = pathComplete(p, progress);
           return (
-            <div key={p.id} className={`badge ${earned ? 'badge-earned' : ''}`}>
-              <div className="badge-medal">
-                <Sprite name={earned ? p.sprite : 'lock'} size={40} dim={!earned} />
-              </div>
+            <div key={p.id} className={`badge badge-${badgeTier(p.id)} ${earned ? 'badge-earned' : ''}`}>
+              <BadgeMedal path={p} earned={earned} />
               <p className="badge-name">{p.badge.name}</p>
+              <p className="badge-tier small">odznaka {TIER_LABEL[badgeTier(p.id)]}</p>
               <p className="small muted">{earned ? p.badge.description : p.lessons.length ? (bossUnlocked(p, progress) ? 'Pokonaj bossa i rozwiąż wszystkie zadania' : `Ukończ ścieżkę ${p.id}`) : 'Ścieżka w przygotowaniu'}</p>
             </div>
           );
