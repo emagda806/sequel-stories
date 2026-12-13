@@ -13,28 +13,30 @@ const sqlSchema = Object.fromEntries(SCHEMA.map((tb) => [tb.name, tb.columns.map
 const theme = EditorView.theme(
   {
     '&': { backgroundColor: 'var(--editor-bg)', color: 'var(--text)', fontSize: '15px' },
-    '.cm-content': { fontFamily: 'var(--font-mono)', caretColor: 'var(--accent)', padding: '10px 0' },
-    '.cm-gutters': { backgroundColor: 'var(--editor-gutter)', color: 'var(--muted)', border: 'none', fontFamily: 'var(--font-mono)' },
-    '.cm-activeLine': { backgroundColor: 'rgba(255,205,75,0.06)' },
-    '.cm-activeLineGutter': { backgroundColor: 'rgba(255,205,75,0.10)' },
-    '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--accent)', borderLeftWidth: '2px' },
-    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(79,179,255,0.30) !important' },
-    '.cm-tooltip': { backgroundColor: 'var(--panel)', border: '2px solid var(--ink)', fontFamily: 'var(--font-mono)' },
-    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--accent)', color: 'var(--ink)' },
+    '.cm-content': { fontFamily: 'var(--font-mono)', caretColor: 'var(--rose-deep)', padding: '10px 0' },
+    '.cm-gutters': { backgroundColor: 'var(--editor-gutter)', color: 'var(--muted)', border: 'none', borderRight: '2px dashed var(--pink)', fontFamily: 'var(--font-mono)' },
+    '.cm-activeLine': { backgroundColor: 'rgba(255,200,221,0.22)' },
+    '.cm-activeLineGutter': { backgroundColor: 'rgba(255,200,221,0.45)' },
+    '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--rose-deep)', borderLeftWidth: '2px' },
+    '&.cm-focused .cm-selectionBackground, .cm-selectionBackground, ::selection': { backgroundColor: 'rgba(189,224,254,0.75) !important' },
+    '.cm-matchingBracket': { backgroundColor: 'rgba(185,243,228,0.9)', outline: 'none' },
+    '.cm-tooltip': { backgroundColor: '#fff', color: 'var(--text)', border: '3px solid var(--ink)', fontFamily: 'var(--font-mono)' },
+    '.cm-tooltip-autocomplete ul li[aria-selected]': { backgroundColor: 'var(--pink)', color: 'var(--ink)' },
     '.cm-placeholder': { color: 'var(--muted)' },
     '.cm-scroller': { minHeight: 'var(--editor-min-h, 140px)' },
   },
-  { dark: true },
+  { dark: false },
 );
 
+/** Jasne, pastelowe podświetlanie — wszystkie kolory mają kontrast ≥ 4.5:1 na tle edytora. */
 const highlight = HighlightStyle.define([
-  { tag: t.keyword, color: '#ffcd4b', fontWeight: 'bold' },
-  { tag: [t.string, t.special(t.string)], color: '#7ee787' },
-  { tag: [t.number, t.bool, t.null], color: '#ff9f43' },
-  { tag: t.comment, color: '#8b7fa8', fontStyle: 'italic' },
-  { tag: [t.operator, t.punctuation], color: '#c9bfe0' },
-  { tag: [t.typeName, t.standard(t.name)], color: '#4fb3ff' },
-  { tag: t.name, color: '#f2ead3' },
+  { tag: t.keyword, color: '#a8295f', fontWeight: 'bold' },
+  { tag: [t.string, t.special(t.string)], color: '#196a4f' },
+  { tag: [t.number, t.bool, t.null], color: '#854d00' },
+  { tag: t.comment, color: '#6e5b78', fontStyle: 'italic' },
+  { tag: [t.operator, t.punctuation], color: '#5e4c69' },
+  { tag: [t.typeName, t.standard(t.name)], color: '#2f62a8' },
+  { tag: t.name, color: '#4a3b52' },
 ]);
 
 interface SqlEditorProps {
