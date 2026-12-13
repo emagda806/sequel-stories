@@ -17,7 +17,7 @@ export const PATHS: Path[] = [
   planned(5, 'Podzapytania i CTE', 'Podzapytania, EXISTS, WITH, rekurencja', 'onigiri', 'Architekt CTE', ['Podzapytania', 'Podzapytania skorelowane', 'CTE (WITH)', 'Rekurencyjne CTE']),
   planned(6, 'Funkcje okna', 'ROW_NUMBER, RANK, LAG/LEAD, sumy narastające, ramki', 'milk', 'Władca Okien', ['OVER i PARTITION BY', 'Rankingi', 'LAG / LEAD', 'Sumy narastające i ramki', 'FIRST_VALUE, NTILE, udziały']),
   planned(7, 'Operacje na zbiorach', 'UNION, UNION ALL, INTERSECT, EXCEPT', 'dango', 'Teoretyk Zbiorów', ['UNION vs UNION ALL', 'INTERSECT i EXCEPT']),
-  planned(8, 'Jakość danych', 'Duplikaty, rozbieżności, spójność', 'egg', 'Detektyw Danych', ['Duplikaty', 'Rozbieżności między tabelami', 'Spójność danych']),
+  planned(8, 'Jakość danych', 'Wyrażenia regularne, duplikaty, rozbieżności, spójność', 'egg', 'Detektyw Danych', ['Wyrażenia regularne', 'Duplikaty', 'Rozbieżności między tabelami', 'Spójność danych']),
   planned(9, 'DDL i DML', 'CREATE TABLE, klucze, INSERT/UPDATE/DELETE, transakcje', 'carrot', 'Budowniczy Tabel', ['CREATE TABLE i klucze', 'INSERT / UPDATE / DELETE', 'Transakcje i upsert']),
   planned(10, 'Wydajność', 'Indeksy, EXPLAIN, partycjonowanie, BigQuery', 'cupcake', 'Optymalizator', ['Indeksy', 'EXPLAIN', 'Partycjonowanie w Postgresie', 'BigQuery: partycje, klastry, koszty']),
 ];
