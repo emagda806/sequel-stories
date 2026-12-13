@@ -30,10 +30,13 @@ describe('XP i odblokowywanie', () => {
   });
   it('poziomy', () => {
     expect(levelInfo(0).level).toBe(1);
-    expect(levelInfo(99).level).toBe(1);
-    expect(levelInfo(100).level).toBe(2);
-    expect(levelInfo(300).level).toBe(3);
-    expect(levelInfo(150)).toMatchObject({ current: 50, needed: 200 });
+    expect(levelInfo(499).level).toBe(1);
+    expect(levelInfo(500)).toMatchObject({ level: 2, current: 0, needed: 600, title: 'Kasa nr 1' });
+    expect(levelInfo(1100).level).toBe(3);
+    // jedna ścieżka (~1100 XP) to najwyżej jeden–dwa poziomy; najwyższy tytuł dopiero przy ~9500 XP
+    expect(levelInfo(1015).title).toBe('Kasa nr 1');
+    expect(levelInfo(9499).level).toBe(10);
+    expect(levelInfo(9500).title).toBe('Arcymistrzyni SQL');
   });
 });
 

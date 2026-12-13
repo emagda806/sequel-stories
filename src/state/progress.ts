@@ -66,14 +66,32 @@ export function totalXp(paths: Path[], pr: Progress): number {
   return xp;
 }
 
-/** Poziomy rosną coraz wolniej: próg n-tego poziomu = 100·n·(n+1)/2. */
+/**
+ * Poziomy rozłożone na cały kurs (ok. 1100 XP na ścieżkę, ok. 11 000 XP łącznie).
+ * Próg poziomu n+1 = 50·n·(n+9): 500, 1100, 1800, 2600, 3500, 4500, 5600, 6800, 8100, 9500.
+ * Mniej więcej jeden poziom na ścieżkę; najwyższy tytuł dopiero pod koniec kursu.
+ */
+const levelThreshold = (n: number) => 50 * n * (n + 9);
+export const LEVEL_TITLES = [
+  'Nowa na zmianie',
+  'Kasa nr 1',
+  'Układaczka półek',
+  'Opiekunka alejki',
+  'Kierowniczka zmiany',
+  'Kierowniczka sklepu',
+  'Analityczka zaopatrzenia',
+  'Analityczka sieci',
+  'Mistrzyni raportów',
+  'Strażniczka danych',
+  'Arcymistrzyni SQL',
+];
+
 export function levelInfo(xp: number): { level: number; current: number; needed: number; title: string } {
   let level = 1;
-  while (xp >= (100 * level * (level + 1)) / 2) level++;
-  const prev = (100 * (level - 1) * level) / 2;
-  const next = (100 * level * (level + 1)) / 2;
-  const titles = ['Nowa na zmianie', 'Kasa nr 1', 'Układacz półek', 'Kierownik zmiany', 'Analityk zaopatrzenia', 'Mistrz raportów', 'Strażnik danych', 'Arcymistrz SQL'];
-  return { level, current: xp - prev, needed: next - prev, title: titles[Math.min(level - 1, titles.length - 1)] };
+  while (xp >= levelThreshold(level)) level++;
+  const prev = level > 1 ? levelThreshold(level - 1) : 0;
+  const next = levelThreshold(level);
+  return { level, current: xp - prev, needed: next - prev, title: LEVEL_TITLES[Math.min(level - 1, LEVEL_TITLES.length - 1)] };
 }
 
 // ------------------------------------------------------------------ odblokowywanie
