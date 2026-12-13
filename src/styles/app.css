@@ -12,6 +12,14 @@
   font-display: swap;
 }
 
+/* Cyfry w zwykłym tekście bierzemy z DotGothic16 — w Pixelify Sans „5” wygląda jak „S”, a „2” jak „Z”. */
+@font-face {
+  font-family: 'Body Digits';
+  src: url('../assets/fonts/DotGothic16-PL.woff2') format('woff2');
+  unicode-range: U+0030-0039;
+  font-display: swap;
+}
+
 :root {
   /* baza */
   --bg: #fff8f0;          /* kremowe tło */
@@ -54,7 +62,7 @@
   --editor-gutter: #fff1f5;
 
   --font-pixel: 'DotGothic16 PL', 'Pixelify Sans', monospace;
-  --font-body: 'Pixelify Sans', 'DotGothic16 PL', system-ui, sans-serif;
+  --font-body: 'Body Digits', 'Pixelify Sans', 'DotGothic16 PL', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --px: 3px; /* „piksel” obrysu */
