@@ -1,5 +1,7 @@
 import { useSyncExternalStore } from 'react';
+import { PATHS } from '../content/paths';
 import type { Lesson, Path, Problem } from '../content/types';
+import { syncRecords, type PathRecord } from '../engine/mastery';
 
 export interface ProblemProgress {
   solved: boolean;
@@ -7,21 +9,27 @@ export interface ProblemProgress {
   revealed: boolean; // czy rozwiązanie zostało odsłonięte przed rozwiązaniem
   sql?: string;
   solvedAt?: string;
+  /** Ile podpowiedzi odsłonięto przed rozwiązaniem (brak = 0). */
+  hintsUsed?: number;
 }
 export interface QuizProgress {
   best: number; // najlepszy wynik 0..1
   passed: boolean;
   attempts: number;
+  /** Wynik pierwszego podejścia 0..1 (brak przy starych zapisach — wtedy liczy się `best`). */
+  first?: number;
 }
 export interface Progress {
   version: 1;
   quizzes: Record<string, QuizProgress>;
   problems: Record<string, ProblemProgress>;
   cardsRead: Record<string, boolean>;
+  /** Najlepszy wynik opanowania każdej ukończonej ścieżki (klucz = id ścieżki). */
+  pathRecords?: Record<string, PathRecord>;
 }
 
 const KEY = 'sequel-stories:progress:v1';
-export const emptyProgress = (): Progress => ({ version: 1, quizzes: {}, problems: {}, cardsRead: {} });
+export const emptyProgress = (): Progress => ({ version: 1, quizzes: {}, problems: {}, cardsRead: {}, pathRecords: {} });
 
 // ------------------------------------------------------------------ XP (czyste funkcje)
 export const XP = {
@@ -39,16 +47,22 @@ export function problemXp(p: Problem, pp: ProblemProgress | undefined): number {
   return Math.round(pp.revealed ? base * XP.revealedFactor : base);
 }
 
+/** XP z bieżącego przejścia ścieżki. */
+export function pathXp(path: Path, pr: Progress): number {
+  let xp = 0;
+  for (const l of path.lessons) {
+    if (pr.cardsRead[l.id]) xp += XP.card;
+    if (pr.quizzes[l.id]?.passed) xp += XP.quiz;
+    for (const p of l.problems) xp += problemXp(p, pr.problems[p.id]);
+  }
+  if (path.boss) xp += problemXp(path.boss, pr.problems[path.boss.id]);
+  return xp;
+}
+
+/** Łączne XP: przy powtórce ścieżki liczy się lepsze z bieżącego przejścia i rekordu. */
 export function totalXp(paths: Path[], pr: Progress): number {
   let xp = 0;
-  for (const path of paths) {
-    for (const l of path.lessons) {
-      if (pr.cardsRead[l.id]) xp += XP.card;
-      if (pr.quizzes[l.id]?.passed) xp += XP.quiz;
-      for (const p of l.problems) xp += problemXp(p, pr.problems[p.id]);
-    }
-    if (path.boss) xp += problemXp(path.boss, pr.problems[path.boss.id]);
-  }
+  for (const path of paths) xp += Math.max(pathXp(path, pr), pr.pathRecords?.[String(path.id)]?.xp ?? 0);
   return xp;
 }
 
@@ -96,11 +110,12 @@ function load(): Progress {
   }
 }
 
-let current: Progress = typeof localStorage !== 'undefined' ? load() : emptyProgress();
+// rekordy liczymy też przy starcie — dla ścieżek ukończonych, zanim pojawiły się poziomy opanowania
+let current: Progress = typeof localStorage !== 'undefined' ? syncRecords(PATHS, load()) : emptyProgress();
 const listeners = new Set<() => void>();
 
 export function updateProgress(fn: (p: Progress) => Progress): void {
-  current = fn(current);
+  current = syncRecords(PATHS, fn(current));
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
@@ -112,6 +127,8 @@ export function updateProgress(fn: (p: Progress) => Progress): void {
 export function resetProgress(): void {
   updateProgress(() => emptyProgress());
 }
+
+export const getProgress = (): Progress => current;
 
 export function useProgress(): Progress {
   return useSyncExternalStore(
@@ -129,7 +146,15 @@ export function recordQuiz(lessonId: string, ratio: number, passed: boolean) {
     const prev = p.quizzes[lessonId];
     return {
       ...p,
-      quizzes: { ...p.quizzes, [lessonId]: { best: Math.max(prev?.best ?? 0, ratio), passed: (prev?.passed ?? false) || passed, attempts: (prev?.attempts ?? 0) + 1 } },
+      quizzes: {
+        ...p.quizzes,
+        [lessonId]: {
+          best: Math.max(prev?.best ?? 0, ratio),
+          passed: (prev?.passed ?? false) || passed,
+          attempts: (prev?.attempts ?? 0) + 1,
+          first: prev ? prev.first : ratio,
+        },
+      },
     };
   });
 }
@@ -143,4 +168,29 @@ export function patchProblem(problemId: string, patch: Partial<ProblemProgress>)
 
 export function markCardRead(lessonId: string) {
   updateProgress((p) => (p.cardsRead[lessonId] ? p : { ...p, cardsRead: { ...p.cardsRead, [lessonId]: true } }));
+}
+
+/** Odnotowuje odsłonięcie podpowiedzi — liczy się tylko, póki zadanie nie jest rozwiązane. */
+export function recordHint(problemId: string, shown: number) {
+  updateProgress((p) => {
+    const prev: ProblemProgress = p.problems[problemId] ?? { solved: false, attempts: 0, revealed: false };
+    if (prev.solved || (prev.hintsUsed ?? 0) >= shown) return p;
+    return { ...p, problems: { ...p.problems, [problemId]: { ...prev, hintsUsed: shown } } };
+  });
+}
+
+/** Czyści quizy i zadania ścieżki, żeby przejść ją od nowa. Rekord (poziom, data, XP) zostaje. */
+export function clearPathProgress(path: Path, pr: Progress): Progress {
+  const quizzes = { ...pr.quizzes };
+  const problems = { ...pr.problems };
+  for (const l of path.lessons) {
+    delete quizzes[l.id];
+    for (const p of l.problems) delete problems[p.id];
+  }
+  if (path.boss) delete problems[path.boss.id];
+  return { ...pr, quizzes, problems };
+}
+
+export function repeatPath(path: Path) {
+  updateProgress((p) => clearPathProgress(path, p));
 }
