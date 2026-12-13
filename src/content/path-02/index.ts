@@ -4,6 +4,7 @@ import { lesson22 } from './lesson-2-2';
 import { lesson23 } from './lesson-2-3';
 import { lesson24 } from './lesson-2-4';
 import { lesson25 } from './lesson-2-5';
+import { lesson26 } from './lesson-2-6';
 
 const BOSS_SOLUTION = `SELECT customer_id,
        last_name || ', ' || first_name AS full_name,
@@ -34,10 +35,10 @@ const wrong = (from: string, to: string) => {
 export const path02: Path = {
   id: 2,
   title: 'Funkcje i wyrażenia',
-  subtitle: 'CASE, COALESCE, NULLIF, teksty, daty, rzutowanie',
+  subtitle: 'CASE, COALESCE, NULLIF, teksty, daty, rzutowanie, PESEL',
   sprite: 'lemon',
   badge: { name: 'Mistrz Wyrażeń', description: 'Ukończona ścieżka 2: Funkcje i wyrażenia.' },
-  lessons: [lesson21, lesson22, lesson23, lesson24, lesson25],
+  lessons: [lesson21, lesson22, lesson23, lesson24, lesson25, lesson26],
   plannedLessons: [],
   boss: {
     id: 'boss-2',
