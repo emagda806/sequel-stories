@@ -61,27 +61,22 @@ export function compareResults(expected: QueryResult, actual: QueryResult | null
   const exp = normalizeRows(expected);
   const act = normalizeRows(actual);
 
-  const counts = new Map<string, number>();
-  for (const r of exp) counts.set(rowKey(r), (counts.get(rowKey(r)) ?? 0) + 1);
-
+  // dopasowanie po wartościach znormalizowanych, ale w różnicy pokazujemy wartości oryginalne
+  const pool = new Map<string, number[]>(); // klucz → indeksy wierszy wzorcowych jeszcze niedopasowanych
+  exp.forEach((r, i) => {
+    const k = rowKey(r);
+    const list = pool.get(k);
+    if (list) list.push(i);
+    else pool.set(k, [i]);
+  });
   const extra: (string | null)[][] = [];
-  for (const r of act) {
-    const k = rowKey(r);
-    const c = counts.get(k) ?? 0;
-    if (c > 0) counts.set(k, c - 1);
-    else extra.push(r);
-  }
-  const missing: (string | null)[][] = [];
-  // zachowujemy kolejność z wyniku wzorcowego
-  const remaining = new Map(counts);
-  for (const r of exp) {
-    const k = rowKey(r);
-    const c = remaining.get(k) ?? 0;
-    if (c > 0) {
-      missing.push(r);
-      remaining.set(k, c - 1);
-    }
-  }
+  act.forEach((r, i) => {
+    const list = pool.get(rowKey(r));
+    if (list && list.length) list.shift();
+    else extra.push(actual.rows[i]);
+  });
+  const missingIdx = [...pool.values()].flat().sort((a, b) => a - b);
+  const missing = missingIdx.map((i) => expected.rows[i]);
 
   if (missing.length || extra.length) {
     return {

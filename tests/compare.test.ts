@@ -62,7 +62,7 @@ describe('compareResults', () => {
     const out = compareResults(expected, actual, { ordered: false });
     if (!out.ok && out.kind === 'rows') {
       expect(out.missing).toEqual([['c', null]]);
-      expect(out.extra).toEqual([['d', '9.00']]);
+      expect(out.extra).toEqual([['d', '9']]); // wartości oryginalne, nie znormalizowane
     } else throw new Error('oczekiwano różnicy wierszy');
   });
 
