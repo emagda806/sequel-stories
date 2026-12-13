@@ -28,6 +28,12 @@ export const lesson23: Lesson = {
       },
       {
         kind: 'example',
+        title: 'Kawałki kodu SKU',
+        sql: "SELECT sku,\n       LEFT(sku, 3)               AS prefix,     -- 3 znaki od lewej: 'SKU'\n       RIGHT(sku, 5)              AS number,     -- 5 znaków od prawej: '10007'\n       SUBSTRING(sku FROM 5)      AS from_5th,   -- od 5. znaku do końca\n       SUBSTRING(sku FROM 5 FOR 2) AS two_chars  -- 2 znaki od 5.\nFROM products\nLIMIT 5;",
+        note: '`LEFT(tekst, n)` bierze **n znaków od początku**, `RIGHT(tekst, n)` **n znaków od końca**. `SUBSTRING` przydaje się, gdy kawałek jest w środku albo znasz pozycję startu, a nie długość.',
+      },
+      {
+        kind: 'example',
         title: 'Brudne e-maile',
         sql: "SELECT customer_id, email,\n       LOWER(TRIM(email)) AS email_clean\nFROM customers\nWHERE email <> LOWER(TRIM(email));",
         note: 'Ten sam adres zapisany wielkimi literami albo ze spacją to dla bazy **inny tekst**. Tak powstają duplikaty klientów.',
@@ -95,6 +101,29 @@ export const lesson23: Lesson = {
       explanation: '`SUBSTRING(tekst FROM start [FOR długość])` — pozycje od 1.',
     },
     {
+      id: 'q2.3.9',
+      kind: 'choice',
+      prompt: "Które wyrażenie zwróci `'10007'` z `sku = 'SKU-10007'`?",
+      options: [
+        { text: '`RIGHT(sku, 5)`', correct: true, why: '5 znaków od końca.' },
+        { text: '`LEFT(sku, 5)`', why: "LEFT liczy od początku: `'SKU-1'`." },
+        { text: '`RIGHT(sku, 4)`', why: "Za mało znaków: `'0007'`." },
+        { text: '`LEFT(sku, -5)`', why: "Ujemne n w LEFT obcina n znaków **z końca**: wynik to `'SKU-'`." },
+      ],
+      explanation: 'LEFT liczy od lewej, RIGHT od prawej.',
+    },
+    {
+      id: 'q2.3.10',
+      kind: 'gap',
+      prompt: 'Uzupełnij: prefiks kodu (`SKU`) i dwie ostatnie cyfry.',
+      template: "SELECT {{0}}(sku, 3) AS prefix,\n       {{1}}(sku, 2) AS last_two\nFROM products;",
+      gaps: [
+        { options: ['LEFT', 'RIGHT', 'TRIM'], answer: 'LEFT', why: { RIGHT: "RIGHT(sku, 3) da trzy ostatnie znaki, np. `'007'`.", TRIM: 'TRIM usuwa spacje, nie wycina fragmentów.' } },
+        { options: ['RIGHT', 'LEFT', 'LENGTH'], answer: 'RIGHT', why: { LEFT: "LEFT(sku, 2) da `'SK'`.", LENGTH: 'LENGTH zwraca liczbę znaków, nie fragment.' } },
+      ],
+      explanation: 'Prefiks jest na początku → LEFT. Końcówka → RIGHT.',
+    },
+    {
       id: 'q2.3.4',
       kind: 'choice',
       prompt: "Dostawca ma NIP zapisany jako `'PL 189-786-40-67'`. Które wyrażenie zwróci same cyfry `1897864067`?",
@@ -129,9 +158,9 @@ export const lesson23: Lesson = {
     {
       id: 'q2.3.7',
       kind: 'order',
-      prompt: 'Ułóż wyrażenie, które z `\'  ANNA@Example.COM \'` robi `\'example.com\'`: najpierw usuń spacje z całego adresu, potem wytnij domenę, na końcu zmniejsz litery. Zapis zaczyna się od funkcji najbardziej zewnętrznej.',
+      prompt: 'Ułóż wyrażenie, które z `\'  ANNA@Example.COM \'` robi `\'example.com\'` w kolejności: TRIM → SPLIT_PART → LOWER. Zapis zaczyna się od funkcji najbardziej zewnętrznej.',
       items: ['LOWER(', 'SPLIT_PART(', 'TRIM(email)', ", '@', 2))"],
-      explanation: "`LOWER(SPLIT_PART(TRIM(email), '@', 2))` — funkcja wykonywana jako ostatnia stoi najbardziej na zewnątrz. Czytaj od środka: TRIM → SPLIT_PART → LOWER.",
+      explanation: "`LOWER(SPLIT_PART(TRIM(email), '@', 2))` — funkcja wykonywana jako ostatnia stoi najbardziej na zewnątrz. Czytaj od środka. Tu wynik wyszedłby ten sam w innej kolejności — ćwiczysz samo zagnieżdżanie.",
     },
     {
       id: 'q2.3.8',
@@ -151,7 +180,7 @@ export const lesson23: Lesson = {
       title: 'Numer bez prefiksu',
       difficulty: 1,
       story: 'Stary system magazynowy przyjmuje tylko numer produktu, bez prefiksu `SKU-`.',
-      task: 'Zwróć **product_id**, **sku** i `sku_number` — ostatnie 5 znaków kodu SKU (jako tekst).',
+      task: 'Zwróć **product_id**, **sku** i `sku_number` — kod SKU bez prefiksu `SKU-`, np. `SKU-10004` → `10004`. Zostaw go jako tekst, bez zamiany na liczbę.',
       hints: ['`RIGHT(sku, 5)` albo `SUBSTRING(sku FROM 5)`.'],
       solution: 'SELECT product_id, sku, RIGHT(sku, 5) AS sku_number\nFROM products;',
       ordered: false,
