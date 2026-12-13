@@ -1,0 +1,210 @@
+import type { Lesson } from '../types';
+
+export const lesson71: Lesson = {
+  id: '7.1',
+  title: 'UNION vs UNION ALL',
+  summary: 'Sklejanie wyników jeden pod drugim: z usuwaniem duplikatów albo bez.',
+  sprite: 'crate',
+  card: {
+    intro:
+      'JOIN dokleja kolumny **obok**, a operacje na zbiorach doklejają wiersze **pod spodem**. `UNION ALL` skleja wyniki dwóch zapytań tak, jak są. `UNION` dodatkowo usuwa powtórzone wiersze. Oba zapytania muszą mieć tyle samo kolumn, a kolumny na tych samych pozycjach muszą mieć zgodne typy.',
+    blocks: [
+      { kind: 'syntax', code: 'SELECT a, b FROM t1\nUNION ALL            -- wszystkie wiersze\nSELECT a, b FROM t2\nORDER BY a;          -- ORDER BY raz, na końcu, dla całości' },
+      {
+        kind: 'example',
+        title: 'Miasta sklepów i dostawców',
+        sql: 'SELECT city FROM stores\nUNION\nSELECT city FROM suppliers\nORDER BY city;',
+        note: 'UNION: 22 różne miasta. Z UNION ALL byłoby 33 wiersze — Lublin czy Warszawa pojawiłyby się kilka razy.',
+      },
+      {
+        kind: 'example',
+        title: 'Jedna lista kontaktów z etykietą źródła',
+        sql: "SELECT 'klient' AS source, first_name || ' ' || last_name AS name, email\nFROM customers\nWHERE email IS NOT NULL\nUNION ALL\nSELECT 'dostawca', name, email\nFROM suppliers\nWHERE email IS NOT NULL;",
+        note: 'Nazwy kolumn wyniku pochodzą z **pierwszego** zapytania. Stała tekstowa w drugim nie potrzebuje aliasu.',
+      },
+      {
+        kind: 'example',
+        title: 'Wiersz „RAZEM” pod raportem',
+        sql: "SELECT store, revenue\nFROM (\n  SELECT store_id::text AS store, SUM(total_amount) AS revenue, 1 AS sort_key\n  FROM receipts\n  WHERE issued_at >= '2026-01-01'\n  GROUP BY store_id\n  UNION ALL\n  SELECT 'RAZEM', SUM(total_amount), 2\n  FROM receipts\n  WHERE issued_at >= '2026-01-01'\n) AS t\nORDER BY sort_key, store;",
+        note: '`store_id` trzeba zamienić na tekst, bo w tej samej kolumnie stoi słowo „RAZEM”. Kolumna `sort_key` trzyma podsumowanie na dole, a w wyniku jej nie ma.',
+      },
+      {
+        kind: 'table',
+        headers: ['', 'UNION ALL', 'UNION'],
+        rows: [
+          ['Duplikaty', 'zostają', 'usuwane (także te w obrębie jednego zapytania)'],
+          ['Koszt', 'tani — tylko doklejenie', 'droższy — sortowanie albo haszowanie'],
+          ['Kiedy', 'domyślnie, gdy źródła się nie pokrywają albo liczysz wiersze', 'gdy potrzebujesz listy unikalnych wartości'],
+        ],
+      },
+      {
+        kind: 'why',
+        title: 'Dlaczego UNION ALL jest domyślnym wyborem',
+        text: 'UNION musi porównać wszystkie wiersze ze sobą, a przy okazji może po cichu zgubić prawdziwe dane: dwa różne paragony na tę samą kwotę w tym samym sklepie to dwa wiersze, nie jeden. W BigQuery samo słowo UNION nawet nie zadziała — trzeba napisać `UNION ALL` albo `UNION DISTINCT`.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Kolumny łączą się **po pozycji, nie po nazwie**. `SELECT name, email … UNION ALL SELECT email, name …` nie zgłosi błędu (oba to tekst), tylko pomiesza dane w kolumnach.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'ORDER BY i LIMIT w środku pojedynczej części trzeba ująć w nawiasy: `(SELECT … ORDER BY … LIMIT 3) UNION ALL (SELECT …)`. ORDER BY bez nawiasów na końcu sortuje cały wynik.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q7.1.1',
+      kind: 'choice',
+      prompt: 'Zapytanie A zwraca 8 wierszy, B — 25, a 3 wiersze występują w obu. Ile wierszy da `A UNION ALL B`?',
+      options: [
+        { text: '33', correct: true, why: 'UNION ALL skleja wszystko bez sprawdzania.' },
+        { text: '30', why: 'Tyle mogłoby dać UNION (o ile wewnątrz A i B nie ma innych powtórzeń).' },
+        { text: '3', why: 'To część wspólna — wynik INTERSECT.' },
+      ],
+      explanation: 'UNION ALL: liczba wierszy = suma liczb wierszy obu zapytań.',
+    },
+    {
+      id: 'q7.1.2',
+      kind: 'gap',
+      prompt: 'Uzupełnij: lista różnych miast, w których są sklepy albo dostawcy.',
+      template: 'SELECT city FROM stores\n{{0}}\nSELECT city FROM suppliers\n{{1}};',
+      gaps: [
+        { options: ['UNION', 'UNION ALL', 'JOIN'], answer: 'UNION', why: { 'UNION ALL': 'Zostawi powtórzenia, np. Lublin kilka razy.', JOIN: 'JOIN dokleja kolumny, a nie wiersze — i wymaga ON.' } },
+        { options: ['ORDER BY city', 'GROUP BY city', 'ORDER BY stores.city'], answer: 'ORDER BY city', why: { 'GROUP BY city': 'GROUP BY dotyczyłby tylko drugiego zapytania.', 'ORDER BY stores.city': 'Po UNION nie ma już tabel, tylko kolumny wyniku — odwołuj się po nazwie z pierwszego zapytania.' } },
+      ],
+      explanation: 'ORDER BY na końcu sortuje cały połączony wynik.',
+    },
+    {
+      id: 'q7.1.3',
+      kind: 'bug',
+      prompt: 'Raport z wierszem „RAZEM” kończy się błędem typów. Który fragment jest winny?',
+      fragments: [
+        'SELECT store_id AS store, SUM(total_amount) AS revenue\nFROM receipts GROUP BY store_id',
+        '\nUNION ALL',
+        "\nSELECT 'RAZEM', SUM(total_amount)\nFROM receipts;",
+      ],
+      bugIndex: 0,
+      fixedSql: "SELECT store_id::text AS store, SUM(total_amount) AS revenue\nFROM receipts GROUP BY store_id\nUNION ALL\nSELECT 'RAZEM', SUM(total_amount)\nFROM receipts;",
+      fragmentWhy: { 2: "Tekst 'RAZEM' jest w porządku — to pierwsza kolumna musi być tekstem, żeby go przyjąć." },
+      explanation: 'W jednej kolumnie nie zmieszasz liczby i tekstu. Zamień `store_id` na tekst: `store_id::text`.',
+    },
+    {
+      id: 'q7.1.4',
+      kind: 'choice',
+      prompt: 'Skąd pochodzą nazwy kolumn wyniku `SELECT name AS n FROM stores UNION ALL SELECT name AS supplier FROM suppliers`?',
+      options: [
+        { text: 'Z pierwszego zapytania: kolumna nazywa się `n`.', correct: true, why: 'Aliasy w kolejnych częściach są ignorowane.' },
+        { text: 'Z ostatniego: `supplier`.', why: 'Liczy się pierwsze zapytanie.' },
+        { text: 'Błąd — aliasy muszą być identyczne.', why: 'Nie muszą; muszą się zgadzać liczba i typy kolumn.' },
+      ],
+      explanation: 'Nazwy nadawaj w pierwszym SELECT, w kolejnych pilnuj tylko kolejności.',
+    },
+    {
+      id: 'q7.1.5',
+      kind: 'choice',
+      multiple: true,
+      prompt: 'Kiedy UNION (bez ALL) może dać **błędny** wynik? Zaznacz wszystkie.',
+      options: [
+        { text: 'Gdy liczysz sumę kwot z paragonów, a dwa różne paragony mają te same wartości w wybranych kolumnach.', correct: true, why: 'UNION zostawi jeden z nich — suma będzie za mała.' },
+        { text: 'Gdy stosujesz COUNT(*) na połączonych zdarzeniach z dwóch tabel.', correct: true, why: 'Identyczne zdarzenia zlepią się w jedno.' },
+        { text: 'Gdy chcesz listę unikalnych miast.', why: 'Tu UNION robi dokładnie to, czego chcesz.' },
+      ],
+      explanation: 'UNION usuwa duplikaty po **wszystkich wybranych kolumnach** — także te, które były prawdziwymi, różnymi zdarzeniami.',
+    },
+    {
+      id: 'q7.1.6',
+      kind: 'choice',
+      prompt: 'Co się stanie przy `SELECT name, email FROM customers UNION ALL SELECT email, name FROM suppliers`?',
+      options: [
+        { text: 'Zapytanie zadziała, ale e-maile dostawców trafią do kolumny `name`.', correct: true, why: 'Kolumny łączą się po pozycji, a obie są tekstowe.' },
+        { text: 'Postgres dopasuje kolumny po nazwach.', why: 'Nie dopasowuje — liczy się kolejność.' },
+        { text: 'Błąd: różne nazwy kolumn.', why: 'Nazwy nie mają znaczenia.' },
+      ],
+      explanation: 'Cichy błąd. Przy UNION zawsze czytaj obie listy kolumn obok siebie.',
+    },
+    {
+      id: 'q7.1.7',
+      kind: 'order',
+      prompt: 'Ułóż raport: obrót sklepów i wiersz „RAZEM” na dole.',
+      items: [
+        'SELECT store, revenue FROM (',
+        "  SELECT store_id::text AS store, SUM(total_amount) AS revenue, 1 AS sort_key FROM receipts GROUP BY store_id",
+        '  UNION ALL',
+        "  SELECT 'RAZEM', SUM(total_amount), 2 FROM receipts",
+        ') AS t',
+        'ORDER BY sort_key, store;',
+      ],
+      explanation: 'Pomocnicza kolumna sortująca w środku, w wyniku tylko to, co potrzebne.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p7.1.1',
+      title: 'Mapa firmy',
+      difficulty: 1,
+      story: 'Dział logistyki rysuje mapę: każde miasto, w którym jest sklep albo dostawca, ma być na niej jeden raz.',
+      task: 'Zwróć jedną kolumnę **city** z listą **różnych** miast, w których są sklepy (`stores`) lub dostawcy (`suppliers`). Posortuj alfabetycznie. Tabele: `stores`, `suppliers`.',
+      hints: ['`SELECT city FROM stores UNION SELECT city FROM suppliers`', 'ORDER BY na samym końcu.'],
+      solution: 'SELECT city FROM stores\nUNION\nSELECT city FROM suppliers\nORDER BY city;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT city FROM stores UNION ALL SELECT city FROM suppliers ORDER BY city;',
+        'SELECT DISTINCT city FROM stores ORDER BY city;',
+      ],
+      solutionNote: 'Tu akurat każde miasto sklepu ma też dostawcę, więc wynik wygląda jak lista miast dostawców. Bez sprawdzenia danych tego nie wiesz — UNION jest bezpieczny.',
+    },
+    {
+      id: 'p7.1.2',
+      title: 'Książka adresowa',
+      difficulty: 2,
+      story: 'Przed świętami firma wysyła życzenia klientom i dostawcom. Potrzebna jest jedna lista adresów.',
+      task: "Zwróć **source** (`klient` albo `dostawca`), **name** (dla klienta: imię, spacja, nazwisko; dla dostawcy: `name`) i **email** wszystkich klientów i dostawców, którzy mają e-mail (niepusty). Każdy klient i każdy dostawca to osobny wiersz, nawet jeśli nazwy się powtarzają. Tabele: `customers`, `suppliers`.",
+      hints: ["Klienci: `SELECT 'klient' AS source, first_name || ' ' || last_name AS name, email FROM customers WHERE email IS NOT NULL`.", 'Dostawcy analogicznie, połączone przez `UNION ALL`.'],
+      solution: "SELECT 'klient' AS source, first_name || ' ' || last_name AS name, email\nFROM customers\nWHERE email IS NOT NULL\nUNION ALL\nSELECT 'dostawca', name, email\nFROM suppliers\nWHERE email IS NOT NULL;",
+      ordered: false,
+      wrongSolutions: [
+        "SELECT 'klient' AS source, first_name || ' ' || last_name AS name, email FROM customers UNION ALL SELECT 'dostawca', name, email FROM suppliers;",
+        "SELECT 'klient' AS source, first_name || ' ' || last_name AS name, email FROM customers WHERE email IS NOT NULL UNION ALL SELECT 'dostawca', email, name FROM suppliers WHERE email IS NOT NULL;",
+      ],
+      solutionNote: 'Warunek `email IS NOT NULL` dotyczy tylko swojej części — trzeba go wpisać w obu zapytaniach.',
+    },
+    {
+      id: 'p7.1.3',
+      title: 'Kronika programu lojalnościowego',
+      difficulty: 2,
+      story: 'Kierowniczka programu chce w jednej tabeli widzieć, ilu klientów się zarejestrowało i ile kart wydano w każdym miesiącu.',
+      task: "Dla miesięcy od stycznia do czerwca 2026 policz zdarzenia dwóch typów: `rejestracja` (data `customers.registered_at`) i `karta` (data `loyalty_cards.issued_at`). Zwróć **month** (pierwszy dzień miesiąca jako data), **event** (typ zdarzenia) i `events` (liczba). Pomiń pary bez zdarzeń. Posortuj po `month`, potem po `event`. Tabele: `customers`, `loyalty_cards`.",
+      hints: [
+        "Zbuduj jedną listę zdarzeń: `SELECT registered_at AS day, 'rejestracja' AS event FROM customers UNION ALL SELECT issued_at, 'karta' FROM loyalty_cards`.",
+        "Na tej liście (w CTE albo podzapytaniu) filtruj daty i grupuj po `date_trunc('month', day)::date` i `event`.",
+      ],
+      solution: "WITH events AS (\n  SELECT registered_at AS day, 'rejestracja' AS event FROM customers\n  UNION ALL\n  SELECT issued_at, 'karta' FROM loyalty_cards\n)\nSELECT date_trunc('month', day)::date AS month, event, COUNT(*) AS events\nFROM events\nWHERE day >= '2026-01-01' AND day < '2026-07-01'\nGROUP BY 1, event\nORDER BY month, event;",
+      ordered: true,
+      wrongSolutions: [
+        "WITH events AS (SELECT registered_at AS day, 'rejestracja' AS event FROM customers UNION SELECT issued_at, 'karta' FROM loyalty_cards) SELECT date_trunc('month', day)::date AS month, event, COUNT(*) AS events FROM events WHERE day >= '2026-01-01' AND day < '2026-07-01' GROUP BY 1, event ORDER BY month, event;",
+        "WITH events AS (SELECT registered_at AS day, 'rejestracja' AS event FROM customers UNION ALL SELECT issued_at, 'rejestracja' FROM loyalty_cards) SELECT date_trunc('month', day)::date AS month, event, COUNT(*) AS events FROM events WHERE day >= '2026-01-01' AND day < '2026-07-01' GROUP BY 1, event ORDER BY month, event;",
+      ],
+      solutionNote: 'UNION zlepiłby dwie rejestracje z tego samego dnia w jeden wiersz i liczby byłyby za małe. Ten wzorzec — „zdarzenia z wielu tabel w jedną oś czasu” — często pojawia się w analizie.',
+    },
+    {
+      id: 'p7.1.4',
+      title: 'Raport z podsumowaniem',
+      difficulty: 3,
+      story: 'Raport dla zarządu ma mieć obrót każdego sklepu w 2026 roku i na samym dole wiersz z sumą całej sieci.',
+      task: "Zwróć **store** (tekst: `store_id` sklepu albo `RAZEM`) i `revenue` (suma `total_amount` paragonów z 2026 roku, `issued_at` od 1 stycznia 2026). Najpierw sklepy rosnąco po `store_id` (jako liczbie), na końcu wiersz `RAZEM`. Tabela: `receipts`.",
+      hints: [
+        'Dwie części połączone UNION ALL: obrót na sklep i obrót całości.',
+        "Pierwsza kolumna musi być tekstem: `store_id::text`. Druga część: `'RAZEM'`.",
+        'Dodaj w środku pomocnicze kolumny do sortowania (np. `1 AS sort_key, store_id AS sort_id`) i sortuj po nich piętro wyżej.',
+      ],
+      solution: "SELECT store, revenue\nFROM (\n  SELECT store_id::text AS store, SUM(total_amount) AS revenue, 1 AS sort_key, store_id AS sort_id\n  FROM receipts\n  WHERE issued_at >= '2026-01-01'\n  GROUP BY store_id\n  UNION ALL\n  SELECT 'RAZEM', SUM(total_amount), 2, NULL\n  FROM receipts\n  WHERE issued_at >= '2026-01-01'\n) AS t\nORDER BY sort_key, sort_id;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT store_id::text AS store, SUM(total_amount) AS revenue FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id UNION ALL SELECT 'RAZEM', SUM(total_amount) FROM receipts ORDER BY store;",
+        "SELECT store, revenue FROM (SELECT store_id::text AS store, SUM(total_amount) AS revenue, 2 AS sort_key, store_id AS sort_id FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id UNION ALL SELECT 'RAZEM', SUM(total_amount), 1, NULL FROM receipts WHERE issued_at >= '2026-01-01') t ORDER BY sort_key, sort_id;",
+      ],
+      solutionNote: 'W Postgresie ten sam wynik da `GROUP BY ROLLUP (store_id)` — wiersz sumy ma wtedy NULL zamiast „RAZEM”. Wersja z UNION ALL działa w każdej bazie.',
+    },
+  ],
+};
