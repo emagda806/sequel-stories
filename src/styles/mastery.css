@@ -1,0 +1,45 @@
+/* Podsumowanie ścieżki i gablota z odznakami (style tylko dla tych dwóch ekranów). */
+.product-badge { image-rendering: pixelated; display: block; flex-shrink: 0; }
+
+.mastery-hero { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin: 16px 0 20px; }
+.mastery-level-name { font-family: var(--font-pixel); font-size: 20px; margin: 0 0 6px; }
+.mastery-tag { padding: 1px 8px; border: 2px solid var(--ink); }
+.mastery-tag-cwiczone { background: #f3d2b0; }
+.mastery-tag-opanowane { background: #e3e8ed; }
+.mastery-tag-mistrzowskie { background: #ffe680; }
+
+.mastery-numbers { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+.mastery-number {
+  display: flex; flex-direction: column; gap: 4px; align-items: center; text-align: center;
+  padding: 16px 12px; background: var(--paper); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--shadow-lav);
+}
+.mastery-number.is-ok { background: var(--mint-light); }
+.mastery-number-big { font-family: var(--font-pixel); font-size: 30px; color: var(--ink); }
+
+.mastery-thresholds { margin: 0 0 8px; padding-left: 18px; }
+.mastery-thresholds li { margin: 6px 0; }
+.mastery-thresholds li.is-current { font-weight: bold; }
+
+.shelf { margin: 20px 0 28px; display: flex; flex-direction: column; gap: 28px; }
+.shelf-row { position: relative; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; padding: 0 12px 14px; }
+.shelf-board {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 14px;
+  background: #c79b6a; border: 3px solid var(--ink); box-shadow: 0 6px 0 #9a7148;
+}
+.shelf-item {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+  padding: 8px 4px 10px; color: inherit; text-decoration: none; position: relative; z-index: 1;
+}
+a.shelf-item:hover .product-badge, a.shelf-item:focus-visible .product-badge { transform: translateY(-4px); }
+.shelf-item .product-badge { transition: transform 0.12s steps(2); }
+.shelf-item.is-locked { opacity: 0.85; }
+.shelf-name { font-size: 14px; font-weight: bold; line-height: 1.2; }
+.shelf-meta { color: var(--muted); }
+.shelf-md {
+  font-family: var(--font-mono); font-size: 13px; background: var(--editor-bg); border: 2px solid var(--ink);
+  padding: 10px; overflow-x: auto; white-space: pre; margin: 8px 0;
+}
+
+@media (max-width: 720px) {
+  .shelf-row { grid-template-columns: repeat(3, 1fr); }
+}
