@@ -3,7 +3,9 @@ import type { Problem } from '../content/types';
 import { compareResults, type CompareOutcome } from '../engine/compare';
 import type { QueryResult, RunResponse } from '../engine/types';
 import { db } from '../db/client';
-import { patchProblem, problemXp, useProgress, XP } from '../state/progress';
+import { PATHS } from '../content/paths';
+import { getProgress, pathComplete, patchProblem, problemXp, recordHint, useProgress, XP } from '../state/progress';
+import { navigate } from '../ui/router';
 import { useLocalState, useRunner } from '../ui/hooks';
 import { RichText } from '../ui/RichText';
 import { DataTable, ErrorBox, plural, RunOutput } from '../ui/ResultTable';
@@ -126,7 +128,13 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
     setVerdict({ response, outcome, expected });
     if (outcome?.ok) {
       if (!pp?.solved) {
+        const path = PATHS.find((pa) => pa.boss?.id === problem.id || pa.lessons.some((l) => l.problems.some((x) => x.id === problem.id)));
+        const wasComplete = !!path && pathComplete(path, getProgress());
         patchProblem(problem.id, { solved: true, solvedAt: new Date().toISOString(), sql });
+        // ostatni quest ścieżki → ekran podsumowania z poziomem opanowania
+        if (path && !wasComplete && pathComplete(path, getProgress())) {
+          setTimeout(() => navigate({ name: 'summary', pathId: path.id }), 1800);
+        }
         setJustSolved(problemXp(problem, { solved: true, attempts, revealed: pp?.revealed ?? false }));
       } else {
         patchProblem(problem.id, { sql });
@@ -141,7 +149,7 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
   const canReveal = pp?.solved || attempts >= ATTEMPTS_FOR_SOLUTION;
   const reveal = () => {
     if (!pp?.solved && !pp?.revealed) {
-      const ok = window.confirm('Po odsłonięciu rozwiązania za to zadanie dostaniesz tylko 25% XP. Pokazać?');
+      const ok = window.confirm('Po odsłonięciu rozwiązania za to zadanie dostaniesz tylko 25% XP i nie policzy się ono do zadań bez podpowiedzi. Pokazać?');
       if (!ok) return;
       patchProblem(problem.id, { revealed: true });
     }
@@ -183,7 +191,12 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
       <div className="row solver-actions">
         <button className="btn" onClick={exec} disabled={running}>▶ Uruchom</button>
         <button className="btn btn-accent" onClick={check} disabled={running}>{running ? 'Sprawdzam…' : '✔ Sprawdź'}</button>
-        <button className="btn" onClick={() => setHintsShown(Math.max(hintsShown, 0) + 1)} disabled={hintsShown >= hintsAvailable}>
+        <button
+          className="btn"
+          onClick={() => { const n = hintsShown + 1; setHintsShown(n); recordHint(problem.id, n); }}
+          disabled={hintsShown >= hintsAvailable}
+          title={pp?.solved ? undefined : 'Zadanie rozwiązane z podpowiedzią nie liczy się do „bez podpowiedzi” w poziomie opanowania'}
+        >
           <Sprite name="sparkle" size={18} /> Podpowiedź {Math.min(hintsShown, problem.hints.length)}/{problem.hints.length}
         </button>
         <button className="btn" onClick={reveal} disabled={!canReveal} title={canReveal ? '' : `Dostępne po ${ATTEMPTS_FOR_SOLUTION} nieudanych próbach`}>
