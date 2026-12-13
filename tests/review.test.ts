@@ -236,3 +236,19 @@ describe('wejście do powtórek i migracja', () => {
     expect(pathReviewStats(catalog, st, 1, TODAY)).toEqual({ total: ids.length, active: 3, consolidated: 1, dueToday: 2 });
   });
 });
+
+describe('eksport i import postępu', async () => {
+  const { exportProgressJson, parseProgressJson } = await import('../src/state/progress');
+  it('eksport wczytuje się z powrotem razem z powtórkami', () => {
+    const p: Progress = { ...emptyProgress(), review: state([at('card:f1.1.1', 2)]) };
+    p.problems['p1.1.1'] = { solved: true, attempts: 0, revealed: false };
+    const back = parseProgressJson(exportProgressJson(p));
+    expect(back.ok && back.progress.review?.items['card:f1.1.1'].step).toBe(2);
+    expect(back.ok && back.progress.problems['p1.1.1'].solved).toBe(true);
+  });
+  it('odrzuca obce i uszkodzone pliki', () => {
+    expect(parseProgressJson('nie json').ok).toBe(false);
+    expect(parseProgressJson('{"foo":1}').ok).toBe(false);
+    expect(parseProgressJson(JSON.stringify({ progress: { ...emptyProgress(), review: { items: 5 } } })).ok).toBe(false);
+  });
+});

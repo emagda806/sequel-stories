@@ -138,17 +138,27 @@ function load(): Progress {
 export const today = () => isoDay(new Date());
 const sync = (p: Progress) => syncReview(PATHS, REVIEWS, syncRecords(PATHS, p), today());
 
+function save(p: Progress) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(p));
+  } catch {
+    /* brak miejsca / tryb prywatny — trudno */
+  }
+}
+
 // rekordy i powtórki liczymy też przy starcie — dla ścieżek ukończonych wcześniej (jednorazowa migracja)
-let current: Progress = typeof localStorage !== 'undefined' ? sync(load()) : emptyProgress();
+let current: Progress = emptyProgress();
+if (typeof localStorage !== 'undefined') {
+  const loaded = load();
+  current = sync(loaded);
+  // wynik migracji zapisujemy od razu, żeby terminy nie przeliczały się przy każdym starcie
+  if (current !== loaded) save(current);
+}
 const listeners = new Set<() => void>();
 
 export function updateProgress(fn: (p: Progress) => Progress): void {
   current = sync(fn(current));
-  try {
-    localStorage.setItem(KEY, JSON.stringify(current));
-  } catch {
-    /* brak miejsca / tryb prywatny — trudno */
-  }
+  save(current);
   listeners.forEach((l) => l());
 }
 
