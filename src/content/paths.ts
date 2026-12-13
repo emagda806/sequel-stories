@@ -32,6 +32,7 @@ export const PATHS: Path[] = [
   path12,
   planned2(13, 'Produkty i koszyk', 'Pareto i ABC, analiza koszyka, efekt promocji', 'cart', 'Mistrzyni Koszyka', ['Pareto i klasy ABC', 'Co kupuje się razem', 'Efekt promocji', 'Marki własne']),
   planned2(14, 'Operacje', 'Dostawy na czas, zapasy, porównanie sklepów', 'truck', 'Szefowa Operacji', ['Dostawcy: OTIF', 'Zapasy i rotacja', 'Sklepy i anomalie']),
+  planned2(15, 'SQL pod Power BI', 'Model gwiazdy, tabela kalendarza, widoki pod raport, SQL a DAX', 'star', 'Architektka Raportów', ['Model gwiazdy i ziarno tabeli', 'Tabela kalendarza', 'Widoki pod raport', 'SQL a DAX']),
 ];
 
 export function findLesson(lessonId: string) {

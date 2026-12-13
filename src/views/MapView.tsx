@@ -23,9 +23,9 @@ const NODES: Pt[] = [
 /** Schody na parterze: własny pas przy lewej krawędzi (węzły odsunięte w prawo), droga z alejki 10 skręca do nich. */
 const ESCALATOR_UP: Pt = [7, 50];
 
-/** Piętro 2 (biuro analityków): schody w dół na początku drogi, dalej alejki 11–14. */
+/** Piętro 2 (biuro analityków): schody w dół na początku drogi, dalej alejki 11–15. */
 const ESCALATOR_DOWN: Pt = [7, 58];
-const NODES2: Pt[] = [[24, 44], [48, 38], [76, 44], [82, 76]];
+const NODES2: Pt[] = [[22, 44], [41, 36], [61, 44], [81, 38], [84, 78]];
 
 type DecorSprite = 'cart' | 'crate' | 'receipt' | 'coin' | 'sparkle';
 type Decor = { sprite: DecorSprite; x: number; y: number; size: number; twinkle?: boolean };
