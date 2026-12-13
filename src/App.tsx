@@ -10,6 +10,7 @@ import { MapView } from './views/MapView';
 import { GablotaView, SummaryView } from './views/MasteryViews';
 import { BadgesView, BossView, ConsoleView } from './views/OtherViews';
 import { PathView } from './views/PathView';
+import { ReviewView } from './views/ReviewView';
 
 type Toast = { id: number; text: string; kind: 'xp' | 'badge' | 'level' };
 
@@ -52,6 +53,7 @@ function Header({ onSchema, schemaOpen }: { onSchema: () => void; schemaOpen: bo
         <a className={route.name === 'map' || route.name === 'path' || route.name === 'lesson' || route.name === 'boss' ? 'active' : ''} href="#/">Mapa</a>
         <a className={route.name === 'console' ? 'active' : ''} href="#/konsola">Konsola</a>
         <a className={route.name === 'badges' ? 'active' : ''} href="#/odznaki">Odznaki</a>
+        <a className={route.name === 'review' ? 'active' : ''} href="#/powtorki">Powtórki</a>
         <a className={route.name === 'shelf' || route.name === 'summary' ? 'active' : ''} href="#/gablota">Gablota</a>
       </nav>
       <div className="xp" title={`${xp} XP łącznie`}>
@@ -98,6 +100,7 @@ export function App() {
         {route.name === 'badges' && <BadgesView />}
         {route.name === 'summary' && <SummaryView pathId={route.pathId} />}
         {route.name === 'shelf' && <GablotaView />}
+        {route.name === 'review' && <ReviewView />}
       </main>
       <SchemaPanel open={schemaOpen} onClose={() => setSchemaOpen(false)} />
       <div className="toasts" aria-live="polite">

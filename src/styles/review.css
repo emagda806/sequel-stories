@@ -1,0 +1,55 @@
+/* Powtórki: ekran sesji, dymek na mapie, wskaźnik przy alejce. */
+.review-view { max-width: 880px; margin: 0 auto; }
+
+.review-top { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 12px; }
+.review-top .pixel-title { margin: 0; }
+.review-progress {
+  flex: 1 1 200px; height: 16px; background: var(--paper); border: 3px solid var(--ink); position: relative; overflow: hidden;
+}
+.review-progress > span { display: block; height: 100%; background: var(--mint-deep); transition: width 0.2s steps(4); }
+.review-count { font-family: var(--font-pixel); font-size: 18px; min-width: 56px; text-align: right; }
+
+.review-source { display: inline-flex; align-items: center; gap: 8px; }
+
+.review-card { display: flex; flex-direction: column; gap: 12px; }
+.review-front {
+  font-size: 18px; padding: 16px; background: var(--butter-light); border: 3px solid var(--ink);
+  box-shadow: 4px 4px 0 var(--shadow-lav);
+}
+.review-front p { margin: 0; }
+.review-problem-title { font-family: var(--font-pixel); margin: 0; }
+
+.review-compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.review-compare .code-block { margin: 4px 0 0; min-height: 60px; white-space: pre-wrap; word-break: break-word; }
+.review-why { margin: 0; padding: 8px 12px; background: var(--mint-light); border-left: 4px solid var(--mint-deep); }
+
+.review-grades { justify-content: center; }
+.review-grades .btn { min-width: 130px; }
+.btn.grade-bad { --btn-bg: var(--pink-light); --btn-drop: var(--pink-deep); }
+.btn.grade-almost { --btn-bg: var(--butter); --btn-drop: var(--butter-deep); }
+.btn.grade-good { --btn-bg: var(--mint); --btn-drop: var(--mint-deep); }
+
+.review-after {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin-top: 16px; padding: 10px 14px; border: 3px solid var(--ink);
+}
+.review-after p { margin: 0; font-weight: bold; }
+.review-after-good { background: var(--mint-light); }
+.review-after-almost { background: var(--butter-light); }
+.review-after-bad { background: var(--pink-light); }
+
+.review-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.review-legend { margin-top: 12px; text-align: center; }
+
+/* dymek Tosi na mapie */
+.review-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+
+/* wskaźnik przy alejce */
+.node-review {
+  display: block; font-size: 11px; line-height: 1.2; margin-top: 2px; color: var(--muted); white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .review-compare { grid-template-columns: minmax(0, 1fr); }
+  .review-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

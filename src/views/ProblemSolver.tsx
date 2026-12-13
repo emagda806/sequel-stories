@@ -20,7 +20,7 @@ import { SqlEditor } from '../ui/SqlEditor';
 export const ATTEMPTS_FOR_SOLUTION = 3;
 
 const expectedCache = new Map<string, QueryResult>();
-async function expectedFor(p: Problem): Promise<QueryResult | null> {
+export async function expectedFor(p: Problem): Promise<QueryResult | null> {
   const cached = expectedCache.get(p.id);
   if (cached) return cached;
   const r = await db.run(p.solution);
@@ -29,10 +29,10 @@ async function expectedFor(p: Problem): Promise<QueryResult | null> {
   return r.result;
 }
 
-type Verdict = { response: RunResponse; outcome: CompareOutcome | null; expected: QueryResult | null };
+export type Verdict = { response: RunResponse; outcome: CompareOutcome | null; expected: QueryResult | null };
 
 /** Krótki komentarz Tosi nad szczegółami werdyktu. */
-function verdictComment(v: Verdict): { mood: MascotMood; text: string } | null {
+export function verdictComment(v: Verdict): { mood: MascotMood; text: string } | null {
   if (!v.response.ok) return { mood: 'oops', text: 'Baza nie zrozumiała tego zapytania. Komunikat poniżej podpowie, gdzie szukać.' };
   const o = v.outcome;
   if (!o || o.ok) return null;
@@ -44,7 +44,7 @@ function verdictComment(v: Verdict): { mood: MascotMood; text: string } | null {
   }
 }
 
-function VerdictView({ v, sql }: { v: Verdict; sql: string }) {
+export function VerdictView({ v, sql }: { v: Verdict; sql: string }) {
   if (!v.response.ok) return <ErrorBox error={v.response.error} sql={sql} />;
   const o = v.outcome;
   if (!o) return <p>Nie udało się wczytać rozwiązania wzorcowego.</p>;

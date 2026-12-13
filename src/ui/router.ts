@@ -9,6 +9,7 @@ import { useSyncExternalStore } from 'react';
  *   #/konsola, #/odznaki
  *   #/podsumowanie/1           poziom opanowania ścieżki
  *   #/gablota                  półka z odznakami + eksport skills.md
+ *   #/powtorki                 dzienna sesja powtórek
  */
 export type Route =
   | { name: 'map' }
@@ -18,7 +19,8 @@ export type Route =
   | { name: 'console' }
   | { name: 'badges' }
   | { name: 'summary'; pathId: number }
-  | { name: 'shelf' };
+  | { name: 'shelf' }
+  | { name: 'review' };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -39,6 +41,8 @@ export function parseHash(hash: string): Route {
       return { name: 'summary', pathId: Number(parts[1]) || 1 };
     case 'gablota':
       return { name: 'shelf' };
+    case 'powtorki':
+      return { name: 'review' };
     default:
       return { name: 'map' };
   }
@@ -54,6 +58,7 @@ export function href(r: Route): string {
     case 'badges': return '#/odznaki';
     case 'summary': return `#/podsumowanie/${r.pathId}`;
     case 'shelf': return '#/gablota';
+    case 'review': return '#/powtorki';
   }
 }
 
