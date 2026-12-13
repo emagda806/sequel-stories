@@ -1,5 +1,7 @@
 import { MASTERY_CONFIG } from '../config/mastery';
-import type { Path } from '../content/types';
+import { REVIEWS } from '../content/review';
+import type { Path, PathReview } from '../content/types';
+import { pathReviewStats, reviewCatalog } from './review';
 import type { Progress } from '../state/progress';
 import { pathComplete, pathXp } from '../state/progress';
 
@@ -148,15 +150,18 @@ export const formatDate = (iso: string) => {
 
 const cell = (s: string) => s.replace(/\|/g, '\\|');
 
-export function skillsMarkdown(paths: Path[], pr: Progress): string {
+export function skillsMarkdown(paths: Path[], pr: Progress, today: string = isoDay(new Date()), reviews: PathReview[] = REVIEWS): string {
   const lines = [
-    '| Umiejętność | Poziom | Quiz | Bez podpowiedzi | Boss | Data |',
-    '|---|---|---|---|---|---|',
+    '| Umiejętność | Poziom | Quiz | Bez podpowiedzi | Boss | Data | Utrwalone | Do powtórki |',
+    '|---|---|---|---|---|---|---|---|',
   ];
+  const catalog = reviewCatalog(paths, reviews);
   for (const path of paths) {
     const r = pr.pathRecords?.[String(path.id)];
     if (!r) continue;
-    lines.push(`| ${cell(path.title)} | ${LEVEL_LABEL[r.level]} | ${pct(r.quiz)} | ${pct(r.noHint)} (${r.noHintCount}/${r.problemCount}) | ${r.boss ? 'zaliczony' : 'z podglądem rozwiązania'} | ${formatDate(r.date)} |`);
+    const st = pathReviewStats(catalog, pr.review, path.id, today);
+    const consolidated = st.total ? pct(st.consolidated / st.total) : '–';
+    lines.push(`| ${cell(path.title)} | ${LEVEL_LABEL[r.level]} | ${pct(r.quiz)} | ${pct(r.noHint)} (${r.noHintCount}/${r.problemCount}) | ${r.boss ? 'zaliczony' : 'z podglądem rozwiązania'} | ${formatDate(r.date)} | ${consolidated} | ${st.dueToday} |`);
   }
   return lines.join('\n') + '\n';
 }

@@ -94,9 +94,9 @@ describe('eksport skills.md', () => {
     const p = syncRecords(PATHS, completed(0.9, 1), new Date(2026, 0, 7));
     const md = skillsMarkdown(PATHS, p);
     const lines = md.trim().split('\n');
-    expect(lines[0]).toBe('| Umiejętność | Poziom | Quiz | Bez podpowiedzi | Boss | Data |');
+    expect(lines[0]).toBe('| Umiejętność | Poziom | Quiz | Bez podpowiedzi | Boss | Data | Utrwalone | Do powtórki |');
     expect(lines).toHaveLength(3);
-    expect(lines[2]).toBe(`| ${path.title} | opanowane | 90% | ${Math.floor(((problems.length - 1) / problems.length) * 100)}% (${problems.length - 1}/${problems.length}) | zaliczony | 07.01.2026 |`);
+    expect(lines[2]).toBe(`| ${path.title} | opanowane | 90% | ${Math.floor(((problems.length - 1) / problems.length) * 100)}% (${problems.length - 1}/${problems.length}) | zaliczony | 07.01.2026 | 0% | 0 |`);
     expect(md).not.toMatch(/\p{Extended_Pictographic}/u);
   });
   it('bez ukończonych ścieżek zostaje sam nagłówek', () => {
