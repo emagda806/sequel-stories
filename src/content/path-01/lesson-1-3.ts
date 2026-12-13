@@ -50,12 +50,12 @@ export const lesson13: Lesson = {
       kind: 'choice',
       prompt: 'Co zwróci `SELECT NULL = NULL;`?',
       options: [
-        { text: 'NULL', correct: true, why: 'Porównanie dwóch nieznanych wartości daje „nie wiadomo”.' },
-        { text: 'TRUE', why: 'Dwie nieznane wartości nie muszą być takie same — wynik jest nieznany.' },
-        { text: 'FALSE', why: 'Baza nie twierdzi, że są różne — po prostu tego nie wie.' },
+        { text: 'NULL', correct: true, why: 'NULL to „nie wiadomo”. Czy nieznane = nieznane? Też nie wiadomo.' },
+        { text: 'TRUE', why: 'Dwóch klientów bez daty urodzenia — czy urodzili się tego samego dnia? Nie wiadomo, więc nie TRUE.' },
+        { text: 'FALSE', why: 'FALSE znaczyłoby „na pewno różne” — a tego też nie wiemy.' },
         { text: 'Błąd', why: 'Zapytanie jest poprawne.' },
       ],
-      explanation: 'Do sprawdzania NULL służy `IS NULL`: `SELECT NULL IS NULL` daje TRUE.',
+      explanation: 'Dlatego `WHERE email = NULL` nie zwróci nic. Braki sprawdzaj przez `IS NULL`.',
     },
     {
       id: 'q1.3.2',
