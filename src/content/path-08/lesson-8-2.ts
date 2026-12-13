@@ -1,0 +1,202 @@
+import type { Lesson } from '../types';
+
+export const lesson82: Lesson = {
+  id: '8.2',
+  title: 'Duplikaty',
+  summary: 'Szukanie powtórzeń: dokładnych i ukrytych pod innym zapisem. Wybór jednego wiersza z grupy.',
+  sprite: 'scroll',
+  card: {
+    intro:
+      'Duplikat to dwa wiersze, które opisują **to samo** — ten sam kupon, tego samego klienta, tę samą karę. Czasem są identyczne co do znaku, ale częściej różnią się zapisem: wielkie litery, spacja na końcu e-maila, NIP z myślnikami. Schemat pracy jest zawsze ten sam: ustal **klucz** (co znaczy „to samo”), sprowadź go do jednej postaci i policz, ile wierszy ma ten sam klucz.',
+    blocks: [
+      { kind: 'syntax', code: 'SELECT klucz, COUNT(*) AS n\nFROM tabela\nGROUP BY klucz\nHAVING COUNT(*) > 1;          -- grupy z więcej niż jednym wierszem' },
+      {
+        kind: 'example',
+        title: 'Ten sam e-mail, inny zapis',
+        sql: "SELECT LOWER(TRIM(email)) AS email_key,\n       COUNT(*) AS customers,\n       STRING_AGG(customer_id::text, ', ' ORDER BY customer_id) AS ids\nFROM customers\nWHERE email IS NOT NULL\nGROUP BY LOWER(TRIM(email))\nHAVING COUNT(*) > 1;",
+        note: 'Samo `GROUP BY email` znajduje 8 takich grup. Po ujednoliceniu zapisu jest ich 24 — reszta różniła się wielkością liter albo spacją.',
+      },
+      {
+        kind: 'example',
+        title: 'Ten sam NIP, inny format',
+        sql: "SELECT REGEXP_REPLACE(tax_id, '[^0-9]', '', 'g') AS nip_key,\n       STRING_AGG(supplier_id || ': ' || name || ' (' || tax_id || ')', '; ') AS suppliers\nFROM suppliers\nGROUP BY 1\nHAVING COUNT(*) > 1;",
+        note: 'Klucz z samych cyfr (lekcja 8.1) zrównuje `8278583592` i `827-85-83-592` — to ta sama spółdzielnia, wpisana drugi raz wielkimi literami.',
+      },
+      {
+        kind: 'example',
+        title: 'Pokaż całe wiersze duplikatów, nie tylko klucz',
+        sql: 'SELECT *\nFROM (\n  SELECT c.*, COUNT(*) OVER (PARTITION BY code) AS uses\n  FROM coupons AS c\n) AS t\nWHERE uses > 1\nORDER BY code, coupon_id;',
+        note: 'Okno doklejające liczność klucza do każdego wiersza pozwala zobaczyć, czym kopie się różnią.',
+      },
+      {
+        kind: 'example',
+        title: 'Zostaw jeden wiersz z grupy',
+        sql: 'SELECT penalty_id, delivery_id, amount, status\nFROM (\n  SELECT lp.*, ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id) AS rn\n  FROM late_penalties AS lp\n) AS t\nWHERE rn > 1;',
+        note: '`rn = 1` to wiersz, który zostaje, `rn > 1` to nadmiarowe kopie (kandydaci do usunięcia). Reguła wyboru — tu najstarszy `penalty_id` — musi wynikać z biznesu.',
+      },
+      {
+        kind: 'why',
+        title: 'Co jest kluczem?',
+        text: 'To decyzja, nie technika. Dwa paragony z tą samą kwotą to normalne zakupy. Dwie kary do tej samej dostawy to błąd. Dwie linie tego samego produktu na jednym paragonie mogą być podwójnym skanem — albo klientem, który wziął drugą sztukę z innej półki. Zanim policzysz duplikaty, zapisz zdaniem, co znaczy „to samo”.',
+      },
+      {
+        kind: 'pitfall',
+        text: '`SELECT DISTINCT` ukrywa duplikaty, ale ich nie wyjaśnia. Gdy wynik zapytania nagle ma za dużo wierszy, nie zaklejaj go DISTINCT-em — znajdź, który JOIN mnoży wiersze (lekcja 4.5).',
+      },
+      {
+        kind: 'pitfall',
+        text: 'NULL w kluczu: GROUP BY wrzuca wszystkie NULL-e do jednej grupy. 73 klientów bez e-maila to nie 73 duplikaty — odfiltruj `WHERE email IS NOT NULL`.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q8.2.1',
+      kind: 'gap',
+      prompt: 'Uzupełnij: kody kuponów użyte więcej niż raz.',
+      template: 'SELECT code, COUNT(*) AS n\nFROM coupons\nGROUP BY code\n{{0}} COUNT(*) {{1}} 1;',
+      gaps: [
+        { options: ['HAVING', 'WHERE', 'AND'], answer: 'HAVING', why: { WHERE: 'WHERE działa przed grupowaniem — nie zna jeszcze COUNT(*).', AND: 'AND nie może stać zaraz po GROUP BY.' } },
+        { options: ['>', '>=', '='], answer: '>', why: { '>=': 'Każda grupa ma co najmniej 1 wiersz — dostaniesz wszystkie kody.', '=': 'Grupy z jednym wierszem to właśnie kody **bez** duplikatów.' } },
+      ],
+      explanation: 'Duplikaty = grupy z więcej niż jednym wierszem: `HAVING COUNT(*) > 1`.',
+    },
+    {
+      id: 'q8.2.2',
+      kind: 'choice',
+      prompt: 'Które e-maile uzna za ten sam klucz `LOWER(TRIM(email))`?',
+      options: [
+        { text: '`Anna.Nowak@example.com` i ` anna.nowak@example.com` (ze spacją na początku).', correct: true, why: 'TRIM usuwa spację, LOWER zrównuje wielkość liter.' },
+        { text: '`anna.nowak@example.com` i `anna_nowak@example.com`.', why: 'Kropka i podkreślnik to różne znaki — tego klucz nie zrównuje.' },
+        { text: '`anna.nowak@example.com` i `anna.nowak@example.pl`.', why: 'Różne domeny to różne adresy.' },
+      ],
+      explanation: 'Normalizacja usuwa tylko te różnice, które nie zmieniają znaczenia. Nie zgaduj ponad to.',
+    },
+    {
+      id: 'q8.2.3',
+      kind: 'bug',
+      prompt: 'Zapytanie miało pokazać nadmiarowe kopie kar (wszystkie oprócz pierwszej dla każdej dostawy), a zwraca wszystkie kary. Gdzie błąd?',
+      fragments: [
+        'SELECT penalty_id, delivery_id\nFROM (',
+        '\n  SELECT lp.*, ROW_NUMBER() OVER (ORDER BY penalty_id) AS rn',
+        '\n  FROM late_penalties lp\n) t',
+        '\nWHERE rn > 1;',
+      ],
+      bugIndex: 1,
+      fixedSql: 'SELECT penalty_id, delivery_id\nFROM (\n  SELECT lp.*, ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id) AS rn\n  FROM late_penalties lp\n) t\nWHERE rn > 1;',
+      explanation: 'Bez `PARTITION BY delivery_id` numeracja biegnie przez całą tabelę, więc tylko pierwsza kara w ogóle ma `rn = 1`.',
+    },
+    {
+      id: 'q8.2.4',
+      kind: 'choice',
+      prompt: 'Klient wpisał e-mail z wielką literą i zarejestrował się drugi raz. Co pokaże `SELECT email, COUNT(*) FROM customers GROUP BY email HAVING COUNT(*) > 1`?',
+      options: [
+        { text: 'Nie pokaże tej pary — zapisy różnią się wielkością liter.', correct: true, why: 'GROUP BY porównuje teksty dokładnie.' },
+        { text: 'Pokaże ją z liczbą 2.', why: 'Dopiero po `LOWER(…)` oba zapisy trafią do jednej grupy.' },
+        { text: 'Zwróci błąd.', why: 'Zapytanie jest poprawne, tylko za słabe.' },
+      ],
+      explanation: 'Najpierw ujednolić klucz, potem grupować.',
+    },
+    {
+      id: 'q8.2.5',
+      kind: 'choice',
+      prompt: 'Jak zobaczyć **wszystkie kolumny** każdego wiersza z kodem kuponu, który się powtarza?',
+      options: [
+        { text: '`COUNT(*) OVER (PARTITION BY code)` w podzapytaniu, a na zewnątrz `WHERE` liczność > 1.', correct: true, why: 'Okno nie zwija wierszy, więc widać pełne kopie.' },
+        { text: '`SELECT * FROM coupons GROUP BY code HAVING COUNT(*) > 1`', why: 'Błąd: `*` zawiera kolumny spoza GROUP BY.' },
+        { text: '`SELECT DISTINCT * FROM coupons`', why: 'Usunie tylko wiersze identyczne we wszystkich kolumnach — kopie różnią się `coupon_id`.' },
+      ],
+      explanation: 'Alternatywa: `WHERE code IN (SELECT code FROM coupons GROUP BY code HAVING COUNT(*) > 1)`.',
+    },
+    {
+      id: 'q8.2.6',
+      kind: 'choice',
+      multiple: true,
+      prompt: 'Co **może** być prawdziwym duplikatem w danych sklepu? Zaznacz wszystkie.',
+      options: [
+        { text: 'Dwie kary dla tej samej dostawy.', correct: true, why: 'Za jedno spóźnienie należy się jedna kara.' },
+        { text: 'Dwa kupony z tym samym kodem.', correct: true, why: 'Kod kuponu powinien być unikalny.' },
+        { text: 'Dwa paragony z tą samą kwotą w tym samym sklepie.', why: 'To zwykle po prostu dwa zakupy.' },
+        { text: 'Dwóch klientów o tym samym imieniu i nazwisku.', why: 'Imię i nazwisko nie identyfikują człowieka — potrzebny jest mocniejszy klucz (e-mail, PESEL).' },
+      ],
+      explanation: 'Duplikat definiuje reguła biznesowa, a nie przypadkowa zgodność kolumn.',
+    },
+    {
+      id: 'q8.2.7',
+      kind: 'order',
+      prompt: 'Ułóż kroki szukania ukrytych duplikatów dostawców.',
+      items: [
+        'Ustal, co znaczy „ten sam dostawca” (ten sam NIP)',
+        "Zbuduj klucz: REGEXP_REPLACE(tax_id, '[^0-9]', '', 'g')",
+        'GROUP BY klucz, HAVING COUNT(*) > 1',
+        'Pokaż pełne wiersze grup i zdecyduj, który rekord zostaje',
+      ],
+      explanation: 'Definicja, normalizacja, grupowanie, decyzja.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p8.2.1',
+      title: 'Kupon w dwóch kopiach',
+      difficulty: 1,
+      story: 'Kasa odrzuciła kupon z komunikatem „kod niejednoznaczny”. Okazało się, że generator kodów raz na jakiś czas się powtarza.',
+      task: 'Zwróć **code** i `coupons` — liczbę kuponów z tym kodem — dla kodów, które występują **więcej niż raz**. Posortuj po `code`. Tabela: `coupons`.',
+      hints: ['`GROUP BY code`', '`HAVING COUNT(*) > 1`'],
+      solution: 'SELECT code, COUNT(*) AS coupons\nFROM coupons\nGROUP BY code\nHAVING COUNT(*) > 1\nORDER BY code;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT code, COUNT(*) AS coupons FROM coupons GROUP BY code HAVING COUNT(*) >= 1 ORDER BY code;',
+        'SELECT code, COUNT(*) AS coupons FROM coupons GROUP BY code, customer_id HAVING COUNT(*) > 1 ORDER BY code;',
+      ],
+      solutionNote: 'Grupowanie także po `customer_id` szukałoby powtórzeń tylko u tego samego klienta — a kody zdublowały się między różnymi klientami.',
+    },
+    {
+      id: 'p8.2.2',
+      title: 'Klient w dwóch kopiach',
+      difficulty: 2,
+      story: 'Część klientów zarejestrowała się ponownie, wpisując ten sam e-mail inaczej: wielkimi literami albo ze spacją. Dział CRM chce scalić te konta.',
+      task: "Dla klientów z e-mailem zbuduj klucz `email_key` = e-mail **bez spacji na początku i końcu, małymi literami**. Zwróć **email_key**, `customers` (liczba klientów z tym kluczem) i `ids` — ich `customer_id` rosnąco, połączone przecinkiem i spacją (`', '`). Tylko klucze z więcej niż jednym klientem. Posortuj po `email_key`. Tabela: `customers`.",
+      hints: ['Klucz: `LOWER(TRIM(email))`.', "Lista: `STRING_AGG(customer_id::text, ', ' ORDER BY customer_id)`.", 'Odfiltruj `email IS NULL`.'],
+      solution: "SELECT LOWER(TRIM(email)) AS email_key,\n       COUNT(*) AS customers,\n       STRING_AGG(customer_id::text, ', ' ORDER BY customer_id) AS ids\nFROM customers\nWHERE email IS NOT NULL\nGROUP BY LOWER(TRIM(email))\nHAVING COUNT(*) > 1\nORDER BY email_key;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT email AS email_key, COUNT(*) AS customers, STRING_AGG(customer_id::text, ', ' ORDER BY customer_id) AS ids FROM customers WHERE email IS NOT NULL GROUP BY email HAVING COUNT(*) > 1 ORDER BY email_key;",
+        "SELECT LOWER(email) AS email_key, COUNT(*) AS customers, STRING_AGG(customer_id::text, ', ' ORDER BY customer_id) AS ids FROM customers WHERE email IS NOT NULL GROUP BY LOWER(email) HAVING COUNT(*) > 1 ORDER BY email_key;",
+      ],
+      solutionNote: 'Bez normalizacji jest 8 grup, z samym LOWER — 20, z LOWER(TRIM(…)) — 24. Część z nich to prawdopodobnie różne osoby z tym samym popularnym adresem — przed scaleniem warto porównać imię, nazwisko i datę urodzenia.',
+    },
+    {
+      id: 'p8.2.3',
+      title: 'Podwójne skanowanie',
+      difficulty: 2,
+      story: 'Kasjerzy zgłaszają, że czytnik czasem dwa razy rejestruje ten sam produkt. Dział kontroli chce znaleźć paragony, na których ten sam produkt pojawia się w kilku liniach.',
+      task: 'Zwróć **receipt_id**, **product_id** i `lines` (liczba linii z tym produktem na paragonie) dla par, w których `lines` jest większe niż 1. Posortuj po `receipt_id`, potem `product_id`. Tabela: `receipt_items`.',
+      hints: ['Klucz to para: `GROUP BY receipt_id, product_id`.', '`HAVING COUNT(*) > 1`'],
+      solution: 'SELECT receipt_id, product_id, COUNT(*) AS lines\nFROM receipt_items\nGROUP BY receipt_id, product_id\nHAVING COUNT(*) > 1\nORDER BY receipt_id, product_id;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT receipt_id, product_id, COUNT(*) AS lines FROM receipt_items GROUP BY receipt_id, product_id HAVING SUM(quantity) > 1 ORDER BY receipt_id, product_id;',
+        'SELECT receipt_id, MIN(product_id) AS product_id, COUNT(*) AS lines FROM receipt_items GROUP BY receipt_id HAVING COUNT(*) > 1 ORDER BY receipt_id, product_id;',
+      ],
+      solutionNote: 'Te linie nie są wliczone do `total_amount` paragonu — wrócisz do nich w lekcji 8.3, przy porównywaniu sum.',
+    },
+    {
+      id: 'p8.2.4',
+      title: 'Kara naliczona dwa razy',
+      difficulty: 3,
+      story: 'Dostawcy skarżą się, że za jedno spóźnienie dostali dwie noty. Księgowość chce listę nadmiarowych kar do anulowania: dla każdej dostawy zostaje kara z najmniejszym `penalty_id`, pozostałe są do anulowania.',
+      task: 'Zwróć **penalty_id**, **delivery_id**, **amount** i **status** kar, które **nie są** pierwszą (najmniejsze `penalty_id`) karą swojej dostawy. Posortuj po `penalty_id`. Tabela: `late_penalties`.',
+      hints: [
+        '`ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id) AS rn` w CTE albo podzapytaniu.',
+        'Zostaw `rn > 1`.',
+      ],
+      solution: 'WITH ranked AS (\n  SELECT penalty_id, delivery_id, amount, status,\n         ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id) AS rn\n  FROM late_penalties\n)\nSELECT penalty_id, delivery_id, amount, status\nFROM ranked\nWHERE rn > 1\nORDER BY penalty_id;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT penalty_id, delivery_id, amount, status FROM late_penalties WHERE delivery_id IN (SELECT delivery_id FROM late_penalties GROUP BY delivery_id HAVING COUNT(*) > 1) ORDER BY penalty_id;',
+        'WITH ranked AS (SELECT penalty_id, delivery_id, amount, status, ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id DESC) AS rn FROM late_penalties) SELECT penalty_id, delivery_id, amount, status FROM ranked WHERE rn > 1 ORDER BY penalty_id;',
+      ],
+      solutionNote: 'Pierwsza pułapka zwraca obie kopie — na liście do anulowania znalazłaby się też kara, która powinna zostać. Wszystkie nadmiarowe kopie mają status `naliczona`, a pierwsze — `zapłacona`.',
+    },
+  ],
+};
