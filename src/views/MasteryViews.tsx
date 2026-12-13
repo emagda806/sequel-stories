@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { MASTERY_CONFIG } from '../config/mastery';
 import { PATHS } from '../content/paths';
 import { evaluatePath, formatDate, LEVEL_FRAME_LABEL, LEVEL_LABEL, pct, skillsMarkdown, type MasteryLevel } from '../engine/mastery';
-import { repeatPath, useProgress } from '../state/progress';
+import { exportProgressJson, importProgress, parseProgressJson, repeatPath, today, useProgress } from '../state/progress';
 import { Mascot } from '../ui/Mascot';
 import { BADGE_ART, ProductBadge } from '../ui/ProductBadge';
 import { href } from '../ui/router';
@@ -120,8 +120,8 @@ export function SummaryView({ pathId }: { pathId: number }) {
 }
 
 // ------------------------------------------------------------------ gablota
-function download(name: string, text: string) {
-  const url = URL.createObjectURL(new Blob([text], { type: 'text/markdown;charset=utf-8' }));
+function download(name: string, text: string, type = 'text/markdown;charset=utf-8') {
+  const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
   a.download = name;
@@ -191,6 +191,45 @@ export function GablotaView() {
         </div>
         {earned === 0 && <p className="small muted">Ukończ pierwszą ścieżkę, a pojawi się tu wiersz do skopiowania.</p>}
       </Window>
+
+      <BackupWindow />
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ kopia zapasowa postępu
+function BackupWindow() {
+  const [msg, setMsg] = useState<null | { ok: boolean; text: string }>(null);
+
+  const onFile = async (file: File | undefined) => {
+    if (!file) return;
+    const parsed = parseProgressJson(await file.text());
+    if (!parsed.ok) {
+      setMsg({ ok: false, text: parsed.error });
+      return;
+    }
+    const n = Object.values(parsed.progress.problems).filter((p) => p.solved).length;
+    if (!window.confirm(`Import zastąpi cały obecny postęp (w pliku: ${n} rozwiązanych zadań). Kontynuować?`)) return;
+    importProgress(parsed.progress);
+    setMsg({ ok: true, text: 'Postęp wczytany z pliku.' });
+  };
+
+  return (
+    <Window title="Kopia zapasowa postępu" icon="crate">
+      <p className="small">
+        Postęp (quizy, zadania, odznaki i powtórki) jest zapisany tylko w tej przeglądarce. Wyczyszczenie danych przeglądarki go usuwa,
+        więc co jakiś czas pobierz kopię do pliku.
+      </p>
+      <div className="row">
+        <button className="btn btn-accent" onClick={() => download(`sequel-stories-postep-${today()}.json`, exportProgressJson(), 'application/json')}>
+          Eksportuj postęp (JSON)
+        </button>
+        <label className="btn">
+          Importuj z pliku
+          <input type="file" accept="application/json,.json" className="visually-hidden" onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+        {msg && <span className={`small ${msg.ok ? '' : 'error-text'}`} role="status">{msg.text}</span>}
+      </div>
+    </Window>
   );
 }
