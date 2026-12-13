@@ -5,7 +5,8 @@ import seedSql from './seed.sql?raw';
 import { loadDatabase, runQuery } from './runner';
 import type { RunMode } from '../engine/types';
 
-export type WorkerRequest = { id: number; type: 'run'; sql: string; mode: RunMode } | { id: number; type: 'reset' };
+export type WorkerRequestBody = { type: 'run'; sql: string; mode: RunMode } | { type: 'reset' };
+export type WorkerRequest = WorkerRequestBody & { id: number };
 export type WorkerMessage =
   | { type: 'ready'; ms: number }
   | { type: 'init-error'; message: string }

@@ -1,5 +1,5 @@
 import type { RunMode, RunResponse } from '../engine/types';
-import type { WorkerMessage, WorkerRequest } from './db.worker';
+import type { WorkerMessage, WorkerRequest, WorkerRequestBody } from './db.worker';
 
 export type DbStatus = { state: 'loading' } | { state: 'ready'; loadMs: number } | { state: 'error'; message: string };
 
@@ -45,7 +45,7 @@ class DbClient {
     return () => this.listeners.delete(fn);
   }
 
-  private send<T>(req: Omit<WorkerRequest, 'id'>, timeout: number): Promise<T> {
+  private send<T>(req: WorkerRequestBody, timeout: number): Promise<T> {
     const id = this.nextId++;
     return new Promise<T>((resolve, reject) => {
       const timer = setTimeout(() => {
