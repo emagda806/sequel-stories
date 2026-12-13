@@ -42,7 +42,6 @@ out = str(ROOT / 'src/assets/fonts/DotGothic16-PL.woff2')
 f = load('latin')
 R = lambda ch: raster(f, ch)
 acute = {p for p in R('ó') if p[1] >= 10}                 # wiersze 11–13
-idot = {p for p in R('i') if p[1] >= 10}                   # kropka nad i: kol. 3, wiersze 10–11
 
 def squash(px, drop):
     """Skraca wielką literę jak w Ó/Ñ: usuwa wskazane wiersze, wyższe przesuwa w dół."""
@@ -63,7 +62,7 @@ NEW = {
     'nacute': ('ń', R('n') | acute),
     'sacute': ('ś', R('s') | acute),
     'zacute': ('ź', R('z') | acute),
-    'zdotaccent': ('ż', R('z') | idot),
+    'zdotaccent': ('ż', R('z') | {(3, 10)}),  # kropka 1 piksel — kropka z „i” (2 piksele) była za duża
     'lslash': ('ł', R('l') | {(2, 5), (4, 7)}),
     'Aogonek': ('Ą', R('A') | OG['A']),
     'Eogonek': ('Ę', R('E') | OG['E']),
