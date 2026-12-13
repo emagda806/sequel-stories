@@ -2,24 +2,48 @@ import { PATHS } from '../content/paths';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
 import { Mascot } from '../ui/Mascot';
 import { href } from '../ui/router';
+import type { SpriteName } from '../content/types';
 import { Sprite } from '../ui/Sprite';
 
-/** Pozycje węzłów na planszy (w %), układ „wężyka”. */
+/** Pozycje węzłów na planszy (w %): pętla wokół regału na środku alejki. */
 const NODES: [number, number][] = [
-  [9, 24], [29, 14], [50, 24], [71, 14], [91, 26],
-  [90, 74], [70, 84], [50, 72], [30, 84], [10, 74],
+  [9, 25], [29, 17], [50, 25], [71, 17], [91, 27],
+  [90, 76], [70, 86], [50, 76], [30, 86], [10, 76],
 ];
 
-const DECOR: { sprite: 'flower' | 'heart' | 'sparkle' | 'crate'; x: number; y: number; size: number; twinkle?: boolean }[] = [
-  { sprite: 'flower', x: 19, y: 48, size: 28 },
-  { sprite: 'crate', x: 60, y: 47, size: 36 },
-  { sprite: 'heart', x: 40, y: 50, size: 18 },
-  { sprite: 'flower', x: 81, y: 50, size: 24 },
-  { sprite: 'sparkle', x: 4, y: 50, size: 18, twinkle: true },
-  { sprite: 'sparkle', x: 97, y: 50, size: 14, twinkle: true },
-  { sprite: 'heart', x: 39, y: 7, size: 14 },
-  { sprite: 'flower', x: 61, y: 94, size: 20 },
+type DecorSprite = 'cart' | 'crate' | 'receipt' | 'coin' | 'sparkle';
+const DECOR: { sprite: DecorSprite; x: number; y: number; size: number; twinkle?: boolean }[] = [
+  { sprite: 'cart', x: 5, y: 51, size: 40 },
+  { sprite: 'crate', x: 95, y: 49, size: 34 },
+  { sprite: 'crate', x: 95, y: 56, size: 28 },
+  { sprite: 'receipt', x: 40, y: 96, size: 20 },
+  { sprite: 'coin', x: 61, y: 6, size: 18 },
+  { sprite: 'sparkle', x: 19, y: 6, size: 14, twinkle: true },
+  { sprite: 'sparkle', x: 82, y: 95, size: 14, twinkle: true },
 ];
+
+/** Towar na półkach regału (powtarzany, żeby wypełnić szerokość). */
+const SHELVES: SpriteName[][] = [
+  ['apple', 'apple', 'lemon', 'lemon', 'cheese', 'toast', 'toast', 'onigiri', 'onigiri', 'milk', 'milk', 'apple', 'lemon', 'cheese'],
+  ['milk', 'dango', 'dango', 'egg', 'egg', 'carrot', 'carrot', 'cupcake', 'cupcake', 'apple', 'onigiri', 'dango', 'egg', 'carrot'],
+];
+
+function Shelf() {
+  return (
+    <div className="aisle-shelf" aria-hidden>
+      {SHELVES.map((row, i) => (
+        <div key={i} className="aisle-row">
+          <div className="aisle-goods">
+            {row.map((sp, j) => <Sprite key={j} name={sp} size={26} />)}
+          </div>
+          <div className="aisle-board">
+            {[2, 6, 10].map((n) => <span key={n} className="aisle-tag" style={{ left: `${n * 7 + 3}%` }} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export function MapView() {
   const progress = useProgress();
@@ -27,8 +51,9 @@ export function MapView() {
 
   return (
     <div className="map-view">
+      <h1 className="pixel-title">Mapa ścieżek</h1>
       <div className="map-hello">
-        <h1 className="pixel-title">Mapa ścieżek</h1>
+        <span className="map-hello-shop" aria-hidden><Sprite name="shop" size={128} /></span>
         <Mascot mood="happy">
           <p>
             Cześć! Jestem <strong>Tosia</strong> i prowadzę zmianę w sieci sklepów <strong>Koszyk</strong>. Szukamy analityczki — pomożesz?
@@ -45,6 +70,7 @@ export function MapView() {
           <polyline className="road-edge" points={NODES.map(([x, y]) => `${x},${y}`).join(' ')} />
           <polyline className="road" points={NODES.map(([x, y]) => `${x},${y}`).join(' ')} />
         </svg>
+        <Shelf />
         {DECOR.map((d, i) => (
           <div key={i} className={`map-decor ${d.twinkle ? 'twinkle' : ''}`} style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${i * 300}ms` }} aria-hidden>
             <Sprite name={d.sprite} size={d.size} />
@@ -64,7 +90,7 @@ export function MapView() {
                 {done && <span className="node-star"><Sprite name="heart" size={22} /></span>}
                 {state === 'current' && <span className="node-sparkle twinkle"><Sprite name="sparkle" size={18} /></span>}
               </span>
-              <span className="node-num">{p.id}</span>
+              <span className="node-num aisle-sign">Alejka {p.id}</span>
               <span className="node-title">{p.title}</span>
               {available ? (
                 <span className="node-bar" aria-label={`Postęp ${Math.round(ratio * 100)}%`}><span style={{ width: `${ratio * 100}%` }} /></span>

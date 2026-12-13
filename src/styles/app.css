@@ -232,26 +232,42 @@ code, pre, .mono, .cm-editor { font-family: var(--font-mono); font-variant-ligat
 @keyframes twinkle { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
 
 /* ---------- mapa ---------- */
-.map-hello { max-width: 860px; }
-.map-hello .mascot { margin-bottom: 28px; }
-.map-hello .pixel-title { margin-bottom: 6px; }
+.map-hello { display: flex; align-items: flex-end; max-width: 980px; margin-bottom: 8px; }
+.map-hello-shop { flex: none; margin-bottom: 18px; }
+.map-hello .mascot { flex: 1; margin: 0 0 24px -10px; position: relative; }
+/* plansza = alejka sklepu: podłoga z pastelowych płytek */
 .map-board {
-  position: relative; width: 100%; aspect-ratio: 2.3 / 1; min-height: 440px;
+  position: relative; width: 100%; aspect-ratio: 2.2 / 1; min-height: 480px;
   margin: var(--px);
-  background-color: var(--mint-light);
+  background-color: var(--paper);
   background-image:
-    linear-gradient(45deg, #dcf6ee 25%, transparent 25%, transparent 75%, #dcf6ee 75%),
-    linear-gradient(45deg, #dcf6ee 25%, transparent 25%, transparent 75%, #dcf6ee 75%);
-  background-size: 48px 48px;
-  background-position: 0 0, 24px 24px;
+    linear-gradient(45deg, var(--pink-light) 25%, transparent 25%, transparent 75%, var(--pink-light) 75%),
+    linear-gradient(45deg, var(--pink-light) 25%, transparent 25%, transparent 75%, var(--pink-light) 75%),
+    linear-gradient(var(--lav-light) 2px, transparent 2px),
+    linear-gradient(90deg, var(--lav-light) 2px, transparent 2px);
+  background-size: 64px 64px, 64px 64px, 32px 32px, 32px 32px;
+  background-position: 0 0, 32px 32px, 0 0, 0 0;
   box-shadow: var(--frame), inset 0 0 0 6px var(--paper), 0 10px 0 0 var(--shadow);
 }
+/* regał na środku alejki (klasy aisle-*, bo shelf-* ma Gablota) */
+.aisle-shelf {
+  position: absolute; left: 19%; right: 19%; top: 39%; height: 16%; min-height: 84px;
+  display: flex; flex-direction: column; justify-content: space-evenly;
+  padding: 6px 10px; background: var(--lav-light);
+  box-shadow: var(--frame), inset 0 6px 0 0 var(--lavender), 0 8px 0 0 var(--shadow-lav);
+}
+.aisle-row { position: relative; }
+.aisle-goods { display: flex; justify-content: space-around; overflow: hidden; height: 28px; padding: 0 4px; }
+.aisle-board { position: relative; height: 8px; background: #f2c29b; box-shadow: 0 2px 0 0 #c98b66, 0 -2px 0 0 var(--ink) inset; }
+.aisle-tag { position: absolute; top: 3px; width: 14px; height: 9px; background: var(--butter); box-shadow: var(--frame-thin); }
 .map-path { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-path polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-.map-path .road-edge { stroke: var(--paper); stroke-width: 18px; }
-.map-path .road { stroke: var(--pink); stroke-width: 10px; stroke-dasharray: 10 8; }
+.map-path .road-edge { stroke: var(--paper); stroke-width: 20px; }
+/* taśma na podłodze prowadząca między alejkami */
+.map-path .road { stroke: var(--mint-deep); stroke-width: 8px; stroke-dasharray: 14 10; }
 .map-decor { position: absolute; transform: translate(-50%, -50%); }
 .map-node { position: absolute; transform: translate(-50%, -50%); width: 160px; text-align: center; }
+.map-node > a, .map-node > div { position: relative; }
 .map-node > a, .map-node > div { display: flex; flex-direction: column; align-items: center; gap: 6px; text-decoration: none; color: var(--text); }
 .node-tile {
   position: relative; display: grid; place-items: center; width: 72px; height: 72px;
@@ -260,9 +276,14 @@ code, pre, .mono, .cm-editor { font-family: var(--font-mono); font-variant-ligat
   transition: transform 120ms ease-out;
 }
 .node-num {
-  position: absolute; top: -12px; left: calc(50% - 50px); font-family: var(--font-pixel); font-size: 13px; line-height: 1;
-  background: var(--butter); color: var(--ink); padding: 4px 6px 3px; box-shadow: var(--frame-thin);
+  position: absolute; top: -34px; left: 50%; transform: translateX(-50%); white-space: nowrap;
+  font-family: var(--font-pixel); font-size: 13px; line-height: 1;
+  background: var(--blue); color: var(--ink); padding: 4px 8px 3px; box-shadow: var(--frame-thin), 0 4px 0 0 var(--shadow-lav);
 }
+.node-num::before, .node-num::after { content: ''; position: absolute; top: -8px; width: 2px; height: 6px; background: var(--ink); }
+.node-num::before { left: 8px; } .node-num::after { right: 8px; }
+.node-current .node-num { background: var(--butter); }
+.node-done .node-num { background: var(--mint); }
 .node-title {
   font-family: var(--font-pixel); font-size: 14px; line-height: 1.25;
   background: var(--paper); color: var(--ink); padding: 3px 8px; margin-top: 6px; box-shadow: var(--frame-thin);
@@ -581,10 +602,13 @@ details.option-why summary { cursor: pointer; }
   .level-actions { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
   .xp { margin-left: 0; }
   .map-board { aspect-ratio: auto; min-height: 0; display: flex; flex-direction: column; gap: 26px; padding: 28px 16px; }
-  .map-path, .map-decor { display: none; }
+  .map-path, .map-decor, .aisle-shelf { display: none; }
+  .map-hello-shop { display: none; }
+  .map-hello .mascot { margin-left: 0; }
+  .node-num::before, .node-num::after { display: none; }
   .map-node { position: static; transform: none; width: auto; }
   .map-node > a, .map-node > div { flex-direction: row; justify-content: flex-start; gap: 14px; }
-  .node-num { position: static; }
+  .node-num { position: static; transform: none; }
   .mascot-sprite { width: 56px; height: 56px; }
 }
 @media (prefers-reduced-motion: reduce) {
