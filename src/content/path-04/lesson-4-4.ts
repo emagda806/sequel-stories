@@ -175,7 +175,7 @@ export const lesson44: Lesson = {
       title: 'Zrealizowane, ale czy na pewno?',
       difficulty: 3,
       story: 'Audyt zakupów: w systemie są zamówienia oznaczone jako `zrealizowane`, do których nie zarejestrowano żadnej dostawy. Uwaga — zamówienie z dostawą „w drodze” (bez daty dostarczenia) dostawę **ma**, więc nie należy do listy.',
-      task: "Zwróć **po_id**, **supplier_id** i **ordered_at** zamówień o statusie `zrealizowane`, które **nie mają żadnego** wiersza w `deliveries`. Tabele: `purchase_orders`, `deliveries`.",
+      task: "Zwróć **po_id**, **supplier_id** i **ordered_at** zamówień o statusie (`status`) `zrealizowane`, które **nie mają żadnego** wiersza w `deliveries`. Tabele: `purchase_orders`, `deliveries`.",
       hints: [
         'Anti join z `deliveries` po `po_id`.',
         'Sprawdzaj `d.delivery_id IS NULL` (albo `d.po_id`). `d.delivered_at IS NULL` złapie też dostawy w drodze.',

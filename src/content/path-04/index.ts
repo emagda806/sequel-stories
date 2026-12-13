@@ -43,7 +43,7 @@ export const path04: Path = {
     story:
       'Smok Spóźnień poprzestawiał terminy w magazynie i zarząd chce wiedzieć, kto naprawdę zawodzi. Dział zakupów potrzebuje karty oceny **wszystkich** dostawców za drugi kwartał 2026 — także tych, którzy nic nie dowieźli. Pamiętaj: jedno zamówienie bywa dostarczane w kilku dostawach, a dostawa „w drodze” nie ma jeszcze daty dostarczenia.',
     task:
-      'Weź zamówienia złożone w **II kwartale 2026** (`ordered_at` od 1 kwietnia do 30 czerwca) o statusie innym niż `anulowane` oraz ich dostawy. Dla **każdego** dostawcy zwróć:\n\n' +
+      'Weź zamówienia złożone w **II kwartale 2026** (`ordered_at` od 1 kwietnia do 30 czerwca) o statusie (`status`) innym niż `anulowane` oraz ich dostawy. Dla **każdego** dostawcy zwróć:\n\n' +
       '• **supplier_id**, **name**,\n' +
       '• `orders` — liczba takich zamówień,\n' +
       '• `deliveries` — liczba dostaw **dostarczonych** (z datą `delivered_at`),\n' +
