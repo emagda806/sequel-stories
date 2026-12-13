@@ -56,10 +56,10 @@ function ChoiceInput({ q, answer, setAnswer, revealed }: { q: ChoiceQuestion; an
               </div>
             )}
             {revealed && !o.correct && !selected && (
-              <details className="option-why muted">
-                <summary>dlaczego nie?</summary>
+              <div className="option-why muted">
+                <strong>Dlaczego nie: </strong>
                 <RichText as="span" text={o.why} />
-              </details>
+              </div>
             )}
           </div>
         );
