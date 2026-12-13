@@ -7,6 +7,8 @@ import { useSyncExternalStore } from 'react';
  *   #/lekcja/1.2/karta|quiz|zadania[/p1.2.3]
  *   #/boss/1
  *   #/konsola, #/odznaki
+ *   #/podsumowanie/1           poziom opanowania ścieżki
+ *   #/gablota                  półka z odznakami + eksport skills.md
  */
 export type Route =
   | { name: 'map' }
@@ -14,7 +16,9 @@ export type Route =
   | { name: 'lesson'; lessonId: string; tab: 'karta' | 'quiz' | 'zadania'; problemId?: string }
   | { name: 'boss'; pathId: number }
   | { name: 'console' }
-  | { name: 'badges' };
+  | { name: 'badges' }
+  | { name: 'summary'; pathId: number }
+  | { name: 'shelf' };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -31,6 +35,10 @@ export function parseHash(hash: string): Route {
       return { name: 'console' };
     case 'odznaki':
       return { name: 'badges' };
+    case 'podsumowanie':
+      return { name: 'summary', pathId: Number(parts[1]) || 1 };
+    case 'gablota':
+      return { name: 'shelf' };
     default:
       return { name: 'map' };
   }
@@ -44,6 +52,8 @@ export function href(r: Route): string {
     case 'boss': return `#/boss/${r.pathId}`;
     case 'console': return '#/konsola';
     case 'badges': return '#/odznaki';
+    case 'summary': return `#/podsumowanie/${r.pathId}`;
+    case 'shelf': return '#/gablota';
   }
 }
 
