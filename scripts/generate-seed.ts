@@ -1,5 +1,5 @@
 /**
- * Generator danych seed dla sklepu „Koszyk”.
+ * Generator danych seed dla sklepu „Truskaweczka”.
  * Deterministyczny: stałe ziarno PRNG => zawsze te same dane.
  * Uruchomienie: npm run seed   (zapisuje src/db/seed.sql)
  *
@@ -111,15 +111,15 @@ const bases: Record<number, Base[]> = {
   92: [['Pasta do zębów 75 ml', 'szt', 5.9, 11.9], ['Mydło w płynie 500 ml', 'szt', 5.9, 9.9], ['Szampon 400 ml', 'szt', 9.9, 17.9], ['Papier toaletowy 8 rolek', 'szt', 9.9, 16.9]],
 };
 const brandsByRoot: Record<number, string[]> = {
-  1: ['Tęczowa Krówka', 'Mleczna Chmurka', 'Kraina Śmietanki', 'Marka Koszyk'],
-  2: ['Piernikowe Marzenie', 'Słoneczny Kłosek', 'Marka Koszyk'],
-  3: ['Zaczarowany Sad', 'Tęczowa Grządka', 'Marka Koszyk'],
-  4: ['Smocza Wędzarnia', 'Czarodziejski Ruszt', 'Marka Koszyk'],
-  5: ['Kryształowy Strumyk', 'Owocowa Wróżka', 'Magiczny Bąbelek', 'Gwiezdna Filiżanka', 'Marka Koszyk'],
-  6: ['Słodki Miodek', 'Chrupiący Jednorożec', 'Marka Koszyk'],
-  7: ['Spiżarnia Krasnoludków', 'Słoneczny Kłosek', 'Marka Koszyk'],
-  8: ['Śnieżna Wróżka', 'Spiżarnia Krasnoludków', 'Marka Koszyk'],
-  9: ['Lśniąca Iskierka', 'Puchata Tęcza', 'Marka Koszyk'],
+  1: ['Tęczowa Krówka', 'Mleczna Chmurka', 'Kraina Śmietanki', 'Marka Truskaweczka'],
+  2: ['Piernikowe Marzenie', 'Słoneczny Kłosek', 'Marka Truskaweczka'],
+  3: ['Zaczarowany Sad', 'Tęczowa Grządka', 'Marka Truskaweczka'],
+  4: ['Smocza Wędzarnia', 'Czarodziejski Ruszt', 'Marka Truskaweczka'],
+  5: ['Kryształowy Strumyk', 'Owocowa Wróżka', 'Magiczny Bąbelek', 'Gwiezdna Filiżanka', 'Marka Truskaweczka'],
+  6: ['Słodki Miodek', 'Chrupiący Jednorożec', 'Marka Truskaweczka'],
+  7: ['Spiżarnia Krasnoludków', 'Słoneczny Kłosek', 'Marka Truskaweczka'],
+  8: ['Śnieżna Wróżka', 'Spiżarnia Krasnoludków', 'Marka Truskaweczka'],
+  9: ['Lśniąca Iskierka', 'Puchata Tęcza', 'Marka Truskaweczka'],
 };
 const looseLeaves = new Set([31, 32]); // owoce i warzywa na wagę: część bez marki
 
@@ -143,7 +143,7 @@ for (const [leafStr, list] of Object.entries(bases)) {
       products.push({
         id: products.length + 1, sku: '', name: brand ? `${baseName} ${brand}` : baseName, cat: leaf, brand,
         unit, price: unit === 'kg' ? round2(price) : price, vat, active, created,
-        weight: (brand === 'Marka Koszyk' ? 1.6 : 1) * Math.pow(rand(), 2) * 10 + 0.3,
+        weight: (brand === 'Marka Truskaweczka' ? 1.6 : 1) * Math.pow(rand(), 2) * 10 + 0.3,
         stopSelling: active ? TODAY + 1 : START + int(60, 450),
       });
     }
@@ -170,14 +170,14 @@ for (const p of products) T_products.rows.push([p.id, p.sku, p.name, p.cat, p.br
 // ---------- sklepy
 type Store = { id: number; name: string; city: string; region: string; opened: number; area: number; traffic: number };
 const stores: Store[] = [
-  { id: 1, name: 'Koszyk Lublin Centrum', city: 'Lublin', region: 'lubelskie', opened: day('2019-03-01'), area: 850, traffic: 1.3 },
-  { id: 2, name: 'Koszyk Lublin Czechów', city: 'Lublin', region: 'lubelskie', opened: day('2021-06-15'), area: 620, traffic: 0.9 },
-  { id: 3, name: 'Koszyk Warszawa Mokotów', city: 'Warszawa', region: 'mazowieckie', opened: day('2018-09-01'), area: 1200, traffic: 1.6 },
-  { id: 4, name: 'Koszyk Warszawa Praga', city: 'Warszawa', region: 'mazowieckie', opened: day('2022-04-01'), area: 700, traffic: 1.1 },
-  { id: 5, name: 'Koszyk Kraków Kazimierz', city: 'Kraków', region: 'małopolskie', opened: day('2020-05-10'), area: 540, traffic: 1.0 },
-  { id: 6, name: 'Koszyk Gdańsk Wrzeszcz', city: 'Gdańsk', region: 'pomorskie', opened: day('2023-02-01'), area: 900, traffic: 1.0 },
-  { id: 7, name: 'Koszyk Poznań Jeżyce', city: 'Poznań', region: 'wielkopolskie', opened: day('2021-10-01'), area: 760, traffic: 0.9 },
-  { id: 8, name: 'Koszyk Rzeszów Galeria', city: 'Rzeszów', region: 'podkarpackie', opened: day('2025-09-01'), area: 480, traffic: 0.7 },
+  { id: 1, name: 'Truskaweczka Lublin Centrum', city: 'Lublin', region: 'lubelskie', opened: day('2019-03-01'), area: 850, traffic: 1.3 },
+  { id: 2, name: 'Truskaweczka Lublin Czechów', city: 'Lublin', region: 'lubelskie', opened: day('2021-06-15'), area: 620, traffic: 0.9 },
+  { id: 3, name: 'Truskaweczka Warszawa Mokotów', city: 'Warszawa', region: 'mazowieckie', opened: day('2018-09-01'), area: 1200, traffic: 1.6 },
+  { id: 4, name: 'Truskaweczka Warszawa Praga', city: 'Warszawa', region: 'mazowieckie', opened: day('2022-04-01'), area: 700, traffic: 1.1 },
+  { id: 5, name: 'Truskaweczka Kraków Kazimierz', city: 'Kraków', region: 'małopolskie', opened: day('2020-05-10'), area: 540, traffic: 1.0 },
+  { id: 6, name: 'Truskaweczka Gdańsk Wrzeszcz', city: 'Gdańsk', region: 'pomorskie', opened: day('2023-02-01'), area: 900, traffic: 1.0 },
+  { id: 7, name: 'Truskaweczka Poznań Jeżyce', city: 'Poznań', region: 'wielkopolskie', opened: day('2021-10-01'), area: 760, traffic: 0.9 },
+  { id: 8, name: 'Truskaweczka Rzeszów Galeria', city: 'Rzeszów', region: 'podkarpackie', opened: day('2025-09-01'), area: 480, traffic: 0.7 },
 ];
 const T_stores = table('stores', ['store_id', 'name', 'city', 'region', 'opened_at', 'area_m2']);
 for (const s of stores) T_stores.rows.push([s.id, s.name, s.city, s.region, fmt(s.opened), s.area]);

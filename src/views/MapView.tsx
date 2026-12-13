@@ -56,7 +56,7 @@ export function MapView() {
         <span className="map-hello-shop" aria-hidden><Sprite name="shop" size={128} /></span>
         <Mascot mood="happy">
           <p>
-            Cześć! Jestem <strong>Tosia</strong> i prowadzę zmianę w sieci sklepów <strong>Koszyk</strong>. Szukamy analityczki — pomożesz?
+            Cześć! Jestem <strong>Tosia</strong> i prowadzę zmianę w sieci sklepów <strong>Truskaweczka</strong>. Szukamy analityczki — pomożesz?
           </p>
           <p>
             Każda ścieżka to jeden dział wiedzy: najpierw karta składni, potem quiz, a po jego zdaniu zadania na prawdziwej bazie sklepu.

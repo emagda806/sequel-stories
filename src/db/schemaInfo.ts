@@ -47,7 +47,7 @@ export const SCHEMA: TableInfo[] = [
     ],
   },
   {
-    name: 'stores', area: 'sklep', description: 'Sklepy sieci Koszyk.',
+    name: 'stores', area: 'sklep', description: 'Sklepy sieci Truskaweczka.',
     columns: [
       { name: 'store_id', type: 'integer', pk: true },
       { name: 'name', type: 'text' },

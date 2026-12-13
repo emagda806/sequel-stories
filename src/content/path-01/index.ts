@@ -24,25 +24,25 @@ export const path01: Path = {
       '• tylko produkty **aktywne** (`is_active`),\n' +
       '• z kategorii nabiałowych (`category_id`): 11, 13, 14, 121, 122,\n' +
       '• cena katalogowa **od 3 do 10 zł włącznie**,\n' +
-      '• tylko produkty z **marką**, ale **bez** marki własnej `Marka Koszyk`,\n' +
+      '• tylko produkty z **marką**, ale **bez** marki własnej `Marka Truskaweczka`,\n' +
       '• wprowadzone do oferty **przed 2025 rokiem** (`created_at`) — sprawdzone przez klientów.\n\n' +
       'Posortuj od najdroższego, przy remisie po nazwie, potem po sku. Na stronę mieści się **12** produktów.',
     hints: [
       'Zacznij od `FROM products` i dopisuj warunki po kolei — po każdym uruchom zapytanie.',
-      "Przydadzą się: `IN (…)`, `BETWEEN 3 AND 10`, `brand <> 'Marka Koszyk'` (zastanów się, czy NULL-e odpadną same) oraz `created_at < '2025-01-01'`.",
+      "Przydadzą się: `IN (…)`, `BETWEEN 3 AND 10`, `brand <> 'Marka Truskaweczka'` (zastanów się, czy NULL-e odpadną same) oraz `created_at < '2025-01-01'`.",
       '`ROUND(list_price * 0.85, 2) AS promo_price`, a na końcu `ORDER BY list_price DESC, name, sku LIMIT 12`.',
     ],
     solution:
-      "SELECT sku, name, brand, list_price,\n       ROUND(list_price * 0.85, 2) AS promo_price\nFROM products\nWHERE is_active\n  AND category_id IN (11, 13, 14, 121, 122)\n  AND list_price BETWEEN 3 AND 10\n  AND brand <> 'Marka Koszyk'\n  AND created_at < '2025-01-01'\nORDER BY list_price DESC, name, sku\nLIMIT 12;",
+      "SELECT sku, name, brand, list_price,\n       ROUND(list_price * 0.85, 2) AS promo_price\nFROM products\nWHERE is_active\n  AND category_id IN (11, 13, 14, 121, 122)\n  AND list_price BETWEEN 3 AND 10\n  AND brand <> 'Marka Truskaweczka'\n  AND created_at < '2025-01-01'\nORDER BY list_price DESC, name, sku\nLIMIT 12;",
     ordered: true,
     solutionNote:
-      "Warunek `brand <> 'Marka Koszyk'` sam odrzuca produkty bez marki (NULL), więc `brand IS NOT NULL` jest tu zbędne — ale dopisanie go nie szkodzi i dokumentuje intencję.",
+      "Warunek `brand <> 'Marka Truskaweczka'` sam odrzuca produkty bez marki (NULL), więc `brand IS NOT NULL` jest tu zbędne — ale dopisanie go nie szkodzi i dokumentuje intencję.",
     wrongSolutions: [
-      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Koszyk' AND created_at < '2025-01-01' ORDER BY list_price DESC, name, sku LIMIT 12;",
+      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Truskaweczka' AND created_at < '2025-01-01' ORDER BY list_price DESC, name, sku LIMIT 12;",
       "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND created_at < '2025-01-01' ORDER BY list_price DESC, name, sku LIMIT 12;",
-      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Koszyk' ORDER BY list_price DESC, name, sku LIMIT 12;",
-      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Koszyk' AND created_at < '2025-01-01' ORDER BY list_price, name, sku LIMIT 12;",
-      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 12) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Koszyk' AND created_at < '2025-01-01' ORDER BY list_price DESC, name, sku LIMIT 12;",
+      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Truskaweczka' ORDER BY list_price DESC, name, sku LIMIT 12;",
+      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 121, 122) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Truskaweczka' AND created_at < '2025-01-01' ORDER BY list_price, name, sku LIMIT 12;",
+      "SELECT sku, name, brand, list_price, ROUND(list_price * 0.85, 2) FROM products WHERE is_active AND category_id IN (11, 13, 14, 12) AND list_price BETWEEN 3 AND 10 AND brand <> 'Marka Truskaweczka' AND created_at < '2025-01-01' ORDER BY list_price DESC, name, sku LIMIT 12;",
     ],
   },
 };

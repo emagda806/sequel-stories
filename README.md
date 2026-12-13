@@ -1,4 +1,4 @@
-# Sequel Stories — nauka SQL w sklepie „Koszyk”
+# Sequel Stories — nauka SQL w sklepie „Truskaweczka”
 
 Aplikacja webowa do nauki SQL: karta składni → quiz → zadania na prawdziwym Postgresie (PGlite) w przeglądarce.
 

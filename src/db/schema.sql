@@ -1,5 +1,5 @@
 -- =====================================================================
---  Sklep spożywczy „Koszyk” — schemat bazy do nauki SQL
+--  Sklep spożywczy „Truskaweczka” — schemat bazy do nauki SQL
 --  „Dzisiaj” w świecie danych: 2026-06-30
 -- =====================================================================
 

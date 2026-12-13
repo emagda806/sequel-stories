@@ -42,7 +42,7 @@ export const SPRITE_NAMES = [
   'apple', 'lemon', 'cheese', 'toast', 'onigiri', 'milk', 'dango', 'egg', 'carrot', 'cupcake',
   // ozdoby
   'heart', 'sparkle', 'flower',
-  // sklep Koszyk (32×32)
+  // sklep Truskaweczka (32×32)
   'shop',
 ] as const;
 export type SpriteId = (typeof SPRITE_NAMES)[number];
@@ -520,7 +520,7 @@ export const SPRITES: Record<SpriteId, string[]> = {
     '......kMk.......',
     '................',
   ],
-  // ---------------------------------------------------------- sklep Koszyk (32×32): różowy sklepik z truskawką na dachu
+  // ---------------------------------------------------------- sklep Truskaweczka (32×32): różowy sklepik z truskawką na dachu
   shop: [
     '..............kMMk..............',
     '.............kMMMMk.............',
@@ -559,7 +559,7 @@ export const SPRITES: Record<SpriteId, string[]> = {
 
 // ------------------------------------------------------------------ maskotka
 /**
- * Truskawka Tosia — kierowniczka zmiany w sklepie Koszyk.
+ * Truskawka Tosia — kierowniczka zmiany w sklepie Truskaweczka.
  * Truskawka w miętowym fartuszku z kieszonką-serduszkiem i plakietką.
  * 24×24; buźka jest nakładana osobno (MASCOT_FACES).
  */
