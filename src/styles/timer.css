@@ -1,0 +1,9 @@
+/* Zegar screenu technicznego (ścieżka 16) — do dopracowania przez style chat. */
+.lesson-timer {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 8px 12px;
+  background: var(--paper); box-shadow: var(--frame);
+}
+.lesson-timer strong { font-family: var(--font-pixel); font-weight: normal; font-size: 1.15em; }
+.lesson-timer.timer-ok strong { color: var(--ok); }
+.lesson-timer.timer-over strong { color: var(--bad); }

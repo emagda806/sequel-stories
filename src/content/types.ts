@@ -132,6 +132,8 @@ export interface Lesson {
   card: SyntaxCard;
   quiz: Question[];
   problems: Problem[];
+  /** Limit czasu na zadania (minuty) — zegar jak w teście online; nie blokuje rozwiązywania. */
+  timeLimitMin?: number;
 }
 
 export interface Path {
@@ -144,8 +146,8 @@ export interface Path {
   lessons: Lesson[];
   boss?: Problem;
   plannedLessons: string[];
-  /** Piętro mapy: 1 — ścieżki składni (1–10), 2 — analizy biznesowe. Domyślnie 1. */
-  floor?: 1 | 2;
+  /** Piętro mapy: 1 — ścieżki składni (1–10), 2 — analizy biznesowe, 3 — finał (rozmowa rekrutacyjna). Domyślnie 1. */
+  floor?: 1 | 2 | 3;
 }
 
 export const QUIZ_PASS_RATIO = 0.8;

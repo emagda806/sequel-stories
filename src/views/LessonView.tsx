@@ -2,6 +2,7 @@ import { useEffect, type ReactNode } from 'react';
 import { findLesson } from '../content/paths';
 import { QUIZ_PASS_RATIO } from '../content/types';
 import { bossUnlocked, lessonUnlocked, pathComplete, problemsUnlocked, quizUnlocked, useProgress } from '../state/progress';
+import { LessonTimer } from '../ui/LessonTimer';
 import { Mascot } from '../ui/Mascot';
 import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
@@ -101,6 +102,9 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
             <p>Zadania odblokują się po zaliczeniu quizu (min. {QUIZ_PASS_RATIO * 100}%).</p>
             <a className="btn btn-accent" href={href({ name: 'lesson', lessonId: lesson.id, tab: 'quiz' })}>Do quizu ▶</a>
           </div>
+        )}
+        {tab === 'zadania' && unlocked && lesson.timeLimitMin && (
+          <LessonTimer lessonId={lesson.id} limitMin={lesson.timeLimitMin} count={lesson.problems.length} allSolved={allSolved} />
         )}
         {tab === 'zadania' && unlocked && (
           <div className="problems-layout">
