@@ -144,6 +144,8 @@ export interface Path {
   lessons: Lesson[];
   boss?: Problem;
   plannedLessons: string[];
+  /** Piętro mapy: 1 — ścieżki składni (1–10), 2 — analizy biznesowe. Domyślnie 1. */
+  floor?: 1 | 2;
 }
 
 export const QUIZ_PASS_RATIO = 0.8;

@@ -1,98 +1,167 @@
+import { useCallback, useState, type ReactNode } from 'react';
 import { PATHS } from '../content/paths';
+import type { Path } from '../content/types';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
+import { EscalatorScene, MapEscalator } from '../ui/Escalator';
+import { useLocalState } from '../ui/hooks';
 import { MapCart } from '../ui/MapCart';
 import { MapProps } from '../ui/MapProps';
+import { OfficeProps } from '../ui/OfficeProps';
+import '../styles/floor2.css';
 import { Mascot } from '../ui/Mascot';
 import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
 import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
 
-/** Pozycje węzłów na planszy (w %): pętla po alejkach sklepu. */
-const NODES: [number, number][] = [
-  [9, 25], [29, 17], [50, 25], [71, 17], [91, 27],
-  [90, 76], [70, 86], [50, 76], [30, 86], [10, 76],
+type Pt = [number, number];
+
+/** Parter: pozycje węzłów na planszy (w %): pętla po alejkach sklepu. */
+const NODES: Pt[] = [
+  [17, 25], [35, 17], [54, 25], [73, 17], [91, 27],
+  [90, 76], [72, 86], [54, 76], [36, 86], [18, 76],
 ];
+/** Schody na parterze: własny pas przy lewej krawędzi (węzły odsunięte w prawo), droga z alejki 10 skręca do nich. */
+const ESCALATOR_UP: Pt = [7, 50];
+
+/** Piętro 2 (biuro analityków): schody w dół na początku drogi, dalej alejki 11–14. */
+const ESCALATOR_DOWN: Pt = [7, 58];
+const NODES2: Pt[] = [[24, 44], [48, 38], [76, 44], [82, 76]];
 
 type DecorSprite = 'cart' | 'crate' | 'receipt' | 'coin' | 'sparkle';
-const DECOR: { sprite: DecorSprite; x: number; y: number; size: number; twinkle?: boolean }[] = [
+type Decor = { sprite: DecorSprite; x: number; y: number; size: number; twinkle?: boolean };
+const DECOR: Decor[] = [
   { sprite: 'crate', x: 95, y: 49, size: 34 },
   { sprite: 'crate', x: 95, y: 56, size: 28 },
-  { sprite: 'receipt', x: 40, y: 96, size: 20 },
+  { sprite: 'receipt', x: 45, y: 95, size: 20 },
   { sprite: 'coin', x: 61, y: 6, size: 18 },
   { sprite: 'sparkle', x: 19, y: 6, size: 14, twinkle: true },
   { sprite: 'sparkle', x: 82, y: 95, size: 14, twinkle: true },
 ];
 
-export function MapView() {
+/** Piętro 1: ścieżki składni (plansza z alejkami). Piętro 2: analizy biznesowe. */
+const FLOOR1 = PATHS.filter((p) => (p.floor ?? 1) === 1);
+const FLOOR2 = PATHS.filter((p) => p.floor === 2);
+
+/** Plansza piętra: droga, dekoracje, wózek i węzły ścieżek; `extra` — elementy dodatkowe (schody). */
+function Board({ paths, nodes, road, decor, extra, withProps, office }: { paths: Path[]; nodes: Pt[]; road: Pt[]; decor: Decor[]; extra: ReactNode; withProps?: boolean; office?: boolean }) {
   const progress = useProgress();
-  const firstOpen = PATHS.findIndex((p) => p.lessons.length > 0 && !pathComplete(p, progress));
+  const firstOpen = paths.findIndex((p) => p.lessons.length > 0 && !pathComplete(p, progress));
   // wózek stoi przy alejce, którą teraz przerabiasz (gdy wszystko ukończone — przy ostatniej dostępnej)
-  const cartIndex = firstOpen >= 0 ? firstOpen : Math.max(0, PATHS.map((p) => p.lessons.length > 0).lastIndexOf(true));
+  const cartIndex = firstOpen >= 0 ? firstOpen : Math.max(0, paths.map((p) => p.lessons.length > 0).lastIndexOf(true));
+  const points = road.map(([x, y]) => `${x},${y}`).join(' ');
+  return (
+    <div className={`map-board ${office ? 'office-board' : ''}`} role="list">
+      <svg className="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+        <polyline className="road-edge" points={points} />
+        <polyline className="road" points={points} />
+      </svg>
+      {decor.map((d, i) => (
+        <div key={i} className={`map-decor ${d.twinkle ? 'twinkle' : ''}`} style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${i * 300}ms` }} aria-hidden>
+          <Sprite name={d.sprite} size={d.size} />
+        </div>
+      ))}
+      {withProps && <MapProps />}
+      {office && <OfficeProps />}
+      <MapCart nodes={nodes} index={cartIndex} />
+      {extra}
+      {paths.map((p, i) => {
+        const [x, y] = nodes[i];
+        const available = p.lessons.length > 0;
+        const done = pathComplete(p, progress);
+        const ratio = pathProgressRatio(p, progress);
+        const state = done ? 'done' : !available ? 'locked' : i === firstOpen ? 'current' : 'open';
+        const content = (
+          <>
+            <span className="node-tile">
+              <Sprite name={p.sprite} size={44} dim={!available} />
+              {!available && <span className="node-lock"><Sprite name="lock" size={22} /></span>}
+              {done && <span className="node-star"><Sprite name="heart" size={22} /></span>}
+              {state === 'current' && <span className="node-sparkle twinkle"><Sprite name="sparkle" size={18} /></span>}
+            </span>
+            <span className="node-num aisle-sign">Alejka {p.id}</span>
+            <span className="node-title">{p.title}</span>
+            {available ? (
+              <span className="node-bar" aria-label={`Postęp ${Math.round(ratio * 100)}%`}><span style={{ width: `${ratio * 100}%` }} /></span>
+            ) : (
+              <span className="node-soon">wkrótce</span>
+            )}
+            {available && <PathReviewMeter pathId={p.id} />}
+          </>
+        );
+        return (
+          <div key={p.id} role="listitem" className={`map-node node-${state}`} style={{ left: `${x}%`, top: `${y}%` }}>
+            {available ? (
+              <a href={href({ name: 'path', pathId: p.id })} title={p.subtitle}>{content}</a>
+            ) : (
+              <div title={`${p.subtitle} — w przygotowaniu`}>{content}</div>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+export function MapView() {
+  const [floorRaw, setFloor] = useLocalState('sequel-stories:floor', '1');
+  const floor = FLOOR2.length > 0 && floorRaw === '2' ? 2 : 1;
+  const [riding, setRiding] = useState(false);
+  const arrive = useCallback(() => { setRiding(false); setFloor('2'); window.scrollTo(0, 0); }, [setFloor]);
+  const goDown = () => { setFloor('1'); window.scrollTo(0, 0); };
+  // droga parteru kończy się przy alejce 10 i skręca do schodów (podstawa schodów nieco poniżej środka)
+  const road1: Pt[] = FLOOR2.length > 0 ? [...NODES, [ESCALATOR_UP[0], ESCALATOR_UP[1] + 9]] : NODES;
+  const road2: Pt[] = [[ESCALATOR_DOWN[0], ESCALATOR_DOWN[1] + 9], ...NODES2.slice(0, FLOOR2.length)];
 
   return (
     <div className="map-view">
-      <h1 className="pixel-title">Mapa ścieżek</h1>
-      <div className="map-hello">
-        <span className="map-hello-shop" aria-hidden><Sprite name="shop" size={128} /></span>
-        <Mascot mood="happy">
-          <p>
-            Cześć! Jestem <strong>Tosia</strong> i prowadzę zmianę w sieci sklepów <strong>Truskaweczka</strong>. Szukamy analityczki — pomożesz?
-          </p>
-          <p>
-            Każda ścieżka to jeden dział wiedzy: najpierw karta składni, potem quiz, a po jego zdaniu zadania na prawdziwej bazie sklepu.
-            Na końcu ścieżki czeka boss.
-          </p>
-          <ReviewNote />
-        </Mascot>
-      </div>
-
-      <div className="map-board" role="list">
-        <svg className="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-          <polyline className="road-edge" points={NODES.map(([x, y]) => `${x},${y}`).join(' ')} />
-          <polyline className="road" points={NODES.map(([x, y]) => `${x},${y}`).join(' ')} />
-        </svg>
-        {DECOR.map((d, i) => (
-          <div key={i} className={`map-decor ${d.twinkle ? 'twinkle' : ''}`} style={{ left: `${d.x}%`, top: `${d.y}%`, animationDelay: `${i * 300}ms` }} aria-hidden>
-            <Sprite name={d.sprite} size={d.size} />
+      <h1 className="pixel-title">{floor === 1 ? 'Mapa ścieżek' : 'Piętro 2: Analityczka w akcji'}</h1>
+      {riding && <EscalatorScene onDone={arrive} />}
+      {floor === 1 ? (
+        <>
+          <div className="map-hello">
+            <span className="map-hello-shop" aria-hidden><Sprite name="shop" size={128} /></span>
+            <Mascot mood="happy">
+              <p>
+                Cześć! Jestem <strong>Tosia</strong> i prowadzę zmianę w sieci sklepów <strong>Truskaweczka</strong>. Szukamy analityczki — pomożesz?
+              </p>
+              <p>
+                Każda ścieżka to jeden dział wiedzy: najpierw karta składni, potem quiz, a po jego zdaniu zadania na prawdziwej bazie sklepu.
+                Na końcu ścieżki czeka boss.
+              </p>
+              <ReviewNote />
+            </Mascot>
           </div>
-        ))}
-        <MapProps />
-        <MapCart nodes={NODES} index={cartIndex} />
-        {PATHS.map((p, i) => {
-          const [x, y] = NODES[i];
-          const available = p.lessons.length > 0;
-          const done = pathComplete(p, progress);
-          const ratio = pathProgressRatio(p, progress);
-          const state = done ? 'done' : !available ? 'locked' : i === firstOpen ? 'current' : 'open';
-          const content = (
-            <>
-              <span className="node-tile">
-                <Sprite name={p.sprite} size={44} dim={!available} />
-                {!available && <span className="node-lock"><Sprite name="lock" size={22} /></span>}
-                {done && <span className="node-star"><Sprite name="heart" size={22} /></span>}
-                {state === 'current' && <span className="node-sparkle twinkle"><Sprite name="sparkle" size={18} /></span>}
-              </span>
-              <span className="node-num aisle-sign">Alejka {p.id}</span>
-              <span className="node-title">{p.title}</span>
-              {available ? (
-                <span className="node-bar" aria-label={`Postęp ${Math.round(ratio * 100)}%`}><span style={{ width: `${ratio * 100}%` }} /></span>
-              ) : (
-                <span className="node-soon">wkrótce</span>
-              )}
-              {available && <PathReviewMeter pathId={p.id} />}
-            </>
-          );
-          return (
-            <div key={p.id} role="listitem" className={`map-node node-${state}`} style={{ left: `${x}%`, top: `${y}%` }}>
-              {available ? (
-                <a href={href({ name: 'path', pathId: p.id })} title={p.subtitle}>{content}</a>
-              ) : (
-                <div title={`${p.subtitle} — w przygotowaniu`}>{content}</div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+          <Board
+            paths={FLOOR1}
+            nodes={NODES}
+            road={road1}
+            decor={DECOR}
+            withProps
+            extra={FLOOR2.length > 0 && <MapEscalator direction="up" x={ESCALATOR_UP[0]} y={ESCALATOR_UP[1]} onClick={() => setRiding(true)} />}
+          />
+        </>
+      ) : (
+        <>
+          <div className="map-hello">
+            <Mascot mood="cheer">
+              <p>
+                Witaj na piętrze analityków! Tu nie uczymy się już składni, tylko <strong>analiz, o które prosi biznes</strong>: trendy, klienci, produkty, operacje.
+              </p>
+              <p>
+                Przy części zadań najpierw ustalasz definicję wskaźnika, a po rozwiązaniu wybierasz, co wynika z wyniku. Przydadzą się CTE i funkcje okna ze ścieżek 5–6.
+              </p>
+            </Mascot>
+          </div>
+          <Board
+            paths={FLOOR2}
+            nodes={NODES2}
+            road={road2}
+            decor={[]}
+            office
+            extra={<MapEscalator direction="down" x={ESCALATOR_DOWN[0]} y={ESCALATOR_DOWN[1]} onClick={goDown} />}
+          />
+        </>
+      )}
     </div>
   );
 }

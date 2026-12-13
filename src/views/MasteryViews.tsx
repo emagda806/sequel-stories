@@ -135,7 +135,7 @@ export function GablotaView() {
   const records = progress.pathRecords ?? {};
   const md = skillsMarkdown(PATHS, progress);
   const earned = PATHS.filter((p) => records[String(p.id)]).length;
-  const shelves = [PATHS.slice(0, 5), PATHS.slice(5, 10)];
+  const shelves = [PATHS.slice(0, 5), PATHS.slice(5, 10), ...(PATHS.length > 10 ? [PATHS.slice(10)] : [])];
 
   const copy = async () => {
     try {
