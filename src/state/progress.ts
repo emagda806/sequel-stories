@@ -1,0 +1,146 @@
+import { useSyncExternalStore } from 'react';
+import type { Lesson, Path, Problem } from '../content/types';
+
+export interface ProblemProgress {
+  solved: boolean;
+  attempts: number; // nieudane sprawdzenia
+  revealed: boolean; // czy rozwiązanie zostało odsłonięte przed rozwiązaniem
+  sql?: string;
+  solvedAt?: string;
+}
+export interface QuizProgress {
+  best: number; // najlepszy wynik 0..1
+  passed: boolean;
+  attempts: number;
+}
+export interface Progress {
+  version: 1;
+  quizzes: Record<string, QuizProgress>;
+  problems: Record<string, ProblemProgress>;
+  cardsRead: Record<string, boolean>;
+}
+
+const KEY = 'sequel-stories:progress:v1';
+export const emptyProgress = (): Progress => ({ version: 1, quizzes: {}, problems: {}, cardsRead: {} });
+
+// ------------------------------------------------------------------ XP (czyste funkcje)
+export const XP = {
+  card: 10,
+  quiz: 50,
+  problem: { 1: 20, 2: 35, 3: 50 } as Record<1 | 2 | 3, number>,
+  boss: 150,
+  /** Gdy rozwiązanie odsłonięto przed własnym rozwiązaniem. */
+  revealedFactor: 0.25,
+};
+
+export function problemXp(p: Problem, pp: ProblemProgress | undefined): number {
+  if (!pp?.solved) return 0;
+  const base = p.boss ? XP.boss : XP.problem[p.difficulty];
+  return Math.round(pp.revealed ? base * XP.revealedFactor : base);
+}
+
+export function totalXp(paths: Path[], pr: Progress): number {
+  let xp = 0;
+  for (const path of paths) {
+    for (const l of path.lessons) {
+      if (pr.cardsRead[l.id]) xp += XP.card;
+      if (pr.quizzes[l.id]?.passed) xp += XP.quiz;
+      for (const p of l.problems) xp += problemXp(p, pr.problems[p.id]);
+    }
+    if (path.boss) xp += problemXp(path.boss, pr.problems[path.boss.id]);
+  }
+  return xp;
+}
+
+/** Poziomy rosną coraz wolniej: próg n-tego poziomu = 100·n·(n+1)/2. */
+export function levelInfo(xp: number): { level: number; current: number; needed: number; title: string } {
+  let level = 1;
+  while (xp >= (100 * level * (level + 1)) / 2) level++;
+  const prev = (100 * (level - 1) * level) / 2;
+  const next = (100 * level * (level + 1)) / 2;
+  const titles = ['Nowa na zmianie', 'Kasa nr 1', 'Układacz półek', 'Kierownik zmiany', 'Analityk zaopatrzenia', 'Mistrz raportów', 'Strażnik danych', 'Arcymistrz SQL'];
+  return { level, current: xp - prev, needed: next - prev, title: titles[Math.min(level - 1, titles.length - 1)] };
+}
+
+// ------------------------------------------------------------------ odblokowywanie
+export const problemsUnlocked = (l: Lesson, pr: Progress) => !!pr.quizzes[l.id]?.passed;
+
+export function lessonUnlocked(path: Path, index: number, pr: Progress): boolean {
+  if (index === 0) return true;
+  return !!pr.quizzes[path.lessons[index - 1].id]?.passed;
+}
+
+export const lessonComplete = (l: Lesson, pr: Progress) =>
+  !!pr.quizzes[l.id]?.passed && l.problems.every((p) => pr.problems[p.id]?.solved);
+
+export const bossUnlocked = (path: Path, pr: Progress) => path.lessons.length > 0 && path.lessons.every((l) => pr.quizzes[l.id]?.passed);
+
+export const pathComplete = (path: Path, pr: Progress) =>
+  path.lessons.length > 0 && path.lessons.every((l) => lessonComplete(l, pr)) && (!path.boss || !!pr.problems[path.boss.id]?.solved);
+
+export function pathProgressRatio(path: Path, pr: Progress): number {
+  const units = path.lessons.flatMap((l) => [pr.quizzes[l.id]?.passed ?? false, ...l.problems.map((p) => pr.problems[p.id]?.solved ?? false)]);
+  if (path.boss) units.push(pr.problems[path.boss.id]?.solved ?? false);
+  return units.length ? units.filter(Boolean).length / units.length : 0;
+}
+
+// ------------------------------------------------------------------ magazyn w localStorage
+function load(): Progress {
+  try {
+    const raw = localStorage.getItem(KEY);
+    if (!raw) return emptyProgress();
+    const parsed = JSON.parse(raw) as Progress;
+    return { ...emptyProgress(), ...parsed };
+  } catch {
+    return emptyProgress();
+  }
+}
+
+let current: Progress = typeof localStorage !== 'undefined' ? load() : emptyProgress();
+const listeners = new Set<() => void>();
+
+export function updateProgress(fn: (p: Progress) => Progress): void {
+  current = fn(current);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(current));
+  } catch {
+    /* brak miejsca / tryb prywatny — trudno */
+  }
+  listeners.forEach((l) => l());
+}
+
+export function resetProgress(): void {
+  updateProgress(() => emptyProgress());
+}
+
+export function useProgress(): Progress {
+  return useSyncExternalStore(
+    (cb) => {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    () => current,
+  );
+}
+
+// wygodne mutacje
+export function recordQuiz(lessonId: string, ratio: number, passed: boolean) {
+  updateProgress((p) => {
+    const prev = p.quizzes[lessonId];
+    return {
+      ...p,
+      quizzes: { ...p.quizzes, [lessonId]: { best: Math.max(prev?.best ?? 0, ratio), passed: (prev?.passed ?? false) || passed, attempts: (prev?.attempts ?? 0) + 1 } },
+    };
+  });
+}
+
+export function patchProblem(problemId: string, patch: Partial<ProblemProgress>) {
+  updateProgress((p) => {
+    const prev: ProblemProgress = p.problems[problemId] ?? { solved: false, attempts: 0, revealed: false };
+    return { ...p, problems: { ...p.problems, [problemId]: { ...prev, ...patch } } };
+  });
+}
+
+export function markCardRead(lessonId: string) {
+  updateProgress((p) => (p.cardsRead[lessonId] ? p : { ...p, cardsRead: { ...p.cardsRead, [lessonId]: true } }));
+}
