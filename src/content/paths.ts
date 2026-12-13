@@ -11,6 +11,7 @@ import { path09 } from './path-09';
 import { path10 } from './path-10';
 import { path11 } from './path-11';
 import { path12 } from './path-12';
+import { path13 } from './path-13';
 
 /** Ścieżka zapowiedziana na piętrze 2 — bez treści, widoczna na mapie jako „wkrótce”. */
 const planned2 = (id: number, title: string, subtitle: string, sprite: Path['sprite'], badge: string, plannedLessons: string[]): Path => ({
@@ -30,7 +31,7 @@ export const PATHS: Path[] = [
   path10,
   path11,
   path12,
-  planned2(13, 'Produkty i koszyk', 'Pareto i ABC, analiza koszyka, efekt promocji', 'cart', 'Mistrzyni Koszyka', ['Pareto i klasy ABC', 'Co kupuje się razem', 'Efekt promocji', 'Marki własne']),
+  path13,
   planned2(14, 'Operacje', 'Dostawy na czas, zapasy, porównanie sklepów', 'truck', 'Szefowa Operacji', ['Dostawcy: OTIF', 'Zapasy i rotacja', 'Sklepy i anomalie']),
   planned2(15, 'SQL pod Power BI', 'Model gwiazdy, tabela kalendarza, widoki pod raport, SQL a DAX', 'star', 'Architektka Raportów', ['Model gwiazdy i ziarno tabeli', 'Tabela kalendarza', 'Widoki pod raport', 'SQL a DAX']),
 ];
