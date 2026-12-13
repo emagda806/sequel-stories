@@ -1,5 +1,6 @@
 import { PATHS } from '../content/paths';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
+import { MapProps } from '../ui/MapProps';
 import { Mascot } from '../ui/Mascot';
 import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
 import { href } from '../ui/router';
@@ -53,6 +54,7 @@ export function MapView() {
             <Sprite name={d.sprite} size={d.size} />
           </div>
         ))}
+        <MapProps />
         {PATHS.map((p, i) => {
           const [x, y] = NODES[i];
           const available = p.lessons.length > 0;

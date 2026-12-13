@@ -1,0 +1,37 @@
+/* Półeczki z produktami na planszy mapy. */
+.map-shelf {
+  width: max-content;
+  display: flex; flex-direction: column; align-items: stretch;
+  padding: 8px 10px 0;
+  background: var(--butter-light);
+  box-shadow: 0 -3px 0 0 var(--ink), -3px 0 0 0 var(--ink), 3px 0 0 0 var(--ink), 6px 6px 0 0 var(--shadow-lav);
+}
+/* falbanka u góry półki */
+.map-shelf::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px;
+  background: repeating-linear-gradient(90deg, var(--pink) 0 8px, var(--paper) 8px 16px);
+  border-bottom: 2px solid var(--ink);
+}
+.map-shelf-items { display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding-top: 8px; }
+.map-shelf-items .shelf-prop { display: block; }
+.map-shelf-board {
+  height: 10px; margin: 0 -10px;
+  background: var(--butter);
+  border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink);
+  box-shadow: inset 0 -3px 0 0 var(--butter-deep);
+}
+
+/* Wózek przy alejce, którą teraz przerabiasz. */
+.map-cart {
+  position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  transition-property: left, top; transition-timing-function: steps(8);
+}
+.map-cart .sprite { display: block; filter: drop-shadow(3px 3px 0 var(--shadow-lav)); }
+.map-cart.is-left .sprite { transform: scaleX(-1); }
+.map-cart.is-moving .sprite { animation: cart-bump 0.18s steps(2) infinite; }
+@keyframes cart-bump { 50% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) {
+  .map-cart { transition: none; }
+  .map-cart.is-moving .sprite { animation: none; }
+}
+@media (max-width: 720px) { .map-cart { display: none; } }
