@@ -1,6 +1,7 @@
 import type { Path } from './types';
 import { path01 } from './path-01';
 import { path02 } from './path-02';
+import { path03 } from './path-03';
 
 /** Ścieżki 3–10 są zapowiedziane — treści dojdą w kolejnych etapach. */
 const planned = (id: number, title: string, subtitle: string, sprite: Path['sprite'], badge: string, plannedLessons: string[]): Path => ({
@@ -10,7 +11,7 @@ const planned = (id: number, title: string, subtitle: string, sprite: Path['spri
 export const PATHS: Path[] = [
   path01,
   path02,
-  planned(3, 'Agregacje', 'GROUP BY, HAVING, COUNT/SUM/AVG, kolejność wykonania', 'cheese', 'Księgowy Grup', ['Funkcje agregujące', 'GROUP BY', 'HAVING vs WHERE', 'Agregacja warunkowa (FILTER)']),
+  path03,
   planned(4, 'JOIN-y', 'INNER, LEFT, FULL, CROSS, self join, anti join, fan-out', 'toast', 'Łącznik Tabel', ['INNER JOIN', 'LEFT / RIGHT / FULL', 'CROSS i self join', 'Anti join', 'Pułapka mnożenia wierszy']),
   planned(5, 'Podzapytania i CTE', 'Podzapytania, EXISTS, WITH, rekurencja', 'onigiri', 'Architekt CTE', ['Podzapytania', 'Podzapytania skorelowane', 'CTE (WITH)', 'Rekurencyjne CTE']),
   planned(6, 'Funkcje okna', 'ROW_NUMBER, RANK, LAG/LEAD, sumy narastające, ramki', 'milk', 'Władca Okien', ['OVER i PARTITION BY', 'Rankingi', 'LAG / LEAD', 'Sumy narastające i ramki', 'FIRST_VALUE, NTILE, udziały']),
