@@ -1,7 +1,9 @@
 import { useSyncExternalStore } from 'react';
 import { PATHS } from '../content/paths';
 import type { Lesson, Path, Problem } from '../content/types';
-import { syncRecords, type PathRecord } from '../engine/mastery';
+import { REVIEWS } from '../content/review';
+import { isoDay, syncRecords, type PathRecord } from '../engine/mastery';
+import { applyGrade, buildSession, syncReview, type ReviewGrade, type ReviewState } from '../engine/review';
 
 export interface ProblemProgress {
   solved: boolean;
@@ -26,6 +28,8 @@ export interface Progress {
   cardsRead: Record<string, boolean>;
   /** Najlepszy wynik opanowania każdej ukończonej ścieżki (klucz = id ścieżki). */
   pathRecords?: Record<string, PathRecord>;
+  /** Powtórki: odstępy, terminy, historia odpowiedzi, dzisiejsza sesja. */
+  review?: ReviewState;
 }
 
 const KEY = 'sequel-stories:progress:v1';
@@ -131,12 +135,15 @@ function load(): Progress {
   }
 }
 
-// rekordy liczymy też przy starcie — dla ścieżek ukończonych, zanim pojawiły się poziomy opanowania
-let current: Progress = typeof localStorage !== 'undefined' ? syncRecords(PATHS, load()) : emptyProgress();
+export const today = () => isoDay(new Date());
+const sync = (p: Progress) => syncReview(PATHS, REVIEWS, syncRecords(PATHS, p), today());
+
+// rekordy i powtórki liczymy też przy starcie — dla ścieżek ukończonych wcześniej (jednorazowa migracja)
+let current: Progress = typeof localStorage !== 'undefined' ? sync(load()) : emptyProgress();
 const listeners = new Set<() => void>();
 
 export function updateProgress(fn: (p: Progress) => Progress): void {
-  current = syncRecords(PATHS, fn(current));
+  current = sync(fn(current));
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
@@ -214,4 +221,44 @@ export function clearPathProgress(path: Path, pr: Progress): Progress {
 
 export function repeatPath(path: Path) {
   updateProgress((p) => clearPathProgress(path, p));
+}
+
+// ------------------------------------------------------------------ powtórki
+/** Zapisuje dzisiejszą sesję (żeby odświeżenie strony jej nie zmieniało). */
+export function ensureReviewSession() {
+  updateProgress((p) => {
+    const st = p.review ?? { items: {} };
+    const session = buildSession(st, today());
+    return st.session === session ? p : { ...p, review: { ...st, session } };
+  });
+}
+
+export function gradeReview(id: string, grade: ReviewGrade) {
+  updateProgress((p) => (p.review ? { ...p, review: applyGrade(p.review, id, grade, today()) } : p));
+}
+
+// ------------------------------------------------------------------ eksport / import
+export function exportProgressJson(pr: Progress = current): string {
+  return JSON.stringify({ app: 'sequel-stories', exportedAt: new Date().toISOString(), progress: pr }, null, 2);
+}
+
+/** Sprawdza plik eksportu i zwraca postęp albo komunikat błędu. */
+export function parseProgressJson(text: string): { ok: true; progress: Progress } | { ok: false; error: string } {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    return { ok: false, error: 'To nie jest poprawny plik JSON.' };
+  }
+  const raw = (data && typeof data === 'object' && 'progress' in data ? (data as { progress: unknown }).progress : data) as Partial<Progress> | null;
+  const isObj = (x: unknown) => !!x && typeof x === 'object' && !Array.isArray(x);
+  if (!isObj(raw) || raw!.version !== 1 || !isObj(raw!.quizzes) || !isObj(raw!.problems) || !isObj(raw!.cardsRead)) {
+    return { ok: false, error: 'Plik nie wygląda na eksport postępu z Sequel Stories.' };
+  }
+  if (raw!.review !== undefined && !isObj(raw!.review?.items)) return { ok: false, error: 'Uszkodzona część z powtórkami.' };
+  return { ok: true, progress: { ...emptyProgress(), ...(raw as Progress) } };
+}
+
+export function importProgress(pr: Progress) {
+  updateProgress(() => pr);
 }
