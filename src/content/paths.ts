@@ -7,8 +7,9 @@ import { path05 } from './path-05';
 import { path06 } from './path-06';
 import { path07 } from './path-07';
 import { path08 } from './path-08';
+import { path09 } from './path-09';
 
-/** Ścieżki 9–10 są zapowiedziane — treści dojdą w kolejnych etapach. */
+/** Ścieżka 10 jest zapowiedziana — treści dojdą w kolejnym etapie. */
 const planned = (id: number, title: string, subtitle: string, sprite: Path['sprite'], badge: string, plannedLessons: string[]): Path => ({
   id, title, subtitle, sprite, badge: { name: badge, description: `Ukończona ścieżka ${id}: ${title}.` }, lessons: [], plannedLessons,
 });
@@ -22,7 +23,7 @@ export const PATHS: Path[] = [
   path06,
   path07,
   path08,
-  planned(9, 'DDL i DML', 'CREATE TABLE, klucze, INSERT/UPDATE/DELETE, transakcje', 'carrot', 'Budowniczy Tabel', ['CREATE TABLE i klucze', 'INSERT / UPDATE / DELETE', 'Transakcje i upsert']),
+  path09,
   planned(10, 'Wydajność', 'Indeksy, EXPLAIN, partycjonowanie, BigQuery', 'cupcake', 'Optymalizator', ['Indeksy', 'EXPLAIN', 'Partycjonowanie w Postgresie', 'BigQuery: partycje, klastry, koszty']),
 ];
 
