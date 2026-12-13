@@ -1,0 +1,201 @@
+import type { Lesson } from '../types';
+
+export const lesson54: Lesson = {
+  id: '5.4',
+  title: 'Rekurencyjne CTE',
+  summary: 'WITH RECURSIVE: drzewo kategorii i kalendarz bez dziur.',
+  sprite: 'gear',
+  card: {
+    intro:
+      '**Rekurencyjne CTE** odwołuje się do samego siebie. Składa się z dwóch części połączonych UNION ALL: **kotwicy** (punkt startowy) i **kroku** (jak z bieżących wierszy zrobić następne). Postgres powtarza krok tak długo, aż przestanie dawać nowe wiersze. Dwa typowe zastosowania: hierarchie (kategoria → podkategoria → …) i generowanie ciągów, np. wszystkich dni miesiąca.',
+    blocks: [
+      { kind: 'syntax', code: 'WITH RECURSIVE nazwa AS (\n  SELECT …                 -- kotwica: wiersze startowe\n  UNION ALL\n  SELECT …                 -- krok: odwołuje się do „nazwa”\n  FROM nazwa JOIN … \n  WHERE …                  -- warunek, który kiedyś przestanie być spełniony\n)\nSELECT * FROM nazwa;' },
+      {
+        kind: 'example',
+        title: 'Poziomy kategorii',
+        sql: 'WITH RECURSIVE tree AS (\n  SELECT category_id, name, 1 AS level\n  FROM categories\n  WHERE parent_category_id IS NULL          -- kotwica: kategorie główne\n  UNION ALL\n  SELECT c.category_id, c.name, t.level + 1\n  FROM categories AS c\n  JOIN tree AS t ON c.parent_category_id = t.category_id   -- krok: dzieci\n)\nSELECT * FROM tree ORDER BY level, category_id;',
+        note: 'Runda 1: 9 kategorii głównych. Runda 2: ich dzieci. Runda 3: dzieci dzieci (np. Sery żółte). Runda 4 nie daje nic nowego — koniec.',
+      },
+      {
+        kind: 'example',
+        title: 'Pełna ścieżka kategorii',
+        sql: "WITH RECURSIVE tree AS (\n  SELECT category_id, name::text AS path\n  FROM categories\n  WHERE parent_category_id IS NULL\n  UNION ALL\n  SELECT c.category_id, t.path || ' > ' || c.name\n  FROM categories AS c\n  JOIN tree AS t ON c.parent_category_id = t.category_id\n)\nSELECT * FROM tree ORDER BY path;",
+        note: 'Każda runda dokleja nazwę dziecka do ścieżki rodzica.',
+      },
+      {
+        kind: 'example',
+        title: 'Kalendarz czerwca',
+        sql: "WITH RECURSIVE days AS (\n  SELECT DATE '2026-06-01' AS day\n  UNION ALL\n  SELECT day + 1\n  FROM days\n  WHERE day < DATE '2026-06-30'\n)\nSELECT d.day, COUNT(r.receipt_id) AS receipts\nFROM days AS d\nLEFT JOIN receipts AS r\n       ON r.store_id = 3\n      AND r.issued_at >= d.day\n      AND r.issued_at < d.day + 1\nGROUP BY d.day\nORDER BY d.day;",
+        note: 'GROUP BY na samych paragonach nie pokaże dni bez sprzedaży. Kalendarz z LEFT JOIN pokaże je z zerem: niedziele niehandlowe i Boże Ciało.',
+      },
+      {
+        kind: 'why',
+        title: 'generate_series i BigQuery',
+        text: 'W Postgresie ten sam kalendarz da `SELECT generate_series(DATE \'2026-06-01\', DATE \'2026-06-30\', INTERVAL \'1 day\')::date`, a w BigQuery `UNNEST(GENERATE_DATE_ARRAY(\'2026-06-01\', \'2026-06-30\'))`. Rekurencję warto znać, bo działa wszędzie i jest jedynym sposobem na hierarchie o nieznanej głębokości.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Krok **musi** kiedyś przestać dawać wiersze. Brak `WHERE day < …` oznacza nieskończoną pętlę. Przy hierarchiach z możliwym cyklem (A jest rodzicem B, B rodzicem A) dodaj licznik poziomów i `WHERE level < 20`.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Typy kolumn ustala kotwica. Jeśli kotwica ma `name` typu `text`, a krok dokleja do niej tekst, wszystko gra. Gdy jest niezgodność (np. `varchar(50)` vs dłuższy tekst), Postgres zgłosi błąd — dlatego w przykładzie ścieżki jest `name::text`.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q5.4.1',
+      kind: 'order',
+      prompt: 'Ułóż rekurencyjne CTE z poziomami kategorii.',
+      items: [
+        'WITH RECURSIVE tree AS (',
+        '  SELECT category_id, 1 AS level FROM categories WHERE parent_category_id IS NULL',
+        '  UNION ALL',
+        '  SELECT c.category_id, t.level + 1 FROM categories c JOIN tree t ON c.parent_category_id = t.category_id',
+        ')',
+        'SELECT * FROM tree;',
+      ],
+      explanation: 'Kotwica, UNION ALL, krok odwołujący się do `tree`, na końcu zwykły SELECT.',
+    },
+    {
+      id: 'q5.4.2',
+      kind: 'gap',
+      prompt: 'Uzupełnij kalendarz lipca 2026.',
+      template: "WITH RECURSIVE days AS (\n  SELECT DATE '2026-07-01' AS day\n  {{0}}\n  SELECT day + 1 FROM days\n  WHERE {{1}}\n)\nSELECT day FROM days;",
+      gaps: [
+        { options: ['UNION ALL', 'JOIN', 'UNION'], answer: 'UNION ALL', why: { JOIN: 'Kotwicę i krok łączy się operacją na zbiorach, nie JOIN-em.', UNION: 'Zadziała, ale UNION usuwa duplikaty w każdej rundzie, co kosztuje. Standardem jest UNION ALL.' } },
+        { options: ["day < DATE '2026-07-31'", "day <= DATE '2026-07-31'", 'day > 0'], answer: "day < DATE '2026-07-31'", why: { "day <= DATE '2026-07-31'": 'Z 31 lipca krok wyprodukuje jeszcze 1 sierpnia.', 'day > 0': 'Warunek nigdy nie przestanie być spełniony — nieskończona pętla (a porównanie daty z liczbą i tak jest błędem).' } },
+      ],
+      explanation: 'Warunek dotyczy dnia, z którego liczymy następny: ostatni krok startuje z 30 lipca i daje 31.',
+    },
+    {
+      id: 'q5.4.3',
+      kind: 'choice',
+      prompt: 'Co się stanie bez warunku `WHERE day < …` w kroku kalendarza?',
+      options: [
+        { text: 'Zapytanie będzie generować dni bez końca, aż przerwie je limit czasu albo pamięci.', correct: true, why: 'Krok zawsze daje nowy wiersz, więc rekurencja się nie kończy.' },
+        { text: 'Postgres sam zatrzyma się na końcu miesiąca.', why: 'Postgres nie wie, gdzie jest koniec — to Ty go określasz.' },
+        { text: 'Zwróci tylko kotwicę.', why: 'Krok działa, dopóki daje wiersze.' },
+      ],
+      explanation: 'W aplikacji zapytanie przerwie limit czasu. Na produkcji taki błąd może zablokować bazę.',
+    },
+    {
+      id: 'q5.4.4',
+      kind: 'bug',
+      prompt: 'Zapytanie miało zwrócić Nabiał (id 1) i wszystkie jego podkategorie, ale nigdy się nie kończy. Gdzie błąd?',
+      fragments: ['WITH RECURSIVE sub AS (', '\n  SELECT category_id FROM categories WHERE category_id = 1', '\n  UNION ALL', '\n  SELECT c.category_id FROM categories c', '\n  JOIN sub s ON c.category_id = s.category_id', '\n)\nSELECT * FROM sub;'],
+      bugIndex: 4,
+      fixedSql: 'WITH RECURSIVE sub AS (\n  SELECT category_id FROM categories WHERE category_id = 1\n  UNION ALL\n  SELECT c.category_id FROM categories c\n  JOIN sub s ON c.parent_category_id = s.category_id\n)\nSELECT * FROM sub;',
+      explanation: 'Krok ma szukać dzieci: `c.parent_category_id = s.category_id`. Tu łączy kategorię z nią samą, więc każda runda znowu daje Nabiał i rekurencja nie ma końca.',
+    },
+    {
+      id: 'q5.4.5',
+      kind: 'choice',
+      prompt: 'Dlaczego kalendarz z rekurencji łączy się z paragonami przez **LEFT** JOIN?',
+      options: [
+        { text: 'Żeby zostały dni bez paragonów — z liczbą 0.', correct: true, why: 'To cały sens kalendarza: pokazać dziury.' },
+        { text: 'Bo rekurencyjnego CTE nie da się łączyć INNER JOIN-em.', why: 'Da się, ale wtedy dni bez sprzedaży znikną.' },
+        { text: 'Bo LEFT JOIN jest szybszy.', why: 'Nie chodzi o szybkość, tylko o zachowanie wierszy bez pary.' },
+      ],
+      explanation: 'Wzorzec „kalendarz + LEFT JOIN + COUNT(kolumna z prawej)” często pojawia się na rozmowach.',
+    },
+    {
+      id: 'q5.4.6',
+      kind: 'choice',
+      prompt: 'W kalendarzu `days LEFT JOIN receipts` dzień bez paragonów ma pokazać 0. Co policzyć?',
+      options: [
+        { text: '`COUNT(r.receipt_id)`', correct: true, why: 'Liczy tylko dopasowane paragony — dla dnia bez sprzedaży daje 0.' },
+        { text: '`COUNT(*)`', why: 'Policzy też wiersz dnia z NULL-ami — da 1 zamiast 0.' },
+        { text: '`SUM(1)`', why: 'Też liczy wiersz z NULL-ami — 1.' },
+      ],
+      explanation: 'To samo, co w lekcji 4.2 przy LEFT JOIN: licz kolumnę z prawej tabeli.',
+    },
+    {
+      id: 'q5.4.7',
+      kind: 'choice',
+      prompt: 'Najgłębsza kategoria w sklepie to np. Sery żółte (Nabiał > Sery > Sery żółte). Ile rund wykona krok w przykładzie „Poziomy kategorii”, wliczając ostatnią, pustą?',
+      options: [
+        { text: '3: dzieci, wnuki i jedna pusta, która kończy rekurencję.', correct: true, why: 'Kotwica daje poziom 1, krok daje poziomy 2 i 3, a trzecia runda kroku nic nie znajduje.' },
+        { text: '1', why: 'Jedna runda dałaby tylko poziom 2.' },
+        { text: '36 — po jednej na kategorię.', why: 'Każda runda przetwarza wszystkie wiersze poprzedniej naraz, nie po jednym.' },
+      ],
+      explanation: 'Rekurencja idzie poziomami: każda runda bierze wszystkie wiersze dodane w poprzedniej.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p5.4.1',
+      title: 'Piętra kategorii',
+      difficulty: 1,
+      story: 'Nowy system sklepu internetowego potrzebuje mapy kategorii z numerem poziomu w drzewie.',
+      task: 'Zwróć **category_id**, **name** i `level` każdej kategorii: kategorie główne (bez rodzica) mają poziom 1, ich dzieci 2 i tak dalej. Posortuj po `level`, potem po `category_id`. Tabela: `categories`.',
+      hints: ['Kotwica: `WHERE parent_category_id IS NULL`, z `1 AS level`.', 'Krok: `JOIN tree t ON c.parent_category_id = t.category_id`, z `t.level + 1`.'],
+      solution: 'WITH RECURSIVE tree AS (\n  SELECT category_id, name, 1 AS level\n  FROM categories\n  WHERE parent_category_id IS NULL\n  UNION ALL\n  SELECT c.category_id, c.name, t.level + 1\n  FROM categories AS c\n  JOIN tree AS t ON c.parent_category_id = t.category_id\n)\nSELECT category_id, name, level\nFROM tree\nORDER BY level, category_id;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT category_id, name, CASE WHEN parent_category_id IS NULL THEN 1 ELSE 2 END AS level FROM categories ORDER BY level, category_id;',
+      ],
+      solutionNote: 'Wersja z CASE daje poziom 2 także Serom żółtym — nie wie, że ich rodzic sam ma rodzica.',
+    },
+    {
+      id: 'p5.4.2',
+      title: 'Kalendarz Mokotowa',
+      difficulty: 2,
+      story: 'Kierownik sklepu na Mokotowie (store_id 3) chce zobaczyć każdy dzień czerwca 2026 — także te, w których sklep był zamknięty.',
+      task: "Zwróć **day** (każdy dzień od 1 do 30 czerwca 2026, typu date), `receipts` (liczba paragonów sklepu 3 w tym dniu) i `revenue` (suma `total_amount`, **0** gdy brak paragonów). Posortuj po `day`. Tabela: `receipts`.",
+      hints: [
+        "Kalendarz: `WITH RECURSIVE days AS (SELECT DATE '2026-06-01' AS day UNION ALL SELECT day + 1 FROM days WHERE day < DATE '2026-06-30')`.",
+        'Warunek na sklep i datę wpisz w ON LEFT JOIN-a: `r.store_id = 3 AND r.issued_at >= d.day AND r.issued_at < d.day + 1`.',
+        '`COUNT(r.receipt_id)` i `COALESCE(SUM(r.total_amount), 0)`.',
+      ],
+      solution: "WITH RECURSIVE days AS (\n  SELECT DATE '2026-06-01' AS day\n  UNION ALL\n  SELECT day + 1\n  FROM days\n  WHERE day < DATE '2026-06-30'\n)\nSELECT d.day,\n       COUNT(r.receipt_id) AS receipts,\n       COALESCE(SUM(r.total_amount), 0) AS revenue\nFROM days AS d\nLEFT JOIN receipts AS r\n       ON r.store_id = 3\n      AND r.issued_at >= d.day\n      AND r.issued_at < d.day + 1\nGROUP BY d.day\nORDER BY d.day;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT issued_at::date AS day, COUNT(*) AS receipts, SUM(total_amount) AS revenue FROM receipts WHERE store_id = 3 AND issued_at >= '2026-06-01' AND issued_at < '2026-07-01' GROUP BY 1 ORDER BY 1;",
+        "WITH RECURSIVE days AS (SELECT DATE '2026-06-01' AS day UNION ALL SELECT day + 1 FROM days WHERE day < DATE '2026-06-30') SELECT d.day, COUNT(r.receipt_id) AS receipts, COALESCE(SUM(r.total_amount), 0) AS revenue FROM days d LEFT JOIN receipts r ON r.issued_at >= d.day AND r.issued_at < d.day + 1 WHERE r.store_id = 3 GROUP BY d.day ORDER BY d.day;",
+        "WITH RECURSIVE days AS (SELECT DATE '2026-06-01' AS day UNION ALL SELECT day + 1 FROM days WHERE day < DATE '2026-06-30') SELECT d.day, COUNT(*) AS receipts, COALESCE(SUM(r.total_amount), 0) AS revenue FROM days d LEFT JOIN receipts r ON r.store_id = 3 AND r.issued_at >= d.day AND r.issued_at < d.day + 1 GROUP BY d.day ORDER BY d.day;",
+      ],
+      solutionNote: 'Puste dni to 7, 14 i 21 czerwca (niedziele niehandlowe) oraz 4 czerwca — Boże Ciało. 28 czerwca była niedziela handlowa.',
+    },
+    {
+      id: 'p5.4.3',
+      title: 'Cały Nabiał',
+      difficulty: 2,
+      story: 'Promocja „-10% na cały nabiał” obejmuje produkty z kategorii Nabiał i wszystkich jej podkategorii, na każdym poziomie.',
+      task: 'Zwróć **product_id**, **name** i **category_id** produktów, których kategoria to Nabiał (`category_id = 1`) albo dowolna jej podkategoria, na dowolnym poziomie. Tabele: `categories`, `products`.',
+      hints: [
+        'Kotwica: `SELECT category_id FROM categories WHERE category_id = 1`.',
+        'Krok: dzieci kategorii już znalezionych, `c.parent_category_id = s.category_id`.',
+        'Na końcu: `products WHERE category_id IN (SELECT category_id FROM sub)` albo JOIN.',
+      ],
+      solution: 'WITH RECURSIVE sub AS (\n  SELECT category_id\n  FROM categories\n  WHERE category_id = 1\n  UNION ALL\n  SELECT c.category_id\n  FROM categories AS c\n  JOIN sub AS s ON c.parent_category_id = s.category_id\n)\nSELECT p.product_id, p.name, p.category_id\nFROM products AS p\nWHERE p.category_id IN (SELECT category_id FROM sub);',
+      ordered: false,
+      wrongSolutions: [
+        'SELECT p.product_id, p.name, p.category_id FROM products p WHERE p.category_id IN (SELECT category_id FROM categories WHERE parent_category_id = 1);',
+        'SELECT p.product_id, p.name, p.category_id FROM products p WHERE p.category_id = 1;',
+      ],
+      solutionNote: 'Sama lista dzieci Nabiału pomija Sery żółte i Twarogi — są o poziom niżej, pod Serami.',
+    },
+    {
+      id: 'p5.4.4',
+      title: 'Ile towaru w dziale',
+      difficulty: 3,
+      story: 'Kierowniczka asortymentu chce wiedzieć, ile produktów jest w każdej kategorii, licząc też wszystko, co leży w jej podkategoriach.',
+      task: 'Dla **każdej** kategorii zwróć **category_id**, **name** i `products` — liczbę produktów przypisanych do niej **albo do dowolnej jej podkategorii** na dowolnym poziomie (0, gdy żadnych). Posortuj po `category_id`. Tabele: `categories`, `products`.',
+      hints: [
+        'Zbuduj pary (przodek, potomek). Kotwica: każda kategoria jest swoim przodkiem — `SELECT category_id AS ancestor_id, category_id AS descendant_id FROM categories`.',
+        'Krok: dzieci potomka — `JOIN pairs ON c.parent_category_id = pairs.descendant_id`, przodek bez zmian.',
+        'Na końcu `categories LEFT JOIN pairs LEFT JOIN products` i `COUNT(p.product_id)` na przodka.',
+      ],
+      solution: 'WITH RECURSIVE pairs AS (\n  SELECT category_id AS ancestor_id, category_id AS descendant_id\n  FROM categories\n  UNION ALL\n  SELECT pr.ancestor_id, c.category_id\n  FROM categories AS c\n  JOIN pairs AS pr ON c.parent_category_id = pr.descendant_id\n)\nSELECT c.category_id, c.name, COUNT(p.product_id) AS products\nFROM categories AS c\nJOIN pairs AS pr ON pr.ancestor_id = c.category_id\nLEFT JOIN products AS p ON p.category_id = pr.descendant_id\nGROUP BY c.category_id, c.name\nORDER BY c.category_id;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT c.category_id, c.name, COUNT(p.product_id) AS products FROM categories c LEFT JOIN products p ON p.category_id = c.category_id GROUP BY c.category_id, c.name ORDER BY c.category_id;',
+        'SELECT c.category_id, c.name, COUNT(p.product_id) AS products FROM categories c LEFT JOIN categories ch ON ch.parent_category_id = c.category_id OR ch.category_id = c.category_id LEFT JOIN products p ON p.category_id = ch.category_id GROUP BY c.category_id, c.name ORDER BY c.category_id;',
+        'WITH RECURSIVE pairs AS (SELECT category_id AS ancestor_id, category_id AS descendant_id FROM categories UNION ALL SELECT pr.ancestor_id, c.category_id FROM categories c JOIN pairs pr ON c.parent_category_id = pr.descendant_id) SELECT c.category_id, c.name, COUNT(*) AS products FROM categories c JOIN pairs pr ON pr.ancestor_id = c.category_id LEFT JOIN products p ON p.category_id = pr.descendant_id GROUP BY c.category_id, c.name ORDER BY c.category_id;',
+      ],
+      solutionNote: 'Tabela par (przodek, potomek) to tzw. domknięcie przechodnie. Z nią każde pytanie „łącznie z podkategoriami” to zwykły JOIN. Sery (12) nie mają produktów bezpośrednio, ale łącznie mają 22.',
+    },
+  ],
+};
