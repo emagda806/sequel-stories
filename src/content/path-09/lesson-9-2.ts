@@ -1,0 +1,200 @@
+import type { Lesson } from '../types';
+
+export const lesson92: Lesson = {
+  id: '9.2',
+  title: 'INSERT / UPDATE / DELETE',
+  summary: 'Dodawanie, zmiana i usuwanie wierszy: z wartości, z zapytania, ze złączeniem. RETURNING.',
+  sprite: 'cart',
+  card: {
+    intro:
+      '**DML** (Data Manipulation Language) zmienia zawartość tabel. `INSERT` dodaje wiersze, `UPDATE` zmienia wartości w istniejących, `DELETE` usuwa wiersze. Zasada bezpieczeństwa numer jeden: zanim napiszesz UPDATE albo DELETE, napisz **SELECT z tym samym WHERE** i sprawdź, które wiersze trafią pod nóż.',
+    blocks: [
+      { kind: 'syntax', code: "INSERT INTO tabela (kol1, kol2) VALUES (…), (…);\nINSERT INTO tabela (kol1, kol2) SELECT … FROM …;\n\nUPDATE tabela SET kol = wartość WHERE …;\nUPDATE tabela AS t SET kol = s.x FROM inna AS s WHERE s.klucz = t.klucz;\n\nDELETE FROM tabela WHERE …;\n\n… RETURNING *;   -- pokaż zmienione wiersze" },
+      {
+        kind: 'example',
+        title: 'Nowy sklep',
+        sql: "INSERT INTO stores (store_id, name, city, region, opened_at, area_m2)\nVALUES (9, 'Truskaweczka Lublin Felin', 'Lublin', 'lubelskie', '2026-07-01', 480)\nRETURNING *;",
+        note: 'Wypisz kolumny jawnie. `INSERT INTO stores VALUES (…)` bez listy kolumn zepsuje się, gdy ktoś doda do tabeli nową kolumnę.',
+      },
+      {
+        kind: 'example',
+        title: 'Podwyżka z podglądem',
+        sql: "-- 1. najpierw zobacz, co się zmieni\nSELECT product_id, name, list_price, ROUND(list_price * 1.05, 2) AS new_price\nFROM products\nWHERE brand = 'Tęczowa Krówka';\n\n-- 2. potem zmień\nUPDATE products\nSET list_price = ROUND(list_price * 1.05, 2)\nWHERE brand = 'Tęczowa Krówka'\nRETURNING product_id, list_price;",
+      },
+      {
+        kind: 'example',
+        title: 'UPDATE ze złączeniem: kara według umowy',
+        sql: 'UPDATE late_penalties AS lp\nSET amount = lp.days_late * c.penalty_per_day\nFROM deliveries AS d\nJOIN purchase_orders AS po ON po.po_id = d.po_id\nJOIN contracts AS c ON c.contract_id = po.contract_id\nWHERE d.delivery_id = lp.delivery_id\n  AND lp.amount <> lp.days_late * c.penalty_per_day\nRETURNING lp.penalty_id, lp.amount;',
+        note: 'W Postgresie dodatkowe tabele idą do `FROM`, a warunek złączenia z tabelą zmienianą — do `WHERE`. Naprawiamy tu kary z lekcji 8.3.',
+      },
+      {
+        kind: 'example',
+        title: 'DELETE: nadmiarowe kopie kar',
+        sql: 'DELETE FROM late_penalties\nWHERE penalty_id IN (\n  SELECT penalty_id\n  FROM (\n    SELECT penalty_id, ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id) AS rn\n    FROM late_penalties\n  ) AS t\n  WHERE rn > 1\n)\nRETURNING *;',
+      },
+      {
+        kind: 'why',
+        title: 'Dlaczego RETURNING',
+        text: '`RETURNING` zwraca wiersze po zmianie — od razu widzisz, co się stało, bez osobnego SELECT-a. Przy INSERT zwraca też wartości nadane przez bazę (DEFAULT, kolejne numery). W BigQuery RETURNING nie ma; tam po DML sprawdza się liczbę zmienionych wierszy w wyniku zadania.',
+      },
+      {
+        kind: 'pitfall',
+        text: '**UPDATE albo DELETE bez WHERE zmienia całą tabelę.** `DELETE FROM late_penalties;` usuwa wszystkie kary — bez pytania. Na produkcji takie zdanie kończy dzień pracy kilku osób. Najpierw SELECT, potem transakcja (lekcja 9.3), dopiero potem zmiana.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Klucze obce działają też przy usuwaniu. `DELETE FROM stores WHERE store_id = 1` się nie uda, bo do sklepu 1 odwołują się paragony i pracownicy. To dobrze — baza broni się przed sierotami.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q9.2.1',
+      kind: 'gap',
+      prompt: 'Uzupełnij: podwyżka o 5% dla jednej marki.',
+      template: "{{0}} products\nSET list_price = ROUND(list_price * 1.05, 2)\n{{1}} brand = 'Tęczowa Krówka';",
+      gaps: [
+        { options: ['UPDATE', 'ALTER TABLE', 'INSERT INTO'], answer: 'UPDATE', why: { 'ALTER TABLE': 'ALTER TABLE zmienia strukturę, nie wartości.', 'INSERT INTO': 'INSERT dodaje nowe wiersze.' } },
+        { options: ['WHERE', 'HAVING', 'ON'], answer: 'WHERE', why: { HAVING: 'HAVING filtruje grupy po GROUP BY.', ON: 'ON jest częścią JOIN-a.' } },
+      ],
+      explanation: 'UPDATE … SET … WHERE. Bez WHERE zmieniłabyś ceny wszystkich 269 produktów.',
+    },
+    {
+      id: 'q9.2.2',
+      kind: 'bug',
+      prompt: 'Skrypt miał usunąć tylko kary anulowane, a usunął wszystkie. Gdzie błąd?',
+      fragments: ['DELETE FROM late_penalties;', "\nWHERE status = 'anulowana';"],
+      bugIndex: 0,
+      fixedSql: "DELETE FROM late_penalties\nWHERE status = 'anulowana';",
+      explanation: 'Średnik po `DELETE FROM late_penalties` kończy polecenie — usuwa wszystko. Osobne `WHERE …` to błąd składni, który pojawia się, gdy jest już za późno.',
+    },
+    {
+      id: 'q9.2.3',
+      kind: 'choice',
+      prompt: 'Jak bezpiecznie przygotować się do DELETE?',
+      options: [
+        { text: 'Najpierw `SELECT … WHERE` z tym samym warunkiem i sprawdzenie liczby wierszy.', correct: true, why: 'Widzisz dokładnie, co zostanie usunięte.' },
+        { text: 'Uruchomić DELETE i sprawdzić liczbę usuniętych wierszy.', why: 'Wtedy jest już po fakcie (chyba że w transakcji, którą możesz wycofać).' },
+        { text: 'Dopisać `LIMIT 100`.', why: 'Postgres nie ma DELETE … LIMIT, a usunięcie przypadkowych 100 wierszy nie jest bezpieczne.' },
+      ],
+      explanation: 'SELECT, potem DELETE z tym samym WHERE — najlepiej w transakcji.',
+    },
+    {
+      id: 'q9.2.4',
+      kind: 'choice',
+      prompt: 'Co zwróci `INSERT INTO stores (…) VALUES (…) RETURNING store_id, name`?',
+      options: [
+        { text: 'Tabelkę z wstawionym wierszem: jego `store_id` i `name`.', correct: true, why: 'RETURNING działa jak SELECT na zmienionych wierszach.' },
+        { text: 'Liczbę wstawionych wierszy.', why: 'To zwraca INSERT bez RETURNING.' },
+        { text: 'Wszystkie sklepy.', why: 'RETURNING widzi tylko wiersze objęte poleceniem.' },
+      ],
+      explanation: 'RETURNING działa z INSERT, UPDATE, DELETE i MERGE.',
+    },
+    {
+      id: 'q9.2.5',
+      kind: 'choice',
+      prompt: 'Dlaczego `DELETE FROM stores WHERE store_id = 1` kończy się błędem?',
+      options: [
+        { text: 'Do sklepu 1 odwołują się inne tabele przez klucze obce (paragony, pracownicy).', correct: true, why: 'Baza nie pozwala zostawić sierot.' },
+        { text: 'Bo nie można usuwać pierwszego wiersza tabeli.', why: 'Kolejność wierszy nie ma znaczenia.' },
+        { text: 'Bo DELETE wymaga RETURNING.', why: 'Nie wymaga.' },
+      ],
+      explanation: 'Usuwanie rodzica wymaga najpierw obsłużenia dzieci — albo klucza z `ON DELETE CASCADE`, który usuwa je automatycznie (ostrożnie!).',
+    },
+    {
+      id: 'q9.2.6',
+      kind: 'choice',
+      prompt: 'W UPDATE ze złączeniem w Postgresie (`UPDATE a SET … FROM b …`) gdzie stoi warunek łączący `a` z `b`?',
+      options: [
+        { text: 'W `WHERE`.', correct: true, why: 'Tabela zmieniana nie ma klauzuli ON — łączysz ją w WHERE.' },
+        { text: 'W `ON` zaraz po `UPDATE a`.', why: 'Taka składnia nie istnieje.' },
+        { text: 'Nigdzie — Postgres sam dopasuje wiersze.', why: 'Bez warunku każdy wiersz `a` połączy się z każdym `b` — i dostanie przypadkową wartość.' },
+      ],
+      explanation: 'BigQuery używa tej samej składni (`UPDATE … SET … FROM … WHERE …`). MySQL — `UPDATE a JOIN b ON …`.',
+    },
+    {
+      id: 'q9.2.7',
+      kind: 'order',
+      prompt: 'Ułóż bezpieczną procedurę poprawiania cen.',
+      items: [
+        'SELECT z WHERE: które produkty i jakie nowe ceny',
+        'BEGIN — początek transakcji',
+        'UPDATE z tym samym WHERE i RETURNING',
+        'Sprawdzenie zwróconych wierszy',
+        'COMMIT (albo ROLLBACK, jeśli coś się nie zgadza)',
+      ],
+      explanation: 'Transakcje to temat następnej lekcji. W aplikacji BEGIN i COMMIT robi za Ciebie piaskownica.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p9.2.1',
+      title: 'Nowy sklep na Felinie',
+      difficulty: 1,
+      story: 'Sieć otwiera dziewiąty sklep. Dział IT prosi o wpisanie go do bazy.',
+      task: "Dodaj do `stores` sklep: `store_id` 9, nazwa `Truskaweczka Lublin Felin`, miasto `Lublin`, województwo (`region`) `lubelskie`, otwarty `2026-07-01`, powierzchnia (`area_m2`) 480. Sprawdzimy całą tabelę: `SELECT * FROM stores ORDER BY store_id`.",
+      hints: ['`INSERT INTO stores (store_id, name, city, region, opened_at, area_m2) VALUES (…);`', 'Tekst i daty w apostrofach.'],
+      solution: "INSERT INTO stores (store_id, name, city, region, opened_at, area_m2)\nVALUES (9, 'Truskaweczka Lublin Felin', 'Lublin', 'lubelskie', '2026-07-01', 480);",
+      check: 'SELECT * FROM stores ORDER BY store_id;',
+      ordered: true,
+      wrongSolutions: [
+        "INSERT INTO stores (store_id, name, city, region, opened_at, area_m2) VALUES (9, 'Truskaweczka Lublin Felin', 'lubelskie', 'Lublin', '2026-07-01', 480);",
+        "UPDATE stores SET name = 'Truskaweczka Lublin Felin' WHERE store_id = 1;",
+      ],
+    },
+    {
+      id: 'p9.2.2',
+      title: 'Podwyżka jednej marki',
+      difficulty: 2,
+      story: 'Dostawca marki Tęczowa Krówka podniósł ceny. Sklep przenosi podwyżkę na półkę: +5%.',
+      task: "Zwiększ `list_price` wszystkich produktów marki (`brand`) `Tęczowa Krówka` o 5%, zaokrąglając do 2 miejsc. Pozostałe produkty bez zmian. Sprawdzimy ceny wszystkich produktów: `SELECT product_id, list_price FROM products ORDER BY product_id`.",
+      hints: ["`UPDATE products SET list_price = ROUND(list_price * 1.05, 2) WHERE brand = 'Tęczowa Krówka';`", 'Najpierw SELECT z tym samym WHERE — powinno być 14 produktów.'],
+      solution: "UPDATE products\nSET list_price = ROUND(list_price * 1.05, 2)\nWHERE brand = 'Tęczowa Krówka';",
+      check: 'SELECT product_id, list_price FROM products ORDER BY product_id;',
+      ordered: true,
+      wrongSolutions: [
+        'UPDATE products SET list_price = ROUND(list_price * 1.05, 2);',
+        "UPDATE products SET list_price = ROUND(list_price * 0.05, 2) WHERE brand = 'Tęczowa Krówka';",
+        "UPDATE products SET list_price = list_price + 5 WHERE brand = 'Tęczowa Krówka';",
+      ],
+    },
+    {
+      id: 'p9.2.3',
+      title: 'Sprzątanie podwójnych kar',
+      difficulty: 2,
+      story: 'Księgowość zatwierdziła listę z lekcji 8.2: dla każdej dostawy zostaje kara o najmniejszym `penalty_id`, pozostałe kopie trzeba usunąć.',
+      task: 'Usuń z `late_penalties` wszystkie kary, które **nie są** pierwszą (najmniejsze `penalty_id`) karą swojej dostawy. Sprawdzimy: `SELECT delivery_id, COUNT(*), SUM(amount) FROM late_penalties GROUP BY delivery_id ORDER BY delivery_id`.',
+      hints: [
+        'Lista do usunięcia: podzapytanie z `ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id)` i `rn > 1`.',
+        '`DELETE FROM late_penalties WHERE penalty_id IN (…)`',
+      ],
+      solution: 'DELETE FROM late_penalties\nWHERE penalty_id IN (\n  SELECT penalty_id\n  FROM (\n    SELECT penalty_id, ROW_NUMBER() OVER (PARTITION BY delivery_id ORDER BY penalty_id) AS rn\n    FROM late_penalties\n  ) AS t\n  WHERE rn > 1\n);',
+      check: 'SELECT delivery_id, COUNT(*) AS penalties, SUM(amount) AS amount\nFROM late_penalties\nGROUP BY delivery_id\nORDER BY delivery_id;',
+      ordered: true,
+      wrongSolutions: [
+        'DELETE FROM late_penalties WHERE delivery_id IN (SELECT delivery_id FROM late_penalties GROUP BY delivery_id HAVING COUNT(*) > 1);',
+        "DELETE FROM late_penalties WHERE status = 'naliczona';",
+      ],
+      solutionNote: 'Pierwsza pułapka usuwa obie kopie — dostawa w ogóle traci karę. Druga usuwa ponad sto prawidłowych kar, które po prostu nie są jeszcze zapłacone.',
+    },
+    {
+      id: 'p9.2.4',
+      title: 'Kary według umowy',
+      difficulty: 3,
+      story: 'Kontrola wewnętrzna znalazła kary z błędną kwotą (lekcja 8.3). Trzeba je poprawić: kwota = dni spóźnienia × `penalty_per_day` z umowy zamówienia.',
+      task: 'Dla kar, których zamówienie ma umowę (`purchase_orders.contract_id`), ustaw `amount = days_late * penalty_per_day` tej umowy — tylko tam, gdzie kwota się różni. Kar bez umowy nie zmieniaj. Sprawdzimy: `SELECT penalty_id, amount FROM late_penalties ORDER BY penalty_id`.',
+      hints: [
+        'Łańcuch: `late_penalties` → `deliveries` → `purchase_orders` → `contracts`.',
+        '`UPDATE late_penalties AS lp SET amount = … FROM deliveries d JOIN purchase_orders po ON … JOIN contracts c ON … WHERE d.delivery_id = lp.delivery_id`',
+      ],
+      solution: 'UPDATE late_penalties AS lp\nSET amount = lp.days_late * c.penalty_per_day\nFROM deliveries AS d\nJOIN purchase_orders AS po ON po.po_id = d.po_id\nJOIN contracts AS c ON c.contract_id = po.contract_id\nWHERE d.delivery_id = lp.delivery_id\n  AND lp.amount <> lp.days_late * c.penalty_per_day;',
+      check: 'SELECT penalty_id, amount FROM late_penalties ORDER BY penalty_id;',
+      ordered: true,
+      wrongSolutions: [
+        'UPDATE late_penalties AS lp SET amount = lp.days_late * (SELECT c.penalty_per_day FROM deliveries d JOIN purchase_orders po ON po.po_id = d.po_id JOIN contracts c ON c.contract_id = po.contract_id WHERE d.delivery_id = lp.delivery_id);',
+        'UPDATE late_penalties AS lp SET amount = lp.days_late * c.penalty_per_day FROM deliveries d JOIN purchase_orders po ON po.po_id = d.po_id JOIN contracts c ON c.supplier_id = po.supplier_id WHERE d.delivery_id = lp.delivery_id AND lp.amount <> lp.days_late * c.penalty_per_day;',
+      ],
+      solutionNote: 'Pierwsza pułapka (podzapytanie w SET bez filtra) obejmuje wszystkie kary — dla zamówień bez umowy podzapytanie zwraca NULL, a kolumna `amount` jest NOT NULL, więc baza odrzuca całe polecenie. UPDATE z FROM zmienia tylko wiersze, które znalazły parę.',
+    },
+  ],
+};
