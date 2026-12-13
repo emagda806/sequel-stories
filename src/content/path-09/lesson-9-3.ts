@@ -1,0 +1,213 @@
+import type { Lesson } from '../types';
+
+export const lesson93: Lesson = {
+  id: '9.3',
+  title: 'Transakcje i upsert',
+  summary: 'BEGIN / COMMIT / ROLLBACK, punkty zapisu, INSERT … ON CONFLICT, MERGE, INSERT … SELECT.',
+  sprite: 'lock',
+  card: {
+    intro:
+      '**Transakcja** to paczka poleceń, która wykonuje się w całości albo wcale. Przelew punktów z karty A na kartę B to dwa wiersze: minus u A i plus u B. Gdyby po pierwszym prąd zgasł, punkty by zniknęły — w transakcji to niemożliwe. **Upsert** („update or insert”) to wstawienie wiersza, który — jeśli już istnieje — zostanie zaktualizowany zamiast zgłaszać błąd.',
+    blocks: [
+      { kind: 'syntax', code: "BEGIN;\n  …polecenia…\nCOMMIT;            -- zatwierdź wszystko\n-- albo ROLLBACK;  -- wycofaj wszystko\n\nSAVEPOINT p1;  …  ROLLBACK TO SAVEPOINT p1;   -- wycofaj tylko część\n\nINSERT INTO t (…) VALUES (…)\nON CONFLICT (klucz) DO NOTHING;                  -- albo:\nON CONFLICT (klucz) DO UPDATE SET kol = EXCLUDED.kol;" },
+      {
+        kind: 'table',
+        headers: ['Litera ACID', 'Znaczy', 'W praktyce'],
+        rows: [
+          ['A — atomowość', 'wszystko albo nic', 'przelew punktów nie zostanie w połowie'],
+          ['C — spójność', 'po transakcji reguły schematu są spełnione', 'klucze obce, CHECK, UNIQUE'],
+          ['I — izolacja', 'równoległe transakcje sobie nie przeszkadzają', 'raport nie widzi połowy cudzej zmiany'],
+          ['D — trwałość', 'po COMMIT dane przetrwają awarię', 'zapis na dysk przed potwierdzeniem'],
+        ],
+      },
+      {
+        kind: 'example',
+        title: 'Punkt zapisu: wycofaj tylko część',
+        sql: "SAVEPOINT przed_podwyzka;\nUPDATE products SET list_price = list_price * 10;   -- ups, nie ta liczba\nROLLBACK TO SAVEPOINT przed_podwyzka;\nUPDATE products SET list_price = ROUND(list_price * 1.10, 2) WHERE brand = 'Słodki Miodek';\nSELECT product_id, name, list_price FROM products WHERE brand = 'Słodki Miodek';",
+        note: 'W aplikacji cały skrypt i tak działa w transakcji, którą na końcu wycofujemy — dlatego BEGIN/COMMIT/ROLLBACK są zablokowane, a punkty zapisu działają normalnie.',
+      },
+      {
+        kind: 'example',
+        title: 'Upsert stanu magazynu',
+        sql: "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand)\nVALUES (1, 1, '2026-06-30', 18),\n       (1, 1, '2026-07-31', 25)\nON CONFLICT (store_id, product_id, snapshot_date)\nDO UPDATE SET qty_on_hand = EXCLUDED.qty_on_hand\nRETURNING *;",
+        note: '`EXCLUDED` to wiersz, który próbowałaś wstawić. Pierwszy wiersz już istniał — zaktualizował się. Drugi był nowy — wstawił się. `ON CONFLICT` wymaga klucza głównego albo UNIQUE na podanych kolumnach.',
+      },
+      {
+        kind: 'example',
+        title: 'MERGE: synchronizacja ze źródłem',
+        sql: "MERGE INTO loyalty_tiers AS t\nUSING (VALUES (2, 'Srebro', 700, 1.30), (4, 'Platyna', 3000, 2.00))\n      AS s (tier_id, name, min_points, points_multiplier)\nON t.tier_id = s.tier_id\nWHEN MATCHED THEN\n  UPDATE SET min_points = s.min_points, points_multiplier = s.points_multiplier\nWHEN NOT MATCHED THEN\n  INSERT (tier_id, name, min_points, points_multiplier)\n  VALUES (s.tier_id, s.name, s.min_points, s.points_multiplier);\nSELECT * FROM loyalty_tiers ORDER BY tier_id;",
+        note: 'MERGE to standard SQL (Postgres od wersji 15, BigQuery, SQL Server). W BigQuery to główny sposób na upsert — `ON CONFLICT` tam nie ma.',
+      },
+      {
+        kind: 'why',
+        title: 'INSERT … SELECT',
+        text: 'Wiersze do wstawienia mogą pochodzić z zapytania. Tak dopisuje się brakujące rekordy znalezione testem jakości: najpierw SELECT, który je znajduje, potem przed nim `INSERT INTO … (kolumny)`. Nowe identyfikatory możesz policzyć jako `(SELECT MAX(id) FROM t) + ROW_NUMBER() OVER (…)`.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Błąd w środku transakcji „psuje” ją: Postgres odrzuca każde kolejne polecenie, aż zrobisz ROLLBACK (albo ROLLBACK TO SAVEPOINT sprzed błędu). Nie da się „pominąć” błędnego zdania i jechać dalej.',
+      },
+      {
+        kind: 'pitfall',
+        text: '`ON CONFLICT DO NOTHING` po cichu pomija wiersze. Jeśli zakładasz, że wszystkie wiersze są nowe, a część już istniała, nie dostaniesz żadnego sygnału. Dopisz `RETURNING`, żeby zobaczyć, co naprawdę się wstawiło.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q9.3.1',
+      kind: 'choice',
+      prompt: 'Transakcja: `BEGIN; INSERT … (minus 100 pkt u A); INSERT … (plus 100 pkt u B); COMMIT;`. Drugi INSERT kończy się błędem. Co zostaje w bazie?',
+      options: [
+        { text: 'Nic — cała transakcja jest wycofywana.', correct: true, why: 'Atomowość: wszystko albo nic.' },
+        { text: 'Tylko minus u A.', why: 'Tak byłoby bez transakcji, w trybie autocommit.' },
+        { text: 'Oba wiersze, bo COMMIT na końcu zatwierdza wszystko.', why: 'Po błędzie transakcja jest przerwana; COMMIT zamieni się w ROLLBACK.' },
+      ],
+      explanation: 'Bez BEGIN każde polecenie to osobna transakcja (autocommit) — i właśnie wtedy punkty mogą zniknąć.',
+    },
+    {
+      id: 'q9.3.2',
+      kind: 'gap',
+      prompt: 'Uzupełnij upsert stanu magazynu.',
+      template: "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand)\nVALUES (1, 1, '2026-06-30', 18)\nON CONFLICT (store_id, product_id, snapshot_date)\nDO {{0}} SET qty_on_hand = {{1}}.qty_on_hand;",
+      gaps: [
+        { options: ['UPDATE', 'NOTHING', 'REPLACE'], answer: 'UPDATE', why: { NOTHING: '`DO NOTHING` nie ma części SET — po prostu pomija wiersz.', REPLACE: 'Nie ma takiej akcji w Postgresie (REPLACE INTO to MySQL).' } },
+        { options: ['EXCLUDED', 'NEW', 'inventory_snapshots'], answer: 'EXCLUDED', why: { NEW: 'NEW jest w wyzwalaczach, nie w ON CONFLICT.', inventory_snapshots: 'To stara wartość z tabeli — nic by się nie zmieniło.' } },
+      ],
+      explanation: '`EXCLUDED` = wiersz z VALUES, który nie mógł się wstawić.',
+    },
+    {
+      id: 'q9.3.3',
+      kind: 'bug',
+      prompt: 'Upsert kończy się błędem „there is no unique or exclusion constraint matching the ON CONFLICT specification”. Który fragment jest winny?',
+      fragments: [
+        "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand)\nVALUES (1, 1, '2026-06-30', 18)",
+        '\nON CONFLICT (store_id, product_id)',
+        '\nDO UPDATE SET qty_on_hand = EXCLUDED.qty_on_hand;',
+      ],
+      bugIndex: 1,
+      fixedSql: "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand)\nVALUES (1, 1, '2026-06-30', 18)\nON CONFLICT (store_id, product_id, snapshot_date)\nDO UPDATE SET qty_on_hand = EXCLUDED.qty_on_hand;",
+      explanation: 'Kolumny w ON CONFLICT muszą dokładnie odpowiadać kluczowi głównemu albo ograniczeniu UNIQUE. Tu kluczem jest trójka (sklep, produkt, data).',
+    },
+    {
+      id: 'q9.3.4',
+      kind: 'choice',
+      prompt: 'Po co SAVEPOINT, skoro jest ROLLBACK?',
+      options: [
+        { text: 'Żeby wycofać tylko część transakcji i kontynuować resztę.', correct: true, why: 'ROLLBACK TO SAVEPOINT cofa do punktu, transakcja trwa dalej.' },
+        { text: 'Żeby zatwierdzić część zmian przed końcem transakcji.', why: 'Nic nie jest zatwierdzone przed COMMIT.' },
+        { text: 'Żeby przyspieszyć zapis.', why: 'Punkty zapisu nie przyspieszają niczego.' },
+      ],
+      explanation: 'Punkt zapisu to „zakładka” w transakcji.',
+    },
+    {
+      id: 'q9.3.5',
+      kind: 'choice',
+      prompt: 'Które polecenie zrobi upsert w BigQuery?',
+      options: [
+        { text: '`MERGE … WHEN MATCHED THEN UPDATE … WHEN NOT MATCHED THEN INSERT …`', correct: true, why: 'MERGE to standard i jedyna droga w BigQuery.' },
+        { text: '`INSERT … ON CONFLICT DO UPDATE`', why: 'To składnia Postgresa (i SQLite).' },
+        { text: '`REPLACE INTO …`', why: 'To składnia MySQL.' },
+      ],
+      explanation: 'MERGE działa też w Postgresie 15+ — warto znać jeden zapis na wszystkie bazy.',
+    },
+    {
+      id: 'q9.3.6',
+      kind: 'choice',
+      multiple: true,
+      prompt: 'Co jest prawdą o transakcjach w Postgresie? Zaznacz wszystkie.',
+      options: [
+        { text: 'CREATE TABLE i ALTER TABLE też można wycofać ROLLBACK-iem.', correct: true, why: 'W Postgresie DDL jest transakcyjne (w wielu bazach nie jest).' },
+        { text: 'Po błędzie kolejne polecenia w tej transakcji są odrzucane do ROLLBACK.', correct: true, why: 'Transakcja jest w stanie „aborted”.' },
+        { text: 'Bez BEGIN każde polecenie jest osobną transakcją.', correct: true, why: 'Tryb autocommit.' },
+        { text: 'COMMIT po błędzie zatwierdza poprawne polecenia.', why: 'Po błędzie COMMIT działa jak ROLLBACK.' },
+      ],
+      explanation: 'Dzięki transakcyjnemu DDL ta aplikacja może pozwolić Ci tworzyć tabele bez ryzyka.',
+    },
+    {
+      id: 'q9.3.7',
+      kind: 'order',
+      prompt: 'Ułóż upsert z MERGE.',
+      items: [
+        'MERGE INTO loyalty_tiers AS t',
+        'USING (VALUES …) AS s (tier_id, name, min_points, points_multiplier)',
+        'ON t.tier_id = s.tier_id',
+        'WHEN MATCHED THEN UPDATE SET …',
+        'WHEN NOT MATCHED THEN INSERT (…) VALUES (…);',
+      ],
+      explanation: 'Cel, źródło, warunek dopasowania, akcje dla dopasowanych i niedopasowanych.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p9.3.1',
+      title: 'Nowe kategorie, bez dubli',
+      difficulty: 1,
+      story: 'Dział asortymentu przysłał listę kategorii do dodania. Część z nich już jest w bazie — te mają zostać bez zmian.',
+      task: "Wstaw do `categories` wiersze (`category_id`, `name`, `parent_category_id`): `(55, 'Napoje roślinne', 5)`, `(83, 'Pizza mrożona', 8)` i `(91, 'Środki czystości', 9)`. Kategorie, których `category_id` już istnieje, pomiń bez błędu. Sprawdzimy: `SELECT * FROM categories WHERE category_id IN (55, 83, 91) ORDER BY category_id`.",
+      hints: ['`INSERT INTO categories (…) VALUES (…), (…), (…)`', '`ON CONFLICT (category_id) DO NOTHING`'],
+      solution: "INSERT INTO categories (category_id, name, parent_category_id)\nVALUES (55, 'Napoje roślinne', 5),\n       (83, 'Pizza mrożona', 8),\n       (91, 'Środki czystości', 9)\nON CONFLICT (category_id) DO NOTHING;",
+      check: 'SELECT * FROM categories WHERE category_id IN (55, 83, 91) ORDER BY category_id;',
+      ordered: true,
+      wrongSolutions: [
+        "INSERT INTO categories (category_id, name, parent_category_id) VALUES (55, 'Napoje roślinne', 5), (83, 'Pizza mrożona', 8), (91, 'Środki czystości', 9);",
+        "INSERT INTO categories (category_id, name, parent_category_id) VALUES (55, 'Napoje roślinne', 5), (83, 'Pizza mrożona', 8), (91, 'Środki czystości', 9) ON CONFLICT (category_id) DO UPDATE SET parent_category_id = NULL;",
+      ],
+      solutionNote: 'Zwykły INSERT kończy się błędem na kategorii 91 — i przez atomowość nie wstawia także 55 ani 83.',
+    },
+    {
+      id: 'p9.3.2',
+      title: 'Poprawka remanentu',
+      difficulty: 2,
+      story: 'Po ponownym przeliczeniu towaru w sklepie 1 okazało się, że stany z 30 czerwca są inne niż w systemie. Do tego przyszły pierwsze liczenia lipcowe.',
+      task: "Zapisz w `inventory_snapshots` stany (`store_id`, `product_id`, `snapshot_date`, `qty_on_hand`): `(1, 1, '2026-06-30', 18)`, `(1, 2, '2026-06-30', 9)`, `(1, 1, '2026-07-31', 25)`. Istniejące wiersze (ten sam sklep, produkt i data) mają dostać nową ilość, nowe — zostać dodane. Sprawdzimy: `SELECT * FROM inventory_snapshots WHERE store_id = 1 AND product_id IN (1, 2) AND snapshot_date >= '2026-06-30' ORDER BY product_id, snapshot_date`.",
+      hints: ['Klucz tabeli: `(store_id, product_id, snapshot_date)`.', '`ON CONFLICT (store_id, product_id, snapshot_date) DO UPDATE SET qty_on_hand = EXCLUDED.qty_on_hand`'],
+      solution: "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand)\nVALUES (1, 1, '2026-06-30', 18),\n       (1, 2, '2026-06-30', 9),\n       (1, 1, '2026-07-31', 25)\nON CONFLICT (store_id, product_id, snapshot_date)\nDO UPDATE SET qty_on_hand = EXCLUDED.qty_on_hand;",
+      check: "SELECT * FROM inventory_snapshots\nWHERE store_id = 1 AND product_id IN (1, 2) AND snapshot_date >= '2026-06-30'\nORDER BY product_id, snapshot_date;",
+      ordered: true,
+      wrongSolutions: [
+        "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand) VALUES (1, 1, '2026-06-30', 18), (1, 2, '2026-06-30', 9), (1, 1, '2026-07-31', 25) ON CONFLICT (store_id, product_id, snapshot_date) DO NOTHING;",
+        "INSERT INTO inventory_snapshots (store_id, product_id, snapshot_date, qty_on_hand) VALUES (1, 1, '2026-06-30', 18), (1, 2, '2026-06-30', 9), (1, 1, '2026-07-31', 25) ON CONFLICT (store_id, product_id, snapshot_date) DO UPDATE SET qty_on_hand = inventory_snapshots.qty_on_hand + EXCLUDED.qty_on_hand;",
+      ],
+      solutionNote: 'Druga pułapka dodaje nowy stan do starego — tak liczy się przyjęcie towaru, a nie remanent. Upsert robi dokładnie to, co napiszesz w SET.',
+    },
+    {
+      id: 'p9.3.3',
+      title: 'Nowe progi programu',
+      difficulty: 2,
+      story: 'Program lojalnościowy zmienia progi: Srebro od 700 punktów z mnożnikiem 1.30, do tego nowy poziom Platyna od 3000 punktów z mnożnikiem 2.00. Dział IT chce to zrobić jednym poleceniem, które zadziała też w BigQuery.',
+      task: "Użyj **MERGE**, żeby ze źródła `(2, 'Srebro', 700, 1.30)` i `(4, 'Platyna', 3000, 2.00)` (kolumny: `tier_id`, `name`, `min_points`, `points_multiplier`) zaktualizować istniejące poziomy (`min_points`, `points_multiplier`) i dodać brakujące. Sprawdzimy: `SELECT * FROM loyalty_tiers ORDER BY tier_id`.",
+      hints: [
+        "`MERGE INTO loyalty_tiers AS t USING (VALUES (…), (…)) AS s (tier_id, name, min_points, points_multiplier) ON t.tier_id = s.tier_id`",
+        '`WHEN MATCHED THEN UPDATE SET …` i `WHEN NOT MATCHED THEN INSERT (…) VALUES (…)`.',
+      ],
+      solution: "MERGE INTO loyalty_tiers AS t\nUSING (VALUES (2, 'Srebro', 700, 1.30), (4, 'Platyna', 3000, 2.00))\n      AS s (tier_id, name, min_points, points_multiplier)\nON t.tier_id = s.tier_id\nWHEN MATCHED THEN\n  UPDATE SET min_points = s.min_points, points_multiplier = s.points_multiplier\nWHEN NOT MATCHED THEN\n  INSERT (tier_id, name, min_points, points_multiplier)\n  VALUES (s.tier_id, s.name, s.min_points, s.points_multiplier);",
+      check: 'SELECT * FROM loyalty_tiers ORDER BY tier_id;',
+      ordered: true,
+      wrongSolutions: [
+        "MERGE INTO loyalty_tiers AS t USING (VALUES (2, 'Srebro', 700, 1.30), (4, 'Platyna', 3000, 2.00)) AS s (tier_id, name, min_points, points_multiplier) ON t.tier_id = s.tier_id WHEN NOT MATCHED THEN INSERT (tier_id, name, min_points, points_multiplier) VALUES (s.tier_id, s.name, s.min_points, s.points_multiplier);",
+        "MERGE INTO loyalty_tiers AS t USING (VALUES (2, 'Srebro', 700, 1.30), (4, 'Platyna', 3000, 2.00)) AS s (tier_id, name, min_points, points_multiplier) ON t.tier_id = s.tier_id WHEN MATCHED THEN UPDATE SET min_points = s.min_points, points_multiplier = s.points_multiplier;",
+      ],
+    },
+    {
+      id: 'p9.3.4',
+      title: 'Brakujące kary',
+      difficulty: 3,
+      story: 'Raport jakości (boss ścieżki 8) wykazał spóźnione dostawy bez kary. Dział zakupów zdecydował: dla dostaw z zamówień **z umową** naliczyć kary teraz.',
+      task: "Dodaj do `late_penalties` po jednej karze dla każdej dostawy, która:\n\n• została dostarczona po `expected_date` zamówienia,\n• nie ma żadnej kary,\n• należy do zamówienia z umową (`contract_id` nie jest NULL).\n\nKolumny nowej kary: `penalty_id` — kolejne numery po obecnym maksimum, w kolejności `delivery_id`; `delivery_id`; `days_late` = `delivered_at - expected_date`; `amount` = `days_late * penalty_per_day` z umowy; `status` = `naliczona`. Sprawdzimy: `SELECT * FROM late_penalties WHERE penalty_id > 449 ORDER BY penalty_id`.",
+      hints: [
+        'Najpierw SELECT, który znajduje dostawy (lekcja 8.3) i liczy `days_late` oraz `amount` z JOIN-em do `contracts`.',
+        'Numery: `(SELECT MAX(penalty_id) FROM late_penalties) + ROW_NUMBER() OVER (ORDER BY d.delivery_id)`.',
+        'Przed SELECT dopisz `INSERT INTO late_penalties (penalty_id, delivery_id, days_late, amount, status)`.',
+      ],
+      solution: "INSERT INTO late_penalties (penalty_id, delivery_id, days_late, amount, status)\nSELECT (SELECT MAX(penalty_id) FROM late_penalties) + ROW_NUMBER() OVER (ORDER BY d.delivery_id),\n       d.delivery_id,\n       d.delivered_at - po.expected_date,\n       (d.delivered_at - po.expected_date) * c.penalty_per_day,\n       'naliczona'\nFROM deliveries AS d\nJOIN purchase_orders AS po ON po.po_id = d.po_id\nJOIN contracts AS c ON c.contract_id = po.contract_id\nWHERE d.delivered_at > po.expected_date\n  AND NOT EXISTS (SELECT 1 FROM late_penalties AS lp WHERE lp.delivery_id = d.delivery_id);",
+      check: 'SELECT * FROM late_penalties WHERE penalty_id > 449 ORDER BY penalty_id;',
+      ordered: true,
+      wrongSolutions: [
+        "INSERT INTO late_penalties (penalty_id, delivery_id, days_late, amount, status) SELECT (SELECT MAX(penalty_id) FROM late_penalties) + ROW_NUMBER() OVER (ORDER BY d.delivery_id), d.delivery_id, d.delivered_at - po.expected_date, (d.delivered_at - po.expected_date) * c.penalty_per_day, 'naliczona' FROM deliveries d JOIN purchase_orders po ON po.po_id = d.po_id JOIN contracts c ON c.contract_id = po.contract_id WHERE d.delivered_at > po.expected_date;",
+        "INSERT INTO late_penalties (penalty_id, delivery_id, days_late, amount, status) SELECT (SELECT MAX(penalty_id) FROM late_penalties) + ROW_NUMBER() OVER (ORDER BY d.delivery_id), d.delivery_id, d.delivered_at - po.expected_date, c.penalty_per_day, 'naliczona' FROM deliveries d JOIN purchase_orders po ON po.po_id = d.po_id JOIN contracts c ON c.contract_id = po.contract_id WHERE d.delivered_at > po.expected_date AND NOT EXISTS (SELECT 1 FROM late_penalties lp WHERE lp.delivery_id = d.delivery_id);",
+      ],
+      solutionNote: 'Bez NOT EXISTS kary dostałyby też dostawy, które już je mają — właśnie wyprodukowałabyś setki duplikatów z lekcji 8.2. Test jakości po zmianie powinien pokazać zero dla dostaw z umową.',
+    },
+  ],
+};
