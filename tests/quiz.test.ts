@@ -55,3 +55,17 @@ describe('seededShuffle', () => {
     expect([...a].sort()).toEqual([0, 1, 2, 3]);
   });
 });
+
+import { PATHS } from '../src/content/paths';
+
+describe('kolejność opcji w quizach', () => {
+  it('po tasowaniu poprawna odpowiedź nie stoi zbyt często na pierwszym miejscu', () => {
+    const single = PATHS.flatMap((p) => p.lessons.flatMap((l) => l.quiz)).filter((q) => q.kind === 'choice' && !q.multiple);
+    const firstCorrect = single.filter((q) => {
+      if (q.kind !== 'choice') return false;
+      const order = seededShuffle(q.options.map((_, i) => i), q.id + ':opts');
+      return q.options[order[0]].correct;
+    }).length;
+    expect(firstCorrect / single.length).toBeLessThan(0.5);
+  });
+});
