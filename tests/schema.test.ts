@@ -53,7 +53,9 @@ describe('opis schematu w panelu zgadza się z bazą', () => {
     expect(await one('SELECT COUNT(*) FROM receipts r JOIN loyalty_cards k USING (card_id) WHERE k.blocked_at IS NOT NULL AND r.issued_at::date > k.blocked_at')).toBeGreaterThan(0);
     // aplikacja mobilna
     expect(await one('SELECT COUNT(*) FROM (SELECT customer_id, started_at FROM app_sessions GROUP BY 1, 2 HAVING COUNT(*) > 1) d')).toBeGreaterThan(0);
-    expect(await one('SELECT COUNT(*) FROM recipe_views v JOIN recipes r USING (recipe_id) WHERE v.watched_sec > r.duration_sec')).toBeGreaterThan(0);
+    expect(await one('SELECT COUNT(*) FROM leaflet_views v JOIN leaflets l USING (leaflet_id) WHERE v.pages_viewed > l.pages')).toBeGreaterThan(0);
+    expect(await one('SELECT COUNT(*) FROM (SELECT customer_id, played_at::date FROM shake_plays GROUP BY 1, 2 HAVING COUNT(*) > 1) d')).toBeGreaterThan(0);
+    expect(await one('SELECT COUNT(*) FROM vouchers v JOIN receipts r ON r.receipt_id = v.redeemed_receipt_id WHERE r.issued_at::date > v.valid_until')).toBeGreaterThan(0);
     expect(await one('SELECT COUNT(*) FROM (SELECT customer_id, product_id FROM product_reviews GROUP BY 1, 2 HAVING COUNT(*) > 1) d')).toBeGreaterThan(0);
     expect(await one('SELECT COUNT(*) FROM search_events WHERE results_count = 0')).toBeGreaterThan(0);
     expect(await one('SELECT COUNT(*) FROM search_events WHERE query <> LOWER(TRIM(query))')).toBeGreaterThan(0);

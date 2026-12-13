@@ -168,7 +168,7 @@ CREATE TABLE points_transactions (
   txn_id     integer PRIMARY KEY,
   card_id    integer NOT NULL REFERENCES loyalty_cards(card_id),
   receipt_id integer,                      -- brak FK: dane importowane z systemu partnera
-  txn_type   text    NOT NULL,             -- 'EARN', 'REDEEM', 'EXPIRE'
+  txn_type   text    NOT NULL,             -- 'EARN', 'REDEEM' (wymiana na bon), 'EXPIRE'
   points     integer NOT NULL,             -- EARN > 0, REDEEM/EXPIRE < 0
   created_at timestamp NOT NULL
 );
@@ -200,32 +200,63 @@ CREATE TABLE app_sessions (
   duration_sec integer   NOT NULL
 );
 
-CREATE TABLE recipes (
-  recipe_id       integer PRIMARY KEY,
-  title           text    NOT NULL,
-  category        text    NOT NULL,          -- 'śniadanie', 'obiad', 'deser', 'przekąska', 'napój'
-  duration_sec    integer NOT NULL,          -- długość filmu
-  published_at    date    NOT NULL,
-  main_product_id integer NOT NULL REFERENCES products(product_id)
+CREATE TABLE shake_plays (
+  play_id      integer   PRIMARY KEY,
+  customer_id  integer   NOT NULL REFERENCES app_users(customer_id),
+  played_at    timestamp NOT NULL,
+  prize        text      NOT NULL,           -- 'nic', 'punkty', 'kupon'
+  prize_points integer   NOT NULL            -- punkty na kartę (0, gdy nagroda to nie punkty)
 );
 
-CREATE TABLE recipe_views (
-  view_id     integer   PRIMARY KEY,
-  session_id  integer   NOT NULL REFERENCES app_sessions(session_id),
-  customer_id integer   NOT NULL REFERENCES app_users(customer_id),
-  recipe_id   integer   NOT NULL REFERENCES recipes(recipe_id),
-  started_at  timestamp NOT NULL,
-  watched_sec integer   NOT NULL
+CREATE TABLE leaflets (
+  leaflet_id integer PRIMARY KEY,
+  title      text    NOT NULL,
+  valid_from date    NOT NULL,               -- czwartek
+  valid_to   date    NOT NULL,               -- środa
+  pages      integer NOT NULL
 );
 
-CREATE TABLE radio_plays (
-  play_id     integer   PRIMARY KEY,
-  customer_id integer   NOT NULL REFERENCES app_users(customer_id),
-  played_at   timestamp NOT NULL,
-  artist      text      NOT NULL,
-  track       text      NOT NULL,
-  track_sec   integer   NOT NULL,            -- długość utworu
-  ms_played   integer   NOT NULL             -- ile odsłuchano (milisekundy)
+CREATE TABLE leaflet_views (
+  view_id      integer   PRIMARY KEY,
+  session_id   integer   NOT NULL REFERENCES app_sessions(session_id),
+  customer_id  integer   NOT NULL REFERENCES app_users(customer_id),
+  leaflet_id   integer   NOT NULL REFERENCES leaflets(leaflet_id),
+  opened_at    timestamp NOT NULL,
+  pages_viewed integer   NOT NULL
+);
+
+CREATE TABLE leaflet_clicks (
+  click_id   integer   PRIMARY KEY,
+  view_id    integer   NOT NULL REFERENCES leaflet_views(view_id),
+  product_id integer   NOT NULL REFERENCES products(product_id),
+  clicked_at timestamp NOT NULL
+);
+
+CREATE TABLE coupon_offers (
+  offer_id     integer PRIMARY KEY,
+  product_id   integer NOT NULL REFERENCES products(product_id),
+  discount_pct integer NOT NULL,
+  valid_from   date    NOT NULL,             -- poniedziałek
+  valid_to     date    NOT NULL              -- niedziela
+);
+
+CREATE TABLE coupon_activations (
+  activation_id       integer   PRIMARY KEY,
+  offer_id            integer   NOT NULL REFERENCES coupon_offers(offer_id),
+  customer_id         integer   NOT NULL REFERENCES app_users(customer_id),
+  activated_at        timestamp NOT NULL,
+  redeemed_receipt_id integer   REFERENCES receipts(receipt_id)  -- NULL = niewykorzystany
+);
+
+CREATE TABLE vouchers (
+  voucher_id          integer       PRIMARY KEY,
+  card_id             integer       NOT NULL REFERENCES loyalty_cards(card_id),
+  txn_id              integer       NOT NULL REFERENCES points_transactions(txn_id),  -- wymiana punktów (REDEEM)
+  value               numeric(10,2) NOT NULL,  -- 100 punktów = 10 zł
+  issued_at           timestamp     NOT NULL,
+  valid_until         date          NOT NULL,
+  exchanged_in        text          NOT NULL,  -- 'kasa', 'aplikacja'
+  redeemed_receipt_id integer       REFERENCES receipts(receipt_id)  -- NULL = niewykorzystany
 );
 
 CREATE TABLE search_events (

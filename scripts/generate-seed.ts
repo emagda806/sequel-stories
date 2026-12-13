@@ -656,12 +656,14 @@ addEmployee(stores[5], 'kasjer', day('2000-01-01'), true);
 // Własny PRNG (jak przy pracownikach): dodanie aplikacji nie zmienia pozostałych tabel.
 // Wbudowane historie do zadań rekrutacyjnych:
 //  • kanał 'kampania' (marzec 2026) przyprowadza dużo instalacji, ale słabiej wracających użytkowników,
-//  • test A/B ekranu głównego (4–31 maja 2026): grupa B ogląda więcej przepisów,
-//  • nowa artystka „Kasia Kiwi” (od 2026-04-01) szybko pnie się w rankingu radia,
-//  • nowe przepisy mają skok obejrzeń w pierwszym tygodniu,
+//  • test A/B ekranu głównego (4–31 maja 2026): grupa B widzi gazetkę na starcie i częściej ją otwiera,
+//  • gra „Potrząśnij truskawką” (od 2026-04-01) podnosi dzienną aktywność; gracze grają seriami dzień po dniu,
+//  • kupony z aplikacji: wiele aktywacji, część kończy się zakupem (realizacja na paragonie),
+//  • bony za punkty: część wygasa niewykorzystana,
 //  • oceny „Truskawek 500 g” spadają od kwietnia 2026 (zmiana dostawcy),
 //  • literówki w wyszukiwarce dają 0 wyników; część klientów od razu poprawia zapytanie.
-// Brudne: zdublowane sesje (ten sam klient i czas), filmy „obejrzane” dłużej niż trwają, podwójne oceny.
+// Brudne: zdublowane sesje, gazetka „przejrzana” dalej niż ma stron, podwójne oceny, dwie gry jednego dnia,
+// bon zrealizowany po terminie.
 let appState = 20250901;
 function appRand(): number {
   appState |= 0;
@@ -679,17 +681,29 @@ function aWeighted<T>(items: readonly T[], weights: readonly number[]): T {
   for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
   return items[items.length - 1];
 }
+function aWeightedSample<T>(arr: readonly T[], weights: readonly number[], n: number): T[] {
+  const pool = arr.map((x, i) => ({ x, w: weights[i] }));
+  const out: T[] = [];
+  while (out.length < n && pool.length) {
+    const it = aWeighted(pool, pool.map((p) => p.w));
+    out.push(it.x);
+    pool.splice(pool.indexOf(it), 1);
+  }
+  return out;
+}
 /** Sekunda od epoki → 'YYYY-MM-DD HH:MM:SS'. */
 const tsOf = (sec: number) => `${fmt(Math.floor(sec / 86400))} ${pad(Math.floor((sec % 86400) / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+const tsSec = (ts: string) => Math.round(Date.parse(ts.replace(' ', 'T') + 'Z') / 1000);
 const APP_LAUNCH = day('2025-09-01');
 const CAMPAIGN = [day('2026-03-09'), day('2026-03-22')];
 const AB = [day('2026-05-04'), day('2026-05-31')];
+const SHAKE_LAUNCH = day('2026-04-01');
 const appHourW = [1, 0, 0, 0, 0, 1, 2, 5, 6, 4, 3, 3, 4, 4, 3, 3, 4, 5, 7, 9, 10, 9, 6, 3];
 const appHours = appHourW.map((_, i) => i);
 const secOfDay = (d: number) => d * 86400 + aWeighted(appHours, appHourW) * 3600 + aInt(0, 3599);
 
 // ---------- użytkownicy aplikacji
-type AppUser = { c: Customer; installed: number; platform: string; channel: string; referredBy: number | null; ab: string | null; base: number };
+type AppUser = { c: Customer; installed: number; platform: string; channel: string; referredBy: number | null; ab: string | null; base: number; shake: number };
 const appUsers: AppUser[] = [];
 const originals = customers.filter((c) => c.id <= 600);
 for (const c of originals) {
@@ -705,7 +719,9 @@ for (const c of originals) {
   else { channel = aWeighted(['organiczny', 'polecenie', 'kod QR w sklepie'], [5, 3, 2]); d = from + aInt(0, TODAY - 3 - from); }
   const platform = aWeighted(['ios', 'android', 'web'], [42, 52, 6]);
   const base = (0.09 + 0.4 * c.activity) * (channel === 'kampania' ? 0.45 : channel === 'polecenie' ? 1.3 : 1) * (platform === 'web' ? 0.6 : 1);
-  appUsers.push({ c, installed: secOfDay(d), platform, channel, referredBy: null, ab: null, base });
+  // skłonność do codziennej gry: połowa nie gra wcale
+  const shake = platform === 'web' || aChance(0.5) ? 0 : 0.08 + appRand() * 0.3;
+  appUsers.push({ c, installed: secOfDay(d), platform, channel, referredBy: null, ab: null, base, shake });
 }
 appUsers.sort((a, b) => a.installed - b.installed || a.c.id - b.c.id);
 // polecenia: polecający musiał mieć aplikację wcześniej (część poleceń bez zapisanego polecającego)
@@ -718,25 +734,52 @@ for (const u of appUsers) if (u.installed < AB[1] * 86400) u.ab = aChance(0.5) ?
 const T_appUsers = table('app_users', ['customer_id', 'installed_at', 'platform', 'channel', 'referred_by', 'ab_group']);
 for (const u of [...appUsers].sort((a, b) => a.c.id - b.c.id)) T_appUsers.rows.push([u.c.id, tsOf(u.installed), u.platform, u.channel, u.referredBy, u.ab]);
 
-// ---------- sesje
-type Session = { id: number; u: AppUser; start: number; dur: number; dupOf?: Session };
+// ---------- sesje i gra „Potrząśnij truskawką”
+type Session = { id: number; u: AppUser; start: number; dur: number; dupOf?: Session; shake?: boolean; prep?: Receipt };
 const sessions: Session[] = [];
+type Shake = { u: AppUser; t: number; prize: string; points: number };
+const shakes: Shake[] = [];
+const shakePrize = (): [string, number] => aWeighted<[string, number]>([['nic', 0], ['punkty', 10], ['punkty', 20], ['punkty', 50], ['kupon', 0]], [52, 20, 12, 6, 10]);
 for (const u of appUsers) {
   const d0 = Math.floor(u.installed / 86400);
+  let playedYesterday = false;
   for (let d = d0; d <= TODAY; d++) {
     const age = d - d0;
     let p = u.base * (0.22 + 0.78 * Math.exp(-age / 21));
     if (age === 0) p = 1; // dzień instalacji = pierwsza sesja
     if (u.ab === 'B' && d >= AB[0] && d <= AB[1]) p *= 1.08;
     if (weekday(d) === 6 || weekday(d) === 0) p *= 1.15;
-    if (!aChance(Math.min(p, 1))) continue;
-    const n = aChance(0.25) ? 2 : 1;
-    for (let k = 0; k < n; k++) {
-      const start = age === 0 && k === 0 ? u.installed + aInt(5, 120) : secOfDay(d);
-      if (start < u.installed) continue;
-      sessions.push({ id: 0, u, start, dur: Math.round(20 + Math.pow(appRand(), 2.2) * 1100) });
+    const today: Session[] = [];
+    if (aChance(Math.min(p, 1))) {
+      const n = aChance(0.25) ? 2 : 1;
+      for (let k = 0; k < n; k++) {
+        const start = age === 0 && k === 0 ? u.installed + aInt(5, 120) : secOfDay(d);
+        if (start >= u.installed) today.push({ id: 0, u, start, dur: Math.round(20 + Math.pow(appRand(), 2.2) * 1100) });
+      }
     }
+    // gra raz dziennie: kto grał wczoraj, ten zwykle wraca (serie dzień po dniu)
+    const plays: boolean = d >= SHAKE_LAUNCH && u.shake > 0 && aChance(playedYesterday ? 0.72 : u.shake);
+    if (plays) {
+      let s = today[0];
+      if (!s) { s = { id: 0, u, start: Math.max(secOfDay(d), u.installed + 60), dur: aInt(25, 140) }; today.push(s); }
+      s.shake = true;
+      const [prize, points] = shakePrize();
+      shakes.push({ u, t: s.start + aInt(3, 20), prize, points });
+      if (aChance(0.02)) { const [p2, pt2] = shakePrize(); shakes.push({ u, t: s.start + aInt(30, 200), prize: p2, points: pt2 }); } // brudne: druga gra tego samego dnia (błąd aplikacji)
+    }
+    playedYesterday = plays;
+    sessions.push(...today);
   }
+}
+// sesje „przed zakupami”: klient otwiera aplikację kilka godzin przed wizytą w sklepie (gazetka, kupony)
+const appUserByCid = new Map(appUsers.map((u) => [u.c.id, u]));
+for (const r of receipts) {
+  if (!r.card) continue;
+  const u = appUserByCid.get(r.card.customer.id);
+  if (!u || !aChance(0.55)) continue;
+  const start = tsSec(r.ts) - aInt(20 * 60, 20 * 3600);
+  if (start <= u.installed) continue;
+  sessions.push({ id: 0, u, start, dur: aInt(60, 600), prep: r });
 }
 // brudne: zdublowane zdarzenia sesji (aplikacja wysłała je dwa razy)
 for (const s of sessions.filter(() => aChance(0.012))) sessions.push({ id: 0, u: s.u, start: s.start, dur: s.dur, dupOf: s });
@@ -745,96 +788,139 @@ sessions.forEach((s, i) => { s.id = i + 1; });
 const T_sessions = table('app_sessions', ['session_id', 'customer_id', 'started_at', 'duration_sec']);
 for (const s of sessions) T_sessions.rows.push([s.id, s.u.c.id, tsOf(s.start), s.dur]);
 const realSessions = sessions.filter((s) => !s.dupOf);
+shakes.sort((a, b) => a.t - b.t || a.u.c.id - b.u.c.id);
+const T_shakes = table('shake_plays', ['play_id', 'customer_id', 'played_at', 'prize', 'prize_points']);
+shakes.forEach((s, i) => T_shakes.rows.push([i + 1, s.u.c.id, tsOf(s.t), s.prize, s.points]));
 
-// ---------- przepisy
-const productByBase = (base: string) => {
-  const p = products.find((x) => x.name.startsWith(base) && x.active) ?? products.find((x) => x.name.startsWith(base));
-  if (!p) throw new Error(`Brak produktu dla przepisu: ${base}`);
-  return p;
+// ---------- zakupy klientów (do realizacji kuponów i bonów)
+const receiptsOfCustomer = new Map<number, Receipt[]>();
+for (const r of receipts) if (r.card) {
+  const list = receiptsOfCustomer.get(r.card.customer.id) ?? [];
+  list.push(r);
+  receiptsOfCustomer.set(r.card.customer.id, list);
+}
+const boughtCount = new Map<string, number>(); // `${customer}:${product}` → ile razy kupił
+for (const [cid, list] of receiptsOfCustomer) for (const r of list) for (const it of r.items) {
+  const k = `${cid}:${it.product.id}`;
+  boughtCount.set(k, (boughtCount.get(k) ?? 0) + 1);
+}
+
+/** Czy klient kupi produkt między chwilą `t` a końcem dnia `to` (personalizacja ofert „wie”, co klient kupuje). */
+const buysBetween = (cid: number, product: Product, t: number, to: number) =>
+  (receiptsOfCustomer.get(cid) ?? []).find((r) => r.d <= to && tsSec(r.ts) >= t && r.items.some((it) => it.product === product)) ?? null;
+
+/** Produkty kupione przez użytkowników aplikacji w dniach [from, to] — z nich składamy oferty tygodnia. */
+const appCustomerIds = new Set(appUsers.map((u) => u.c.id));
+function weekOffers(from: number, to: number, n: number): Product[] {
+  const count = new Map<Product, number>();
+  for (const r of receipts) if (r.card && r.d >= from && r.d <= to && appCustomerIds.has(r.card.customer.id))
+    for (const it of r.items) if (sellable.includes(it.product)) count.set(it.product, (count.get(it.product) ?? 0) + 1);
+  const list = [...count.keys()];
+  const picked = aWeightedSample(list, list.map((p) => Math.pow(count.get(p) ?? 1, 1.5)), Math.min(n, list.length));
+  return picked.length >= n ? picked : [...picked, ...aWeightedSample(sellable.filter((p) => !picked.includes(p)), sellable.filter((p) => !picked.includes(p)).map((p) => p.weight), n - picked.length)];
+}
+
+// ---------- gazetki (czwartek – środa)
+const sellable = products.filter((p) => p.active && p.cat !== null && rootOf(p.cat) !== 9);
+const leafletTitle = (from: number) => {
+  const md = fmt(from).slice(5);
+  if (md >= '12-10' && md <= '12-24') return 'Gazetka świąteczna';
+  if (fmt(from) >= '2026-03-26' && fmt(from) <= '2026-04-02') return 'Gazetka wielkanocna';
+  if (md >= '05-01' && md <= '06-30') return aChance(0.4) ? 'Gazetka grillowa' : 'Gazetka tygodniowa';
+  return 'Gazetka tygodniowa';
 };
-const recipeDefs: [string, string, string][] = [
-  ['Koktajl truskawkowy', 'napój', 'Truskawki 500 g'], ['Naleśniki z twarogiem', 'śniadanie', 'Twaróg półtłusty'],
-  ['Sernik na zimno', 'deser', 'Twaróg sernikowy'], ['Spaghetti bolognese', 'obiad', 'Makaron spaghetti'],
-  ['Kurczak w papryce', 'obiad', 'Filet z kurczaka'], ['Placki ziemniaczane', 'obiad', 'Ziemniaki'],
-  ['Owsianka z bananem', 'śniadanie', 'Banany'], ['Szarlotka babci', 'deser', 'Jabłka'],
-  ['Zupa pomidorowa', 'obiad', 'Pomidory'], ['Mizeria w 5 minut', 'przekąska', 'Ogórki'],
-  ['Jaglanka na słodko', 'śniadanie', 'Kasza jaglana'], ['Schab pieczony', 'obiad', 'Schab wieprzowy'],
-  ['Kotlety mielone', 'obiad', 'Mięso mielone'], ['Tosty z serem', 'śniadanie', 'Chleb tostowy'],
-  ['Lemoniada domowa', 'napój', 'Cytryny'], ['Pierogi ruskie z cebulką', 'obiad', 'Pierogi ruskie'],
-  ['Penne z brokułami', 'obiad', 'Brokuły mrożone'], ['Jogurt grecki z owocami', 'śniadanie', 'Jogurt grecki'],
-  ['Ryż z warzywami', 'obiad', 'Ryż basmati'], ['Bruschetta z pomidorami', 'przekąska', 'Bagietka francuska'],
-  ['Leniwe pierogi', 'obiad', 'Twaróg półtłusty'], ['Karkówka z grilla', 'obiad', 'Karkówka'],
-  ['Udka pieczone z ziemniakami', 'obiad', 'Udka z kurczaka'], ['Gofry jak z budki', 'deser', 'Mąka pszenna'],
-  ['Sałatka z mozzarellą', 'przekąska', 'Ser mozzarella'], ['Lody truskawkowe domowe', 'deser', 'Truskawki 500 g'],
-  ['Ciasto marchewkowe', 'deser', 'Marchew'], ['Kawa mrożona', 'napój', 'Kawa mielona'],
-  ['Gulasz z kaszą gryczaną', 'obiad', 'Kasza gryczana'], ['Budyń z owocami', 'deser', 'Budyń czekoladowy'],
-  ['Frytki z piekarnika', 'przekąska', 'Ziemniaki'], ['Herbata mrożona z miętą', 'napój', 'Herbata miętowa'],
-  ['Chłodnik na kefirze', 'obiad', 'Kefir'], ['Ciasto czekoladowe', 'deser', 'Czekolada gorzka'],
-  ['Popcorn na wieczór filmowy', 'przekąska', 'Popcorn'], ['Sorbet malinowy z miętą', 'deser', 'Sorbet malinowy'],
-];
-type Recipe = { id: number; title: string; cat: string; dur: number; pub: number; product: Product; pop: number };
-const recipes: Recipe[] = recipeDefs.map(([title, cat, base], i) => ({
-  id: i + 1, title, cat, dur: aInt(4, 30) * 30, product: productByBase(base),
-  pub: i < 12 ? APP_LAUNCH : APP_LAUNCH + Math.round(((i - 12) / (recipeDefs.length - 12)) * (TODAY - 10 - APP_LAUNCH)) + aInt(0, 6),
-  pop: 0.3 + Math.pow(appRand(), 1.5) * 3,
-}));
-const T_recipes = table('recipes', ['recipe_id', 'title', 'category', 'duration_sec', 'published_at', 'main_product_id']);
-for (const r of recipes) T_recipes.rows.push([r.id, r.title, r.cat, r.dur, fmt(r.pub), r.product.id]);
+type Leaflet = { id: number; from: number; to: number; pages: number; title: string; offers: Product[] };
+const leaflets: Leaflet[] = [];
+for (let from = day('2025-09-04'); from <= TODAY; from += 7) {
+  leaflets.push({ id: leaflets.length + 1, from, to: from + 6, pages: aPick([12, 16, 16, 20, 24]), title: leafletTitle(from), offers: weekOffers(from, from + 6, 20) });
+}
+const T_leaflets = table('leaflets', ['leaflet_id', 'title', 'valid_from', 'valid_to', 'pages']);
+for (const l of leaflets) T_leaflets.rows.push([l.id, l.title, fmt(l.from), fmt(l.to), l.pages]);
 
-// ---------- obejrzenia przepisów
-const T_views = table('recipe_views', ['view_id', 'session_id', 'customer_id', 'recipe_id', 'started_at', 'watched_sec']);
-let viewId = 0;
+const T_lviews = table('leaflet_views', ['view_id', 'session_id', 'customer_id', 'leaflet_id', 'opened_at', 'pages_viewed']);
+const T_lclicks = table('leaflet_clicks', ['click_id', 'view_id', 'product_id', 'clicked_at']);
+let lviewId = 0;
+let lclickId = 0;
 for (const s of realSessions) {
   const d = Math.floor(s.start / 86400);
-  const inAb = d >= AB[0] && d <= AB[1];
-  const p = s.u.ab === 'B' && inAb ? 0.46 : 0.3;
-  if (!aChance(p)) continue;
-  const avail = recipes.filter((r) => r.pub <= d);
-  const n = aWeighted([1, 2, 3], [6, 3, 1]);
-  let t = s.start + aInt(5, 60);
-  for (let k = 0; k < n; k++) {
-    const r = aWeighted(avail, avail.map((x) => x.pop * (d - x.pub < 7 ? 5 : d - x.pub < 21 ? 1.8 : 1) * (x.cat === 'deser' && d >= day('2026-06-01') ? 1.3 : 1)));
-    let watched = aChance(0.36) ? r.dur : aInt(3, r.dur - 1);
-    if (aChance(0.01)) watched = r.dur + aInt(5, 400); // brudne: błąd odtwarzacza
-    T_views.rows.push([++viewId, s.id, s.u.c.id, r.id, tsOf(t), watched]);
-    t += Math.min(watched, r.dur) + aInt(3, 40);
+  const l = leaflets.find((x) => x.from <= d && d <= x.to);
+  if (!l) continue;
+  const fresh = d - l.from <= 1; // czwartek i piątek: nowa gazetka
+  let p = (s.u.ab === 'B' && d >= AB[0] && d <= AB[1] ? 0.5 : 0.3) * (fresh ? 1.5 : 1) * (s.prep ? 1.6 : 1);
+  if (s.shake && !aChance(0.4)) p *= 0.3; // samo potrząśnięcie — szybkie wejście
+  if (!aChance(Math.min(p, 0.9))) continue;
+  let pages = aChance(0.3) ? l.pages : aInt(1, l.pages - 1);
+  if (aChance(0.01)) pages = l.pages + aInt(1, 6); // brudne: licznik stron liczy powroty do strony
+  const opened = s.start + aInt(4, 40);
+  T_lviews.rows.push([++lviewId, s.id, s.u.c.id, l.id, tsOf(opened), pages]);
+  // kliknięcia ofert: więcej przy dłuższym przeglądaniu; częściej ulubione produkty klienta
+  const nClicks = aWeighted([0, 1, 2, 3], [5, 3, 1.5, 0.5].map((w, i) => (i === 0 ? w : w * Math.min(1, pages / l.pages + 0.3))));
+  const clicked = new Set<Product>();
+  let t = opened + aInt(5, 30);
+  for (let k = 0; k < nClicks; k++) {
+    const prod = aWeighted(l.offers, l.offers.map((o) => 1 + 2 * Math.min(3, boughtCount.get(`${s.u.c.id}:${o.id}`) ?? 0) + (s.prep?.items.some((it) => it.product === o) ? 40 : 0)));
+    if (clicked.has(prod)) continue;
+    clicked.add(prod);
+    T_lclicks.rows.push([++lclickId, lviewId, prod.id, tsOf(t)]);
+    t += aInt(4, 60);
   }
 }
 
-// ---------- radio
-type Artist = { name: string; tracks: [string, number][]; w: (d: number) => number };
-const artists: Artist[] = [
-  { name: 'Siostry Jagódki', tracks: [['Jagodowe lato', 204], ['Leśna ścieżka', 187], ['Kosz pełen słońca', 231], ['Dwie siostry', 199], ['Granatowe niebo', 215]], w: () => 3 },
-  { name: 'DJ Brokuł', tracks: [['Zielony bit', 176], ['Brokułowy beat', 192], ['Parkiet w warzywniaku', 248], ['Na pełnej parze', 165]], w: () => 2.4 },
-  { name: 'Zespół Rabarbar', tracks: [['Kwaśno-słodko', 223], ['Kompot o północy', 257], ['Ogród dziadka', 241], ['Rabarbarowy walc', 196]], w: () => 2 },
-  { name: 'Marchewkowe Trio', tracks: [['Trzy marchewki', 182], ['Pomarańczowy świt', 207], ['Grządka blues', 239]], w: () => 1.5 },
-  { name: 'Groszek Band', tracks: [['Strąk', 171], ['Zielono mi', 188], ['Groszek w puszce', 203], ['Na łące', 219]], w: (d) => (d < day('2026-01-01') ? 1.8 : 1) },
-  { name: 'Lena Limonka', tracks: [['Cytrusowy flirt', 194], ['Limonkowy deszcz', 212], ['Kwaśna miłość', 178], ['Mojito w lipcu', 201]], w: () => 1.6 },
-  { name: 'Duet Śliwki', tracks: [['Śliwkowy zmierzch', 226], ['Węgierka', 198], ['Powidła', 244]], w: () => 1 },
-  { name: 'Orkiestra Ogórkowa', tracks: [['Małosolny marsz', 262], ['Kiszonki', 233], ['Ogórkowa polka', 185]], w: () => 0.8 },
-  { name: 'Kasia Kiwi', tracks: [['Kiwi kiwi', 183], ['Zielone serce', 197], ['Egzotyczny weekend', 209], ['Pestki', 176]], w: (d) => (d < day('2026-04-01') ? 0 : Math.min(6, 0.8 + (d - day('2026-04-01')) / 14)) },
-];
-const radioFans = new Set(appUsers.filter(() => aChance(0.32)).map((u) => u.c.id));
-type Play = { u: AppUser; t: number; artist: string; track: string; len: number; ms: number };
-const plays: Play[] = [];
+// ---------- kupony w aplikacji: oferty tygodniowe (pon – niedz) i aktywacje
+type Offer = { id: number; product: Product; pct: number; from: number; to: number };
+const offers: Offer[] = [];
+for (let from = day('2025-09-01'); from <= TODAY; from += 7) {
+  for (const product of weekOffers(from, from + 6, 24)) offers.push({ id: offers.length + 1, product, pct: aPick([10, 15, 20, 20, 25, 30, 40]), from, to: Math.min(from + 6, TODAY + 6) });
+}
+const T_offers = table('coupon_offers', ['offer_id', 'product_id', 'discount_pct', 'valid_from', 'valid_to']);
+for (const o of offers) T_offers.rows.push([o.id, o.product.id, o.pct, fmt(o.from), fmt(o.to)]);
+const T_acts = table('coupon_activations', ['activation_id', 'offer_id', 'customer_id', 'activated_at', 'redeemed_receipt_id']);
+type Activation = { o: Offer; u: AppUser; t: number; receipt: number | null };
+const activations: Activation[] = [];
+const activatedKey = new Set<string>();
 for (const s of realSessions) {
-  if (!radioFans.has(s.u.c.id) || !aChance(0.4)) continue;
   const d = Math.floor(s.start / 86400);
-  let t = s.start + aInt(3, 30);
-  let prev: Artist | null = null;
-  for (let k = 0, n = aInt(3, 12); k < n; k++) {
-    const a: Artist = prev && aChance(0.28) ? prev : aWeighted(artists, artists.map((x) => x.w(d)));
-    const [track, len] = aPick(a.tracks);
-    const skipped = aChance(a.name === 'Orkiestra Ogórkowa' ? 0.45 : 0.2);
-    const ms = skipped ? aInt(2000, 29000) : len * 1000;
-    plays.push({ u: s.u, t, artist: a.name, track, len, ms });
-    t += Math.ceil(ms / 1000) + aInt(0, 2);
-    prev = a;
+  const current = offers.filter((o) => o.from <= d && d <= o.to);
+  // przed zakupami klient aktywuje głównie kupony na to, co i tak zamierza kupić
+  const planned = s.prep ? current.filter((x) => s.prep!.items.some((it) => it.product === x.product)) : [];
+  if (!aChance(planned.length ? 0.85 : s.prep ? 0.25 : s.shake ? 0.015 : 0.035)) continue;
+  for (let k = 0, n = aWeighted([1, 2, 3, 6], [5, 3, 1.5, 0.7]); k < n; k++) {
+    const o = aWeighted(current, current.map((x) => 1 + 2 * Math.min(3, boughtCount.get(`${s.u.c.id}:${x.product.id}`) ?? 0) + x.pct / 20 + (s.prep?.items.some((it) => it.product === x.product) ? 40 : 0)));
+    const key = `${s.u.c.id}:${o.id}`;
+    if (activatedKey.has(key)) continue;
+    activatedKey.add(key);
+    const t = s.start + aInt(10, 120);
+    // realizacja: pierwszy paragon klienta w okresie kuponu, na którym jest ten produkt
+    const hit = buysBetween(s.u.c.id, o.product, t, o.to);
+    activations.push({ o, u: s.u, t, receipt: hit && aChance(0.55 + o.pct / 100) ? hit.id : null }); // większy rabat — częściej pamięta o kuponie przy kasie
   }
 }
-plays.sort((a, b) => a.t - b.t || a.u.c.id - b.u.c.id);
-const T_plays = table('radio_plays', ['play_id', 'customer_id', 'played_at', 'artist', 'track', 'track_sec', 'ms_played']);
-plays.forEach((p, i) => T_plays.rows.push([i + 1, p.u.c.id, tsOf(p.t), p.artist, p.track, p.len, p.ms]));
+activations.sort((a, b) => a.t - b.t || a.u.c.id - b.u.c.id);
+activations.forEach((a, i) => T_acts.rows.push([i + 1, a.o.id, a.u.c.id, tsOf(a.t), a.receipt]));
+
+// ---------- bony za punkty (każda transakcja REDEEM to wymiana punktów na bon)
+const appUserById = new Map(appUsers.map((u) => [u.c.id, u]));
+const receiptsOfCard = new Map<number, Receipt[]>();
+for (const r of receipts) if (r.card) {
+  const list = receiptsOfCard.get(r.card.id) ?? [];
+  list.push(r);
+  receiptsOfCard.set(r.card.id, list);
+}
+const T_vouchers = table('vouchers', ['voucher_id', 'card_id', 'txn_id', 'value', 'issued_at', 'valid_until', 'exchanged_in', 'redeemed_receipt_id']);
+let voucherId = 0;
+txns.forEach((t, i) => {
+  if (t.type !== 'REDEEM') return;
+  const issued = tsSec(t.ts);
+  const validUntil = Math.floor(issued / 86400) + 30;
+  const u = appUserById.get(t.card.customer.id);
+  const where = u && issued >= u.installed && aChance(0.7) ? 'aplikacja' : 'kasa';
+  const later = (receiptsOfCard.get(t.card.id) ?? []).filter((r) => tsSec(r.ts) > issued);
+  let redeemed: number | null = null;
+  const inTime = later.filter((r) => r.d <= validUntil);
+  if (inTime.length && aChance(0.78)) redeemed = aPick(inTime.slice(0, 3)).id;
+  else if (!inTime.length && later.length && aChance(0.08)) redeemed = later[0].id; // brudne: bon przyjęty po terminie
+  T_vouchers.rows.push([++voucherId, t.card.id, i + 1, round2(-t.points / 10), t.ts, fmt(validUntil), where, redeemed]);
+});
 
 // ---------- wyszukiwarka
 const activeProducts = products.filter((p) => p.active);
@@ -843,7 +929,7 @@ const typo = (w: string) => { const i = aInt(1, w.length - 2); return w.slice(0,
 const T_search = table('search_events', ['search_id', 'session_id', 'customer_id', 'searched_at', 'query', 'results_count', 'clicked_product_id', 'click_position']);
 let searchId = 0;
 for (const s of realSessions) {
-  if (!aChance(0.33)) continue;
+  if (!aChance(s.shake ? 0.15 : 0.33)) continue;
   let t = s.start + aInt(5, 90);
   for (let k = 0, n = aWeighted([1, 2, 3], [6, 3, 1]); k < n; k++) {
     const target = aWeighted(activeProducts, activeProducts.map((p) => p.weight));
@@ -866,7 +952,6 @@ for (const s of realSessions) {
 }
 
 // ---------- oceny produktów (z aplikacji, po zakupie)
-const appUserById = new Map(appUsers.map((u) => [u.c.id, u]));
 const quality = new Map(products.map((p) => [p.id, 3.3 + appRand() * 1.5]));
 const strawberries = products.filter((p) => p.name.startsWith('Truskawki 500 g'));
 const commentsBy: Record<number, string[]> = {
@@ -905,7 +990,7 @@ const out: string[] = [
   "-- „Dzisiaj” w świecie danych: 2026-06-30",
   '',
 ];
-const insertOrder = ['categories', 'products', 'stores', 'employees', 'promotions', 'customers', 'loyalty_tiers', 'loyalty_cards', 'receipts', 'receipt_items', 'inventory_snapshots', 'suppliers', 'contracts', 'purchase_orders', 'deliveries', 'late_penalties', 'points_transactions', 'coupons', 'app_users', 'app_sessions', 'recipes', 'recipe_views', 'radio_plays', 'search_events', 'product_reviews'];
+const insertOrder = ['categories', 'products', 'stores', 'employees', 'promotions', 'customers', 'loyalty_tiers', 'loyalty_cards', 'receipts', 'receipt_items', 'inventory_snapshots', 'suppliers', 'contracts', 'purchase_orders', 'deliveries', 'late_penalties', 'points_transactions', 'coupons', 'app_users', 'app_sessions', 'shake_plays', 'leaflets', 'leaflet_views', 'leaflet_clicks', 'coupon_offers', 'coupon_activations', 'vouchers', 'search_events', 'product_reviews'];
 tables.sort((a, b) => insertOrder.indexOf(a.name) - insertOrder.indexOf(b.name));
 for (const t of tables) {
   for (let i = 0; i < t.rows.length; i += 500) {
