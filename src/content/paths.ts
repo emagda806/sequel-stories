@@ -3,8 +3,9 @@ import { path01 } from './path-01';
 import { path02 } from './path-02';
 import { path03 } from './path-03';
 import { path04 } from './path-04';
+import { path05 } from './path-05';
 
-/** Ścieżki 3–10 są zapowiedziane — treści dojdą w kolejnych etapach. */
+/** Ścieżki 6–10 są zapowiedziane — treści dojdą w kolejnych etapach. */
 const planned = (id: number, title: string, subtitle: string, sprite: Path['sprite'], badge: string, plannedLessons: string[]): Path => ({
   id, title, subtitle, sprite, badge: { name: badge, description: `Ukończona ścieżka ${id}: ${title}.` }, lessons: [], plannedLessons,
 });
@@ -14,7 +15,7 @@ export const PATHS: Path[] = [
   path02,
   path03,
   path04,
-  planned(5, 'Podzapytania i CTE', 'Podzapytania, EXISTS, WITH, rekurencja', 'onigiri', 'Architekt CTE', ['Podzapytania', 'Podzapytania skorelowane', 'CTE (WITH)', 'Rekurencyjne CTE']),
+  path05,
   planned(6, 'Funkcje okna', 'ROW_NUMBER, RANK, LAG/LEAD, sumy narastające, ramki', 'milk', 'Władca Okien', ['OVER i PARTITION BY', 'Rankingi', 'LAG / LEAD', 'Sumy narastające i ramki', 'FIRST_VALUE, NTILE, udziały']),
   planned(7, 'Operacje na zbiorach', 'UNION, UNION ALL, INTERSECT, EXCEPT', 'dango', 'Teoretyk Zbiorów', ['UNION vs UNION ALL', 'INTERSECT i EXCEPT']),
   planned(8, 'Jakość danych', 'Wyrażenia regularne, duplikaty, rozbieżności, spójność', 'egg', 'Detektyw Danych', ['Wyrażenia regularne', 'Duplikaty', 'Rozbieżności między tabelami', 'Spójność danych']),
