@@ -199,16 +199,23 @@ code, pre, .mono, .cm-editor { font-family: var(--font-mono); font-variant-ligat
 .app::before, .app::after {
   /* mini sklepiki i truskaweczki tylko na bocznych marginesach — kolumny generuje scripts/build-bg-shops.ts */
   content: ''; position: fixed; top: 0; bottom: 0; z-index: 0; pointer-events: none;
+  /* margines wewnętrzny 20px: grafiki nie dotykają krawędzi okna (ani paska przewijania) ani treści */
+  box-sizing: border-box; padding: 0 20px; background-origin: content-box; background-clip: content-box;
   width: max(0px, calc((100vw - 1180px) / 2 - 12px));
   background-image: url('../assets/bg-shops-a.svg'), url('../assets/bg-shops-b.svg'), url('../assets/bg-shops-c.svg'),
     url('../assets/bg-shops-d.svg'), url('../assets/bg-shops-e.svg');
   background-repeat: repeat-y;
 }
 /* pięć kolumn o różnych wysokościach, rozstawione raz bliżej, raz dalej od treści */
-.app::before { left: 0; background-position: 6% 40px, 30% 210px, 55% 0, 78% 330px, 97% 120px; }
-.app::after { right: 0; background-position: 90% 260px, 66% 20px, 44% 380px, 20% 150px, 2% 470px; }
-.app.with-schema::after { display: none; }
-@media (max-width: 1360px) { .app::before, .app::after { display: none; } }
+.app::before { left: 0; background-position: 0% 40px, 25% 210px, 50% 0, 75% 330px, 100% 120px; }
+.app::after { right: 0; background-position: 100% 260px, 75% 20px, 50% 380px, 25% 150px, 0% 470px; }
+/* węższy margines: tylko trzy kolumny, żeby grafiki na siebie nie nachodziły */
+@media (max-width: 1799px) {
+  .app::before, .app::after { background-image: url('../assets/bg-shops-a.svg'), url('../assets/bg-shops-c.svg'), url('../assets/bg-shops-e.svg'); }
+  .app::before { background-position: 0% 40px, 50% 0, 100% 120px; }
+  .app::after { background-position: 100% 260px, 50% 380px, 0% 470px; }
+}
+@media (max-width: 1499px) { .app::before, .app::after { display: none; } }
 .app.with-schema::after { display: none; }
 .main { position: relative; z-index: 1; max-width: 1180px; margin: 0 auto; padding: 28px 20px 80px; transition: margin-right 150ms; }
 .app.with-schema .main { margin-right: calc(var(--schema-w) + 20px); }
