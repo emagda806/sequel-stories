@@ -18,6 +18,12 @@ export const lesson25: Lesson = {
       },
       {
         kind: 'example',
+        title: 'Kolumna true/false z warunku',
+        sql: "SELECT supplier_id, tax_id,\n       LENGTH(tax_id)      AS znaki,\n       LENGTH(tax_id) = 10 AS ma_10_znakow\nFROM suppliers;",
+        note: 'Warunek, który zwykle stoi w WHERE, można wstawić do SELECT. Wtedy nie filtruje wierszy, tylko daje kolumnę typu `boolean`: `true` albo `false` (a przy NULL — NULL). `LENGTH` (lekcja 2.3) liczy znaki tekstu.',
+      },
+      {
+        kind: 'example',
         title: 'Zaokrąglić czy obciąć?',
         sql: 'SELECT total_amount,\n       total_amount::int    AS cast_int,\n       ROUND(total_amount)  AS rounded,\n       FLOOR(total_amount)  AS floored,\n       TRUNC(total_amount, 1) AS trunc_1\nFROM receipts\nLIMIT 10;',
       },
@@ -179,7 +185,7 @@ export const lesson25: Lesson = {
       difficulty: 3,
       story: 'System przelewów przyjmuje NIP dostawcy jako liczbę (bigint) i odrzuca cały plik, jeśli którakolwiek pozycja ma inną długość niż 10 cyfr.',
       task: "Zwróć **supplier_id** i `nip` — cyfry z `tax_id` jako `bigint` — oraz `nip_ok`: wartość logiczną, czy oczyszczony NIP ma dokładnie 10 cyfr.",
-      hints: ["Oczyszczenie z lekcji 2.3: `REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')`.", 'Rzutowanie: `(…)::bigint`. Długość: `LENGTH(…) = 10` daje true/false.'],
+      hints: ["Oczyszczenie z lekcji 2.3: `REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')`.", 'Rzutowanie: `(…)::bigint`. Kolumna logiczna jak w przykładzie z karty: `LENGTH(…) = 10 AS nip_ok`.'],
       solution: "SELECT supplier_id,\n       REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')::bigint AS nip,\n       LENGTH(REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')) = 10 AS nip_ok\nFROM suppliers;",
       ordered: false,
       solutionNote: 'Długość liczymy na tekście, a nie na liczbie — gdyby NIP zaczynał się od zera, po rzutowaniu na bigint zero by zniknęło.',
