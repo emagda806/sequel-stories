@@ -42,6 +42,8 @@ export const SPRITE_NAMES = [
   'apple', 'lemon', 'cheese', 'toast', 'onigiri', 'milk', 'dango', 'egg', 'carrot', 'cupcake',
   // ozdoby
   'heart', 'sparkle', 'flower',
+  // sklep Koszyk (32×32)
+  'shop',
 ] as const;
 export type SpriteId = (typeof SPRITE_NAMES)[number];
 
@@ -517,6 +519,41 @@ export const SPRITES: Record<SpriteId, string[]> = {
     '.....kMMk.......',
     '......kMk.......',
     '................',
+  ],
+  // ---------------------------------------------------------- sklep Koszyk (32×32): różowy sklepik z truskawką na dachu
+  shop: [
+    '..............kMMk..............',
+    '.............kMMMMk.............',
+    '............kMwrrrMk............',
+    '...........krwrrrryrk...........',
+    '...........krrryrrrrk...........',
+    '............kryrryrk............',
+    '..........kkkkrrrrkkkk..........',
+    '........kkppkkkkkkkkppkk........',
+    '......kkPpPpkwrrwrwkPpPpkk......',
+    '....kkppppppkwrrrrwkppppppkk....',
+    '..kkpPpPpPpPkwwrrwwkpPpPpPppkk..',
+    '.kppppppppppkkkkkkkkppppppppppk.',
+    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
+    'kpwwppwwppwwppwwppwwppwwppwwppwk',
+    'kpwwppwwppwwppwwppwwppwwppwwppwk',
+    'kPPkkPPkkPPkkPPkkPPkkPPkkPPkkPPk',
+    '.kkooccooccooccooccooccooccookk.',
+    '..kcccccccccccccccccccccccccck..',
+    '..kcckkkkkkkckkkkkkkckkkkkkkck..',
+    '..kcckwwuuukckbbBbbkckwwuuukck..',
+    '..kcckwuuuukckbbBbbkckwuuuukck..',
+    '..kcckuMuuMkckppBppkckruuwwkck..',
+    '..kcckurygrkckpppppkckppunnkck..',
+    '..kcckbbbbbkckbpppbkckbbbbbkck..',
+    '..kcckuuuuukckbbpbbkckuuuuukck..',
+    '..kcckkkkkkkckbbBbbkckkkkkkkck..',
+    '..kcccMpMcccckybBbykccccrcycck..',
+    '..kcccMpMcccckbbBbbkcckrrrkkck..',
+    '..kccBBBBBccckbbBbbkcckbbbbkck..',
+    '.kkccOOOOOccckbbBbbkcckbbbbkckk.',
+    'kPPPPPPPPPPPPkkkkkkkPPPPPPPPPPPk',
+    'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk',
   ],
 };
 
