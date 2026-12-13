@@ -39,12 +39,12 @@ export const path03: Path = {
     story:
       'Smok Sumowania zjadł arkusz z raportem półrocznym tuż przed posiedzeniem zarządu! Trzeba go odtworzyć z paragonów. Zarząd patrzy tylko na sklepy, które w półroczu wystawiły co najmniej 300 paragonów — mniejsze punkty omawia osobno.',
     task:
-      'Dla paragonów z **pierwszego półrocza 2026** (od 1 stycznia do 30 czerwca włącznie, z całym 30 czerwca) zwróć dla każdego sklepu:\n\n' +
+      'Dla paragonów z **pierwszego półrocza 2026** (`issued_at` od 1 stycznia do 30 czerwca włącznie, z całym 30 czerwca) zwróć dla każdego sklepu:\n\n' +
       '• **store_id**,\n' +
       '• `receipts` — liczba paragonów,\n' +
       '• `revenue` — suma `total_amount`,\n' +
       '• `avg_receipt` — średnia wartość paragonu, zaokrąglona do 2 miejsc,\n' +
-      '• `card_share_pct` — procent paragonów z kartą lojalnościową, zaokrąglony do 1 miejsca,\n' +
+      '• `card_share_pct` — procent paragonów z kartą lojalnościową (`card_id`), zaokrąglony do 1 miejsca,\n' +
       '• `unique_cards` — liczba różnych kart użytych w sklepie.\n\n' +
       'Pokaż tylko sklepy z **co najmniej 300** paragonami. Posortuj malejąco po `revenue`.',
     hints: [

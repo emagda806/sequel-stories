@@ -183,7 +183,7 @@ export const lesson34: Lesson = {
       title: 'Weekend kontra tydzień',
       difficulty: 3,
       story: 'Planowanie grafików: kierownik chce wiedzieć, jaka część obrotu przypada na weekendy. Potrzebuje zestawienia miesięcznego za 2026 rok, z obrotem weekendowym i w dni robocze obok siebie.',
-      task: "Dla paragonów z **2026** roku zwróć `month` (pierwszy dzień miesiąca), `weekend_revenue` — obrót z sobót i niedziel, `weekday_revenue` — obrót z poniedziałków–piątków. Posortuj chronologicznie.",
+      task: "Dla paragonów z **2026** roku (`issued_at`) zwróć `month` (pierwszy dzień miesiąca), `weekend_revenue` — obrót (`total_amount`) z sobót i niedziel, `weekday_revenue` — obrót z poniedziałków–piątków. Posortuj chronologicznie.",
       hints: [
         "Grupuj po `DATE_TRUNC('month', issued_at)`.",
         '`SUM(total_amount) FILTER (WHERE EXTRACT(DOW FROM issued_at) IN (0, 6))` — w DOW niedziela to 0.',

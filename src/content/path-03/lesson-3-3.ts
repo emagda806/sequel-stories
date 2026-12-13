@@ -164,7 +164,7 @@ export const lesson33: Lesson = {
       title: 'Stali bywalcy',
       difficulty: 2,
       story: 'Program lojalnościowy chce wysłać podziękowania kartom, które w 2026 roku pojawiły się na co najmniej 10 paragonach.',
-      task: 'Dla paragonów z **2026** roku zwróć **card_id**, `receipts` — liczbę paragonów i `spent` — sumę `total_amount`, tylko dla kart z **co najmniej 10** paragonami. Zakupy bez karty pomiń.',
+      task: 'Dla paragonów z **2026** roku (`issued_at`) zwróć **card_id**, `receipts` — liczbę paragonów i `spent` — sumę `total_amount`, tylko dla kart z **co najmniej 10** paragonami. Zakupy bez karty pomiń.',
       hints: ["Rok i brak karty to warunki na wiersze → WHERE: `issued_at >= '2026-01-01' AND card_id IS NOT NULL`.", 'Liczba paragonów to warunek na grupę → `HAVING COUNT(*) >= 10`.'],
       solution: "SELECT card_id, COUNT(*) AS receipts, SUM(total_amount) AS spent\nFROM receipts\nWHERE issued_at >= '2026-01-01'\n  AND card_id IS NOT NULL\nGROUP BY card_id\nHAVING COUNT(*) >= 10;",
       ordered: false,
@@ -180,7 +180,7 @@ export const lesson33: Lesson = {
       title: 'Najwięksi dostawcy',
       difficulty: 3,
       story: 'Dział zakupów renegocjuje umowy z dostawcami, u których w 2026 roku zamówiono towar za ponad 25 000 zł. Zamówienia anulowane się nie liczą.',
-      task: "Dla zamówień (`purchase_orders`) złożonych w **2026** roku (`ordered_at`) i o statusie innym niż `anulowane` zwróć **supplier_id** i `order_value` — sumę `qty_ordered * unit_price`. Pokaż tylko dostawców z wartością **powyżej 25 000**. Posortuj malejąco po `order_value`.",
+      task: "Dla zamówień (`purchase_orders`) złożonych w **2026** roku (`ordered_at`) i o statusie (`status`) innym niż `anulowane` zwróć **supplier_id** i `order_value` — sumę `qty_ordered * unit_price`. Pokaż tylko dostawców z wartością **powyżej 25 000**. Posortuj malejąco po `order_value`.",
       hints: [
         "Status i data → WHERE: `status <> 'anulowane' AND ordered_at >= '2026-01-01'`.",
         'Wartość to `SUM(qty_ordered * unit_price)` — mnożenie wewnątrz SUM, dla każdego zamówienia osobno.',
