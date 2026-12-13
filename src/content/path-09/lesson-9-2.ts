@@ -196,5 +196,25 @@ export const lesson92: Lesson = {
       ],
       solutionNote: 'Pierwsza pułapka (podzapytanie w SET bez filtra) obejmuje wszystkie kary — dla zamówień bez umowy podzapytanie zwraca NULL, a kolumna `amount` jest NOT NULL, więc baza odrzuca całe polecenie. UPDATE z FROM zmienia tylko wiersze, które znalazły parę.',
     },
+    {
+      id: 'p9.2.5',
+      title: 'Jeden kod, jeden kupon',
+      difficulty: 3,
+      story: 'Po aferze z niejednoznacznymi kodami (lekcja 8.2) kierownictwo chce, żeby baza sama pilnowała unikalności kodów kuponów. Ale reguły nie da się dodać, dopóki w danych są duplikaty.',
+      task: "1. W kuponach ze zdublowanym kodem zostaw kod bez zmian w kuponie o **najmniejszym** `coupon_id`, a w pozostałych dopisz na końcu myślnik i `coupon_id` (np. `KSZ-QCC6QE-217`).\n2. Dodaj do tabeli `coupons` ograniczenie **UNIQUE** na kolumnie `code`.\n\nSprawdzimy zmienione kody (kody z drugim myślnikiem) i ograniczenia tabeli.",
+      hints: [
+        "UPDATE z podzapytaniem skorelowanym: `UPDATE coupons c SET code = code || '-' || coupon_id WHERE coupon_id > (SELECT MIN(c2.coupon_id) FROM coupons c2 WHERE c2.code = c.code)`.",
+        '`ALTER TABLE coupons ADD CONSTRAINT coupons_code_key UNIQUE (code);` — dopiero po UPDATE.',
+      ],
+      solution: "UPDATE coupons AS c\nSET code = code || '-' || coupon_id\nWHERE coupon_id > (\n  SELECT MIN(c2.coupon_id) FROM coupons AS c2 WHERE c2.code = c.code\n);\nALTER TABLE coupons ADD CONSTRAINT coupons_code_key UNIQUE (code);",
+      check: "SELECT 'kupon ' || coupon_id AS item, code AS detail\nFROM coupons\nWHERE code ~ '^KSZ-[A-Z0-9]+-'\nUNION ALL\nSELECT 'ograniczenie', CASE contype WHEN 'p' THEN 'PRIMARY KEY' WHEN 'f' THEN 'FOREIGN KEY' WHEN 'u' THEN 'UNIQUE' ELSE 'CHECK' END\nFROM pg_constraint\nWHERE conrelid = 'coupons'::regclass AND contype IN ('p', 'f', 'u', 'c')\nORDER BY item, detail;",
+      ordered: true,
+      wrongSolutions: [
+        'ALTER TABLE coupons ADD CONSTRAINT coupons_code_key UNIQUE (code);',
+        "UPDATE coupons c SET code = code || '-' || coupon_id WHERE code IN (SELECT code FROM coupons GROUP BY code HAVING COUNT(*) > 1); ALTER TABLE coupons ADD CONSTRAINT coupons_code_key UNIQUE (code);",
+        "UPDATE coupons c SET code = code || '-' || coupon_id WHERE coupon_id > (SELECT MIN(c2.coupon_id) FROM coupons c2 WHERE c2.code = c.code);",
+      ],
+      solutionNote: 'Druga pułapka zmienia **wszystkie** kopie, także tę, która miała zostać. Klient z pierwszym kuponem nagle ma inny kod niż na wydruku.',
+    },
   ],
 };
