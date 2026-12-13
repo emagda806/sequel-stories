@@ -16,6 +16,7 @@ import { Burst } from '../ui/Burst';
 import { Mascot, MascotSprite, type MascotMood } from '../ui/Mascot';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
+import { ProblemChoice, useProblemAnswer } from './ProblemQuestions';
 
 /** Po tylu nieudanych sprawdzeniach można odsłonić rozwiązanie. */
 export const ATTEMPTS_FOR_SOLUTION = 3;
@@ -106,6 +107,9 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
   const [justSolved, setJustSolved] = useState<number | null>(null);
   const [expectedCols, setExpectedCols] = useState<string[] | null>(null);
   const { run, running } = useRunner(problemMode(problem));
+  const [defAnswer, saveDef] = useProblemAnswer(problem.definition);
+  const [insightAnswer, saveInsight] = useProblemAnswer(problem.insight);
+  const needsDefinition = !!problem.definition && defAnswer === null;
 
   useEffect(() => {
     setRunOut(null);
@@ -196,6 +200,13 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
         )}
       </div>
 
+      {problem.definition && (
+        <ProblemChoice q={problem.definition} label="Najpierw definicja" saved={defAnswer} onSave={saveDef} />
+      )}
+      {needsDefinition ? (
+        <p className="muted small">Edytor pojawi się, gdy ustalisz definicję.</p>
+      ) : (
+        <>
       <SqlEditor value={sql} onChange={setSql} onRun={exec} minHeight={problem.boss ? 220 : 160} ariaLabel={`Rozwiązanie zadania ${problem.title}`} />
       <div className="row solver-actions">
         <button className="btn" onClick={exec} disabled={running}>▶ Uruchom</button>
@@ -213,6 +224,9 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
         </button>
         <span className="muted small">Ctrl/⌘+Enter = uruchom</span>
       </div>
+
+        </>
+      )}
 
       {hintsShown > 0 && (
         <ol className="hints">
@@ -235,6 +249,9 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
             </div>
           </div>
         </div>
+      )}
+      {problem.insight && solved && (
+        <ProblemChoice q={problem.insight} label="Co z tego wynika?" saved={insightAnswer} onSave={saveInsight} />
       )}
       {verdict && !verdict.outcome?.ok && (() => {
         const c = verdictComment(verdict);

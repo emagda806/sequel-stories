@@ -102,6 +102,13 @@ export interface Problem {
    * wycofywanej transakcji po rozwiązaniu użytkownika i po rozwiązaniu wzorcowym — porównujemy jego wyniki.
    */
   check?: string;
+  /**
+   * „Najpierw definicja”: pytanie o definicję wskaźnika, na które odpowiada się przed pisaniem SQL.
+   * Edytor pojawia się po udzieleniu odpowiedzi; poprawna definicja to ta, której używa zadanie.
+   */
+  definition?: ChoiceQuestion;
+  /** „Co z tego wynika?”: pytanie o interpretację wyniku, pokazywane po rozwiązaniu zadania. */
+  insight?: ChoiceQuestion;
   /** Tabele pokazywane przy zadaniu; domyślnie wyczytane z rozwiązania wzorcowego. */
   tables?: string[];
   boss?: boolean;

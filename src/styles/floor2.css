@@ -1,0 +1,15 @@
+/* Piętro 2 (biuro analityków) i pytania przy zadaniu — do dopracowania przez style chat. */
+.problem-question { margin: 16px 0; }
+
+/* Biuro: różowa ściana z listwą u góry, podłoga z desek poniżej */
+.map-board.office-board {
+  background-color: #ffe9f0;
+  background-image:
+    linear-gradient(to bottom, #ffc8dd 0 15%, #a68bc0 15% 16.2%, #cdb4db 16.2% 17.5%, transparent 17.5%),
+    repeating-linear-gradient(to bottom, transparent 0 22px, #ffd3e2 22px 24px),
+    repeating-linear-gradient(to right, transparent 0 90px, #ffd3e2 90px 92px);
+  background-size: 100% 100%, 100% 100%, 100% 100%;
+}
+.office-prop { transform: translate(-50%, -50%); filter: drop-shadow(3px 3px 0 rgba(166, 139, 192, 0.45)); }
+/* przedmioty na ścianie bez cienia na podłodze */
+.office-clock, .office-whiteboard, .office-door, .office-shelf { filter: none; }

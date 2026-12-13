@@ -3,8 +3,12 @@ import { PATHS } from '../src/content/paths';
 import type { Question } from '../src/content/types';
 
 const lessons = PATHS.flatMap((p) => p.lessons);
-const questions = lessons.flatMap((l) => l.quiz.map((q) => [l.id, q] as [string, Question]));
 const problems = PATHS.flatMap((p) => [...p.lessons.flatMap((l) => l.problems), ...(p.boss ? [p.boss] : [])]);
+// pytania quizów oraz pytania przy zadaniach („Najpierw definicja”, „Co z tego wynika?”)
+const questions = [
+  ...lessons.flatMap((l) => l.quiz.map((q) => [l.id, q] as [string, Question])),
+  ...problems.flatMap((p) => [p.definition, p.insight].filter((q) => !!q).map((q) => [p.id, q!] as [string, Question])),
+];
 
 describe('walidacja treści', () => {
   it('identyfikatory są unikalne', () => {
