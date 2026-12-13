@@ -1,5 +1,6 @@
 import { PATHS } from '../content/paths';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
+import { MapCart } from '../ui/MapCart';
 import { MapProps } from '../ui/MapProps';
 import { Mascot } from '../ui/Mascot';
 import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
@@ -14,7 +15,6 @@ const NODES: [number, number][] = [
 
 type DecorSprite = 'cart' | 'crate' | 'receipt' | 'coin' | 'sparkle';
 const DECOR: { sprite: DecorSprite; x: number; y: number; size: number; twinkle?: boolean }[] = [
-  { sprite: 'cart', x: 5, y: 51, size: 40 },
   { sprite: 'crate', x: 95, y: 49, size: 34 },
   { sprite: 'crate', x: 95, y: 56, size: 28 },
   { sprite: 'receipt', x: 40, y: 96, size: 20 },
@@ -26,6 +26,8 @@ const DECOR: { sprite: DecorSprite; x: number; y: number; size: number; twinkle?
 export function MapView() {
   const progress = useProgress();
   const firstOpen = PATHS.findIndex((p) => p.lessons.length > 0 && !pathComplete(p, progress));
+  // wózek stoi przy alejce, którą teraz przerabiasz (gdy wszystko ukończone — przy ostatniej dostępnej)
+  const cartIndex = firstOpen >= 0 ? firstOpen : Math.max(0, PATHS.map((p) => p.lessons.length > 0).lastIndexOf(true));
 
   return (
     <div className="map-view">
@@ -55,6 +57,7 @@ export function MapView() {
           </div>
         ))}
         <MapProps />
+        <MapCart nodes={NODES} index={cartIndex} />
         {PATHS.map((p, i) => {
           const [x, y] = NODES[i];
           const available = p.lessons.length > 0;
