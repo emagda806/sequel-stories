@@ -28,7 +28,7 @@ export const lesson23: Lesson = {
       {
         kind: 'example',
         title: 'Kawałki kodu SKU',
-        sql: "SELECT sku,\n       LEFT(sku, 3)               AS prefix,     -- 3 znaki od lewej: 'SKU'\n       RIGHT(sku, 5)              AS number,     -- 5 znaków od prawej: '10007'\n       SUBSTRING(sku FROM 5)      AS from_5th,   -- od 5. znaku do końca\n       SUBSTRING(sku FROM 5 FOR 2) AS two_chars  -- 2 znaki od 5.\nFROM products\nLIMIT 5;",
+        sql: "SELECT sku,\n       LEFT(sku, 3)               AS prefix,     -- 3 znaki od lewej: 'SKU'\n       RIGHT(sku, 5)              AS number,     -- 5 znaków od prawej: '10007'\n       SUBSTRING(sku FROM 5)      AS from_5th,   -- od 5. znaku do końca\n       SUBSTRING(sku FROM 5 FOR 2) AS two_chars, -- 2 znaki od 5.\n       LENGTH(sku)                AS sku_len     -- liczba znaków: 9\nFROM products\nLIMIT 5;",
         note: '`LEFT(tekst, n)` bierze **n znaków od początku**, `RIGHT(tekst, n)` **n znaków od końca**. `SUBSTRING` przydaje się, gdy kawałek jest w środku albo znasz pozycję startu, a nie długość.',
       },
       {
