@@ -47,14 +47,14 @@ export const path02: Path = {
     story:
       'Smok Duplikatów pomieszał kartotekę klientów przed otwarciem nowego punktu obsługi w Lublinie! Zespół CRM potrzebuje czystej listy klientów do kampanii powitalnej — z ujednoliconymi danymi i segmentami. Część klientów nie podała miasta; zespół postanowił potraktować ich jak mieszkańców Lublina (tam jest najwięcej sklepów).',
     task:
-      'Dla klientów z miastem **Lublin** albo **bez podanego miasta** zwróć kolumny:\n\n' +
+      'Dla klientów z miastem (`city`) **Lublin** albo **bez podanego miasta** zwróć kolumny:\n\n' +
       '• **customer_id**,\n' +
-      '• `full_name` w formacie `Nazwisko, Imię`,\n' +
-      '• `email_clean` — e-mail małymi literami, bez spacji z początku i końca (NULL zostaje NULL-em),\n' +
-      "• `channel` — `e-mail`, jeśli klient ma e-mail; w przeciwnym razie `SMS`, jeśli ma telefon; w przeciwnym razie `brak`,\n" +
-      '• `age` — wiek w pełnych latach na 2026-06-30 jako liczba całkowita (NULL, gdy brak daty urodzenia),\n' +
+      '• `full_name` w formacie `Nazwisko, Imię` (z `last_name` i `first_name`),\n' +
+      '• `email_clean` — `email` małymi literami, bez spacji z początku i końca (NULL zostaje NULL-em),\n' +
+      "• `channel` — `e-mail`, jeśli klient ma e-mail; w przeciwnym razie `SMS`, jeśli ma telefon (`phone`); w przeciwnym razie `brak`,\n" +
+      '• `age` — wiek w pełnych latach na 2026-06-30 (z `birth_date`) jako liczba całkowita (NULL, gdy brak daty urodzenia),\n' +
       "• `segment` — `nieznany` (brak daty urodzenia), `młodzi` (poniżej 30 lat), `w sile wieku` (30–49), `dojrzali` (50+),\n" +
-      "• `joined` — rok i miesiąc rejestracji jako tekst w formacie `RRRR-MM`, np. `2025-07`.\n\n" +
+      "• `joined` — rok i miesiąc rejestracji (`registered_at`) jako tekst w formacie `RRRR-MM`, np. `2025-07`.\n\n" +
       'Posortuj po nazwisku, imieniu i `customer_id`.',
     hints: [
       "Filtr miasta jednym warunkiem: `COALESCE(city, 'Lublin') = 'Lublin'` (albo `city = 'Lublin' OR city IS NULL`).",
