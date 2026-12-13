@@ -3,7 +3,7 @@
  * Deterministyczny: stałe ziarno PRNG => zawsze te same dane.
  * Uruchomienie: npm run seed   (zapisuje src/db/seed.sql)
  *
- * „Dzisiaj” w świecie danych: 2026-06-30. Dane: 2025-01-01 – 2026-06-30.
+ * „Dzisiaj” w świecie danych: 2026-06-30. Dane: 2025-01-01 – 2026-06-30 (aplikacja mobilna od 2025-09-01).
  */
 import { writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -652,13 +652,260 @@ addEmployee(stores[3], 'kasjer', day('2008-07-01'), true);
 addEmployee(stores[4], 'magazynier', day('1999-12-31'), false);
 addEmployee(stores[5], 'kasjer', day('2000-01-01'), true);
 
+// ================================================================== D. APLIKACJA MOBILNA
+// Własny PRNG (jak przy pracownikach): dodanie aplikacji nie zmienia pozostałych tabel.
+// Wbudowane historie do zadań rekrutacyjnych:
+//  • kanał 'kampania' (marzec 2026) przyprowadza dużo instalacji, ale słabiej wracających użytkowników,
+//  • test A/B ekranu głównego (4–31 maja 2026): grupa B ogląda więcej przepisów,
+//  • nowa artystka „Kasia Kiwi” (od 2026-04-01) szybko pnie się w rankingu radia,
+//  • nowe przepisy mają skok obejrzeń w pierwszym tygodniu,
+//  • oceny „Truskawek 500 g” spadają od kwietnia 2026 (zmiana dostawcy),
+//  • literówki w wyszukiwarce dają 0 wyników; część klientów od razu poprawia zapytanie.
+// Brudne: zdublowane sesje (ten sam klient i czas), filmy „obejrzane” dłużej niż trwają, podwójne oceny.
+let appState = 20250901;
+function appRand(): number {
+  appState |= 0;
+  appState = (appState + 0x6d2b79f5) | 0;
+  let t = Math.imul(appState ^ (appState >>> 15), 1 | appState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const aInt = (a: number, b: number) => a + Math.floor(appRand() * (b - a + 1));
+const aChance = (p: number) => appRand() < p;
+const aPick = <T>(arr: readonly T[]): T => arr[Math.floor(appRand() * arr.length)];
+function aWeighted<T>(items: readonly T[], weights: readonly number[]): T {
+  const total = weights.reduce((s, w) => s + w, 0);
+  let r = appRand() * total;
+  for (let i = 0; i < items.length; i++) { r -= weights[i]; if (r <= 0) return items[i]; }
+  return items[items.length - 1];
+}
+/** Sekunda od epoki → 'YYYY-MM-DD HH:MM:SS'. */
+const tsOf = (sec: number) => `${fmt(Math.floor(sec / 86400))} ${pad(Math.floor((sec % 86400) / 3600))}:${pad(Math.floor((sec % 3600) / 60))}:${pad(sec % 60)}`;
+const APP_LAUNCH = day('2025-09-01');
+const CAMPAIGN = [day('2026-03-09'), day('2026-03-22')];
+const AB = [day('2026-05-04'), day('2026-05-31')];
+const appHourW = [1, 0, 0, 0, 0, 1, 2, 5, 6, 4, 3, 3, 4, 4, 3, 3, 4, 5, 7, 9, 10, 9, 6, 3];
+const appHours = appHourW.map((_, i) => i);
+const secOfDay = (d: number) => d * 86400 + aWeighted(appHours, appHourW) * 3600 + aInt(0, 3599);
+
+// ---------- użytkownicy aplikacji
+type AppUser = { c: Customer; installed: number; platform: string; channel: string; referredBy: number | null; ab: string | null; base: number };
+const appUsers: AppUser[] = [];
+const originals = customers.filter((c) => c.id <= 600);
+for (const c of originals) {
+  const young = c.birth !== null && c.birth > day('1980-01-01');
+  if (!aChance(young ? 0.62 : 0.38)) continue;
+  const from = Math.max(APP_LAUNCH, c.registered);
+  if (from >= TODAY - 3) continue;
+  let channel: string;
+  let d: number;
+  const r = appRand();
+  if (r < 0.2 && from <= CAMPAIGN[1]) { channel = 'kampania'; d = Math.max(from, CAMPAIGN[0]) + aInt(0, CAMPAIGN[1] - Math.max(from, CAMPAIGN[0])); }
+  else if (r < 0.45 && from < APP_LAUNCH + 30) { channel = aChance(0.5) ? 'kod QR w sklepie' : 'organiczny'; d = from + aInt(0, 29); }
+  else { channel = aWeighted(['organiczny', 'polecenie', 'kod QR w sklepie'], [5, 3, 2]); d = from + aInt(0, TODAY - 3 - from); }
+  const platform = aWeighted(['ios', 'android', 'web'], [42, 52, 6]);
+  const base = (0.09 + 0.4 * c.activity) * (channel === 'kampania' ? 0.45 : channel === 'polecenie' ? 1.3 : 1) * (platform === 'web' ? 0.6 : 1);
+  appUsers.push({ c, installed: secOfDay(d), platform, channel, referredBy: null, ab: null, base });
+}
+appUsers.sort((a, b) => a.installed - b.installed || a.c.id - b.c.id);
+// polecenia: polecający musiał mieć aplikację wcześniej (część poleceń bez zapisanego polecającego)
+for (const u of appUsers) if (u.channel === 'polecenie') {
+  const earlier = appUsers.filter((x) => x.installed < u.installed - 86400);
+  if (earlier.length && aChance(0.9)) u.referredBy = aWeighted(earlier, earlier.map((x) => 0.2 + x.base)).c.id;
+  else u.channel = 'organiczny';
+}
+for (const u of appUsers) if (u.installed < AB[1] * 86400) u.ab = aChance(0.5) ? 'A' : 'B';
+const T_appUsers = table('app_users', ['customer_id', 'installed_at', 'platform', 'channel', 'referred_by', 'ab_group']);
+for (const u of [...appUsers].sort((a, b) => a.c.id - b.c.id)) T_appUsers.rows.push([u.c.id, tsOf(u.installed), u.platform, u.channel, u.referredBy, u.ab]);
+
+// ---------- sesje
+type Session = { id: number; u: AppUser; start: number; dur: number; dupOf?: Session };
+const sessions: Session[] = [];
+for (const u of appUsers) {
+  const d0 = Math.floor(u.installed / 86400);
+  for (let d = d0; d <= TODAY; d++) {
+    const age = d - d0;
+    let p = u.base * (0.22 + 0.78 * Math.exp(-age / 21));
+    if (age === 0) p = 1; // dzień instalacji = pierwsza sesja
+    if (u.ab === 'B' && d >= AB[0] && d <= AB[1]) p *= 1.08;
+    if (weekday(d) === 6 || weekday(d) === 0) p *= 1.15;
+    if (!aChance(Math.min(p, 1))) continue;
+    const n = aChance(0.25) ? 2 : 1;
+    for (let k = 0; k < n; k++) {
+      const start = age === 0 && k === 0 ? u.installed + aInt(5, 120) : secOfDay(d);
+      if (start < u.installed) continue;
+      sessions.push({ id: 0, u, start, dur: Math.round(20 + Math.pow(appRand(), 2.2) * 1100) });
+    }
+  }
+}
+// brudne: zdublowane zdarzenia sesji (aplikacja wysłała je dwa razy)
+for (const s of sessions.filter(() => aChance(0.012))) sessions.push({ id: 0, u: s.u, start: s.start, dur: s.dur, dupOf: s });
+sessions.sort((a, b) => a.start - b.start || a.u.c.id - b.u.c.id || (a.dupOf ? 1 : 0) - (b.dupOf ? 1 : 0));
+sessions.forEach((s, i) => { s.id = i + 1; });
+const T_sessions = table('app_sessions', ['session_id', 'customer_id', 'started_at', 'duration_sec']);
+for (const s of sessions) T_sessions.rows.push([s.id, s.u.c.id, tsOf(s.start), s.dur]);
+const realSessions = sessions.filter((s) => !s.dupOf);
+
+// ---------- przepisy
+const productByBase = (base: string) => {
+  const p = products.find((x) => x.name.startsWith(base) && x.active) ?? products.find((x) => x.name.startsWith(base));
+  if (!p) throw new Error(`Brak produktu dla przepisu: ${base}`);
+  return p;
+};
+const recipeDefs: [string, string, string][] = [
+  ['Koktajl truskawkowy', 'napój', 'Truskawki 500 g'], ['Naleśniki z twarogiem', 'śniadanie', 'Twaróg półtłusty'],
+  ['Sernik na zimno', 'deser', 'Twaróg sernikowy'], ['Spaghetti bolognese', 'obiad', 'Makaron spaghetti'],
+  ['Kurczak w papryce', 'obiad', 'Filet z kurczaka'], ['Placki ziemniaczane', 'obiad', 'Ziemniaki'],
+  ['Owsianka z bananem', 'śniadanie', 'Banany'], ['Szarlotka babci', 'deser', 'Jabłka'],
+  ['Zupa pomidorowa', 'obiad', 'Pomidory'], ['Mizeria w 5 minut', 'przekąska', 'Ogórki'],
+  ['Jaglanka na słodko', 'śniadanie', 'Kasza jaglana'], ['Schab pieczony', 'obiad', 'Schab wieprzowy'],
+  ['Kotlety mielone', 'obiad', 'Mięso mielone'], ['Tosty z serem', 'śniadanie', 'Chleb tostowy'],
+  ['Lemoniada domowa', 'napój', 'Cytryny'], ['Pierogi ruskie z cebulką', 'obiad', 'Pierogi ruskie'],
+  ['Penne z brokułami', 'obiad', 'Brokuły mrożone'], ['Jogurt grecki z owocami', 'śniadanie', 'Jogurt grecki'],
+  ['Ryż z warzywami', 'obiad', 'Ryż basmati'], ['Bruschetta z pomidorami', 'przekąska', 'Bagietka francuska'],
+  ['Leniwe pierogi', 'obiad', 'Twaróg półtłusty'], ['Karkówka z grilla', 'obiad', 'Karkówka'],
+  ['Udka pieczone z ziemniakami', 'obiad', 'Udka z kurczaka'], ['Gofry jak z budki', 'deser', 'Mąka pszenna'],
+  ['Sałatka z mozzarellą', 'przekąska', 'Ser mozzarella'], ['Lody truskawkowe domowe', 'deser', 'Truskawki 500 g'],
+  ['Ciasto marchewkowe', 'deser', 'Marchew'], ['Kawa mrożona', 'napój', 'Kawa mielona'],
+  ['Gulasz z kaszą gryczaną', 'obiad', 'Kasza gryczana'], ['Budyń z owocami', 'deser', 'Budyń czekoladowy'],
+  ['Frytki z piekarnika', 'przekąska', 'Ziemniaki'], ['Herbata mrożona z miętą', 'napój', 'Herbata miętowa'],
+  ['Chłodnik na kefirze', 'obiad', 'Kefir'], ['Ciasto czekoladowe', 'deser', 'Czekolada gorzka'],
+  ['Popcorn na wieczór filmowy', 'przekąska', 'Popcorn'], ['Sorbet malinowy z miętą', 'deser', 'Sorbet malinowy'],
+];
+type Recipe = { id: number; title: string; cat: string; dur: number; pub: number; product: Product; pop: number };
+const recipes: Recipe[] = recipeDefs.map(([title, cat, base], i) => ({
+  id: i + 1, title, cat, dur: aInt(4, 30) * 30, product: productByBase(base),
+  pub: i < 12 ? APP_LAUNCH : APP_LAUNCH + Math.round(((i - 12) / (recipeDefs.length - 12)) * (TODAY - 10 - APP_LAUNCH)) + aInt(0, 6),
+  pop: 0.3 + Math.pow(appRand(), 1.5) * 3,
+}));
+const T_recipes = table('recipes', ['recipe_id', 'title', 'category', 'duration_sec', 'published_at', 'main_product_id']);
+for (const r of recipes) T_recipes.rows.push([r.id, r.title, r.cat, r.dur, fmt(r.pub), r.product.id]);
+
+// ---------- obejrzenia przepisów
+const T_views = table('recipe_views', ['view_id', 'session_id', 'customer_id', 'recipe_id', 'started_at', 'watched_sec']);
+let viewId = 0;
+for (const s of realSessions) {
+  const d = Math.floor(s.start / 86400);
+  const inAb = d >= AB[0] && d <= AB[1];
+  const p = s.u.ab === 'B' && inAb ? 0.46 : 0.3;
+  if (!aChance(p)) continue;
+  const avail = recipes.filter((r) => r.pub <= d);
+  const n = aWeighted([1, 2, 3], [6, 3, 1]);
+  let t = s.start + aInt(5, 60);
+  for (let k = 0; k < n; k++) {
+    const r = aWeighted(avail, avail.map((x) => x.pop * (d - x.pub < 7 ? 5 : d - x.pub < 21 ? 1.8 : 1) * (x.cat === 'deser' && d >= day('2026-06-01') ? 1.3 : 1)));
+    let watched = aChance(0.36) ? r.dur : aInt(3, r.dur - 1);
+    if (aChance(0.01)) watched = r.dur + aInt(5, 400); // brudne: błąd odtwarzacza
+    T_views.rows.push([++viewId, s.id, s.u.c.id, r.id, tsOf(t), watched]);
+    t += Math.min(watched, r.dur) + aInt(3, 40);
+  }
+}
+
+// ---------- radio
+type Artist = { name: string; tracks: [string, number][]; w: (d: number) => number };
+const artists: Artist[] = [
+  { name: 'Siostry Jagódki', tracks: [['Jagodowe lato', 204], ['Leśna ścieżka', 187], ['Kosz pełen słońca', 231], ['Dwie siostry', 199], ['Granatowe niebo', 215]], w: () => 3 },
+  { name: 'DJ Brokuł', tracks: [['Zielony bit', 176], ['Brokułowy beat', 192], ['Parkiet w warzywniaku', 248], ['Na pełnej parze', 165]], w: () => 2.4 },
+  { name: 'Zespół Rabarbar', tracks: [['Kwaśno-słodko', 223], ['Kompot o północy', 257], ['Ogród dziadka', 241], ['Rabarbarowy walc', 196]], w: () => 2 },
+  { name: 'Marchewkowe Trio', tracks: [['Trzy marchewki', 182], ['Pomarańczowy świt', 207], ['Grządka blues', 239]], w: () => 1.5 },
+  { name: 'Groszek Band', tracks: [['Strąk', 171], ['Zielono mi', 188], ['Groszek w puszce', 203], ['Na łące', 219]], w: (d) => (d < day('2026-01-01') ? 1.8 : 1) },
+  { name: 'Lena Limonka', tracks: [['Cytrusowy flirt', 194], ['Limonkowy deszcz', 212], ['Kwaśna miłość', 178], ['Mojito w lipcu', 201]], w: () => 1.6 },
+  { name: 'Duet Śliwki', tracks: [['Śliwkowy zmierzch', 226], ['Węgierka', 198], ['Powidła', 244]], w: () => 1 },
+  { name: 'Orkiestra Ogórkowa', tracks: [['Małosolny marsz', 262], ['Kiszonki', 233], ['Ogórkowa polka', 185]], w: () => 0.8 },
+  { name: 'Kasia Kiwi', tracks: [['Kiwi kiwi', 183], ['Zielone serce', 197], ['Egzotyczny weekend', 209], ['Pestki', 176]], w: (d) => (d < day('2026-04-01') ? 0 : Math.min(6, 0.8 + (d - day('2026-04-01')) / 14)) },
+];
+const radioFans = new Set(appUsers.filter(() => aChance(0.32)).map((u) => u.c.id));
+type Play = { u: AppUser; t: number; artist: string; track: string; len: number; ms: number };
+const plays: Play[] = [];
+for (const s of realSessions) {
+  if (!radioFans.has(s.u.c.id) || !aChance(0.4)) continue;
+  const d = Math.floor(s.start / 86400);
+  let t = s.start + aInt(3, 30);
+  let prev: Artist | null = null;
+  for (let k = 0, n = aInt(3, 12); k < n; k++) {
+    const a: Artist = prev && aChance(0.28) ? prev : aWeighted(artists, artists.map((x) => x.w(d)));
+    const [track, len] = aPick(a.tracks);
+    const skipped = aChance(a.name === 'Orkiestra Ogórkowa' ? 0.45 : 0.2);
+    const ms = skipped ? aInt(2000, 29000) : len * 1000;
+    plays.push({ u: s.u, t, artist: a.name, track, len, ms });
+    t += Math.ceil(ms / 1000) + aInt(0, 2);
+    prev = a;
+  }
+}
+plays.sort((a, b) => a.t - b.t || a.u.c.id - b.u.c.id);
+const T_plays = table('radio_plays', ['play_id', 'customer_id', 'played_at', 'artist', 'track', 'track_sec', 'ms_played']);
+plays.forEach((p, i) => T_plays.rows.push([i + 1, p.u.c.id, tsOf(p.t), p.artist, p.track, p.len, p.ms]));
+
+// ---------- wyszukiwarka
+const activeProducts = products.filter((p) => p.active);
+const resultsFor = (q: string) => activeProducts.filter((p) => p.name.toLowerCase().includes(q.trim().toLowerCase())).length;
+const typo = (w: string) => { const i = aInt(1, w.length - 2); return w.slice(0, i) + w.slice(i + 1); };
+const T_search = table('search_events', ['search_id', 'session_id', 'customer_id', 'searched_at', 'query', 'results_count', 'clicked_product_id', 'click_position']);
+let searchId = 0;
+for (const s of realSessions) {
+  if (!aChance(0.33)) continue;
+  let t = s.start + aInt(5, 90);
+  for (let k = 0, n = aWeighted([1, 2, 3], [6, 3, 1]); k < n; k++) {
+    const target = aWeighted(activeProducts, activeProducts.map((p) => p.weight));
+    const word = target.name.split(' ')[0].toLowerCase();
+    const misspelt = word.length > 4 && aChance(0.07);
+    let q = misspelt ? typo(word) : word;
+    if (!misspelt && aChance(0.08)) q = aPick([q.toUpperCase(), q + ' ', q[0].toUpperCase() + q.slice(1)]);
+    const res = resultsFor(q);
+    const click = res > 0 && aChance(0.58);
+    const pos = click ? Math.min(res, aWeighted([1, 2, 3, 4, 5, 6, 7, 8], [50, 18, 11, 7, 5, 4, 3, 2])) : null;
+    T_search.rows.push([++searchId, s.id, s.u.c.id, tsOf(t), q, res, click ? target.id : null, pos]);
+    t += aInt(8, 50);
+    if (res === 0 && aChance(0.6)) { // poprawione zapytanie zaraz po pustym wyniku
+      const res2 = resultsFor(word);
+      const click2 = aChance(0.6);
+      T_search.rows.push([++searchId, s.id, s.u.c.id, tsOf(t), word, res2, click2 ? target.id : null, click2 ? Math.min(res2, aWeighted([1, 2, 3], [6, 2, 1])) : null]);
+      t += aInt(8, 50);
+    }
+  }
+}
+
+// ---------- oceny produktów (z aplikacji, po zakupie)
+const appUserById = new Map(appUsers.map((u) => [u.c.id, u]));
+const quality = new Map(products.map((p) => [p.id, 3.3 + appRand() * 1.5]));
+const strawberries = products.filter((p) => p.name.startsWith('Truskawki 500 g'));
+const commentsBy: Record<number, string[]> = {
+  1: ['Nie polecam.', 'Zepsute po jednym dniu.', 'Szkoda pieniędzy.'],
+  2: ['Słabo, spodziewałam się więcej.', 'Nie smakowało.', 'Mało świeże.'],
+  3: ['W porządku.', 'Może być.', 'Bez szału, ale OK.'],
+  4: ['Dobre, kupię znowu.', 'Smaczne.', 'Fajna cena.'],
+  5: ['Rewelacja!', 'Najlepsze w okolicy.', 'Polecam całej rodzinie.'],
+};
+type Review = { p: Product; c: number; rating: number; d: number; comment: string | null };
+const reviews: Review[] = [];
+for (const r of receipts) {
+  if (!r.card) continue;
+  const u = appUserById.get(r.card.customer.id);
+  if (!u || r.d * 86400 < u.installed) continue;
+  for (const it of r.items) {
+    if (!aChance(strawberries.includes(it.product) ? 0.7 : 0.2)) continue;
+    const d = r.d + aInt(1, 10);
+    if (d > TODAY) continue;
+    let q = quality.get(it.product.id) ?? 4;
+    if (strawberries.includes(it.product) && d >= day('2026-04-01')) q = 2.4;
+    const rating = Math.max(1, Math.min(5, Math.round(q + (appRand() + appRand() - 1) * 1.6)));
+    reviews.push({ p: it.product, c: u.c.id, rating, d, comment: aChance(0.45) ? aPick(commentsBy[rating]) : null });
+  }
+}
+// brudne: ta sama ocena wysłana dwa razy (podwójne kliknięcie) i zmiana zdania po kilku dniach
+for (const rv of reviews.filter(() => aChance(0.015))) reviews.push({ ...rv });
+for (const rv of reviews.filter(() => aChance(0.01))) if (rv.d + 5 <= TODAY) reviews.push({ ...rv, d: rv.d + aInt(2, 5), rating: Math.max(1, rv.rating - 2), comment: 'Zmieniam ocenę.' });
+reviews.sort((a, b) => a.d - b.d || a.c - b.c || a.p.id - b.p.id);
+const T_reviews = table('product_reviews', ['review_id', 'product_id', 'customer_id', 'rating', 'reviewed_at', 'comment']);
+reviews.forEach((rv, i) => T_reviews.rows.push([i + 1, rv.p.id, rv.c, rv.rating, fmt(rv.d), rv.comment]));
+
 // ================================================================== zapis
 const out: string[] = [
   '-- Wygenerowane automatycznie przez scripts/generate-seed.ts — nie edytuj ręcznie.',
   "-- „Dzisiaj” w świecie danych: 2026-06-30",
   '',
 ];
-const insertOrder = ['categories', 'products', 'stores', 'employees', 'promotions', 'customers', 'loyalty_tiers', 'loyalty_cards', 'receipts', 'receipt_items', 'inventory_snapshots', 'suppliers', 'contracts', 'purchase_orders', 'deliveries', 'late_penalties', 'points_transactions', 'coupons'];
+const insertOrder = ['categories', 'products', 'stores', 'employees', 'promotions', 'customers', 'loyalty_tiers', 'loyalty_cards', 'receipts', 'receipt_items', 'inventory_snapshots', 'suppliers', 'contracts', 'purchase_orders', 'deliveries', 'late_penalties', 'points_transactions', 'coupons', 'app_users', 'app_sessions', 'recipes', 'recipe_views', 'radio_plays', 'search_events', 'product_reviews'];
 tables.sort((a, b) => insertOrder.indexOf(a.name) - insertOrder.indexOf(b.name));
 for (const t of tables) {
   for (let i = 0; i < t.rows.length; i += 500) {

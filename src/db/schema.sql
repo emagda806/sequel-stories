@@ -181,3 +181,69 @@ CREATE TABLE coupons (
   valid_until     date    NOT NULL,
   used_receipt_id integer REFERENCES receipts(receipt_id)  -- NULL = niewykorzystany
 );
+
+-- ---------- D. APLIKACJA MOBILNA (od 2025-09-01) ----------
+
+CREATE TABLE app_users (
+  customer_id integer   PRIMARY KEY REFERENCES customers(customer_id),
+  installed_at timestamp NOT NULL,
+  platform    text      NOT NULL,            -- 'ios', 'android', 'web'
+  channel     text      NOT NULL,            -- 'organiczny', 'polecenie', 'kampania', 'kod QR w sklepie'
+  referred_by integer   REFERENCES customers(customer_id),  -- kto polecił (tylko kanał 'polecenie')
+  ab_group    text                           -- test ekranu głównego 2026-05-04 – 2026-05-31: 'A' / 'B'
+);
+
+CREATE TABLE app_sessions (
+  session_id   integer   PRIMARY KEY,
+  customer_id  integer   NOT NULL REFERENCES app_users(customer_id),
+  started_at   timestamp NOT NULL,
+  duration_sec integer   NOT NULL
+);
+
+CREATE TABLE recipes (
+  recipe_id       integer PRIMARY KEY,
+  title           text    NOT NULL,
+  category        text    NOT NULL,          -- 'śniadanie', 'obiad', 'deser', 'przekąska', 'napój'
+  duration_sec    integer NOT NULL,          -- długość filmu
+  published_at    date    NOT NULL,
+  main_product_id integer NOT NULL REFERENCES products(product_id)
+);
+
+CREATE TABLE recipe_views (
+  view_id     integer   PRIMARY KEY,
+  session_id  integer   NOT NULL REFERENCES app_sessions(session_id),
+  customer_id integer   NOT NULL REFERENCES app_users(customer_id),
+  recipe_id   integer   NOT NULL REFERENCES recipes(recipe_id),
+  started_at  timestamp NOT NULL,
+  watched_sec integer   NOT NULL
+);
+
+CREATE TABLE radio_plays (
+  play_id     integer   PRIMARY KEY,
+  customer_id integer   NOT NULL REFERENCES app_users(customer_id),
+  played_at   timestamp NOT NULL,
+  artist      text      NOT NULL,
+  track       text      NOT NULL,
+  track_sec   integer   NOT NULL,            -- długość utworu
+  ms_played   integer   NOT NULL             -- ile odsłuchano (milisekundy)
+);
+
+CREATE TABLE search_events (
+  search_id          integer   PRIMARY KEY,
+  session_id         integer   NOT NULL REFERENCES app_sessions(session_id),
+  customer_id        integer   NOT NULL REFERENCES app_users(customer_id),
+  searched_at        timestamp NOT NULL,
+  query              text      NOT NULL,     -- tak, jak wpisał klient
+  results_count      integer   NOT NULL,
+  clicked_product_id integer   REFERENCES products(product_id),  -- NULL = bez kliknięcia
+  click_position     integer                 -- pozycja klikniętego wyniku (od 1)
+);
+
+CREATE TABLE product_reviews (
+  review_id   integer PRIMARY KEY,
+  product_id  integer NOT NULL REFERENCES products(product_id),
+  customer_id integer NOT NULL REFERENCES customers(customer_id),
+  rating      integer NOT NULL CHECK (rating BETWEEN 1 AND 5),
+  reviewed_at date    NOT NULL,
+  comment     text                           -- NULL = sama ocena
+);

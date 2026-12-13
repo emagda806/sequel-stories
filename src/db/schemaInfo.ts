@@ -9,15 +9,16 @@ export interface ColumnInfo {
 }
 export interface TableInfo {
   name: string;
-  area: 'sklep' | 'dostawcy' | 'lojalność';
+  area: 'sklep' | 'dostawcy' | 'lojalność' | 'aplikacja';
   description: string;
   columns: ColumnInfo[];
 }
 
-export const AREAS: Record<TableInfo['area'], { label: string; sprite: 'cart' | 'truck' | 'card' }> = {
+export const AREAS: Record<TableInfo['area'], { label: string; sprite: 'cart' | 'truck' | 'card' | 'sparkle' }> = {
   sklep: { label: 'Sklep', sprite: 'cart' },
   dostawcy: { label: 'Dostawcy', sprite: 'truck' },
   lojalność: { label: 'Program lojalnościowy', sprite: 'card' },
+  aplikacja: { label: 'Aplikacja mobilna', sprite: 'sparkle' },
 };
 
 const fk = (table: string, column: string, note?: string) => ({ table, column, note });
@@ -224,6 +225,84 @@ export const SCHEMA: TableInfo[] = [
       { name: 'discount_value', type: 'numeric(10,2)' },
       { name: 'valid_until', type: 'date' },
       { name: 'used_receipt_id', type: 'integer', nullable: true, fk: fk('receipts', 'receipt_id'), note: 'NULL = niewykorzystany' },
+    ],
+  },
+  {
+    name: 'app_users', area: 'aplikacja', description: 'Klienci z aplikacją mobilną (działa od 2025-09-01).',
+    columns: [
+      { name: 'customer_id', type: 'integer', pk: true, fk: fk('customers', 'customer_id') },
+      { name: 'installed_at', type: 'timestamp' },
+      { name: 'platform', type: 'text', note: "'ios' / 'android' / 'web'" },
+      { name: 'channel', type: 'text', note: "'organiczny' / 'polecenie' / 'kampania' / 'kod QR w sklepie'" },
+      { name: 'referred_by', type: 'integer', nullable: true, fk: fk('customers', 'customer_id'), note: 'kto polecił aplikację' },
+      { name: 'ab_group', type: 'text', nullable: true, note: "test ekranu głównego 4–31 maja 2026: 'A' / 'B'" },
+    ],
+  },
+  {
+    name: 'app_sessions', area: 'aplikacja', description: 'Sesje w aplikacji (otwarcia).',
+    columns: [
+      { name: 'session_id', type: 'integer', pk: true },
+      { name: 'customer_id', type: 'integer', fk: fk('app_users', 'customer_id') },
+      { name: 'started_at', type: 'timestamp' },
+      { name: 'duration_sec', type: 'integer' },
+    ],
+  },
+  {
+    name: 'recipes', area: 'aplikacja', description: 'Filmy z przepisami w aplikacji.',
+    columns: [
+      { name: 'recipe_id', type: 'integer', pk: true },
+      { name: 'title', type: 'text' },
+      { name: 'category', type: 'text', note: "'śniadanie' / 'obiad' / 'deser' / 'przekąska' / 'napój'" },
+      { name: 'duration_sec', type: 'integer', note: 'długość filmu' },
+      { name: 'published_at', type: 'date' },
+      { name: 'main_product_id', type: 'integer', fk: fk('products', 'product_id'), note: 'główny składnik' },
+    ],
+  },
+  {
+    name: 'recipe_views', area: 'aplikacja', description: 'Obejrzenia filmów z przepisami.',
+    columns: [
+      { name: 'view_id', type: 'integer', pk: true },
+      { name: 'session_id', type: 'integer', fk: fk('app_sessions', 'session_id') },
+      { name: 'customer_id', type: 'integer', fk: fk('app_users', 'customer_id') },
+      { name: 'recipe_id', type: 'integer', fk: fk('recipes', 'recipe_id') },
+      { name: 'started_at', type: 'timestamp' },
+      { name: 'watched_sec', type: 'integer', note: 'ile sekund obejrzano' },
+    ],
+  },
+  {
+    name: 'radio_plays', area: 'aplikacja', description: 'Odtworzenia w Radiu Truskaweczka (w aplikacji).',
+    columns: [
+      { name: 'play_id', type: 'integer', pk: true },
+      { name: 'customer_id', type: 'integer', fk: fk('app_users', 'customer_id') },
+      { name: 'played_at', type: 'timestamp' },
+      { name: 'artist', type: 'text' },
+      { name: 'track', type: 'text' },
+      { name: 'track_sec', type: 'integer', note: 'długość utworu' },
+      { name: 'ms_played', type: 'integer', note: 'ile odsłuchano, w milisekundach' },
+    ],
+  },
+  {
+    name: 'search_events', area: 'aplikacja', description: 'Wyszukiwania produktów w aplikacji.',
+    columns: [
+      { name: 'search_id', type: 'integer', pk: true },
+      { name: 'session_id', type: 'integer', fk: fk('app_sessions', 'session_id') },
+      { name: 'customer_id', type: 'integer', fk: fk('app_users', 'customer_id') },
+      { name: 'searched_at', type: 'timestamp' },
+      { name: 'query', type: 'text', note: 'tak, jak wpisał klient' },
+      { name: 'results_count', type: 'integer' },
+      { name: 'clicked_product_id', type: 'integer', nullable: true, fk: fk('products', 'product_id'), note: 'NULL = bez kliknięcia' },
+      { name: 'click_position', type: 'integer', nullable: true, note: 'pozycja klikniętego wyniku, od 1' },
+    ],
+  },
+  {
+    name: 'product_reviews', area: 'aplikacja', description: 'Oceny produktów wystawione w aplikacji.',
+    columns: [
+      { name: 'review_id', type: 'integer', pk: true },
+      { name: 'product_id', type: 'integer', fk: fk('products', 'product_id') },
+      { name: 'customer_id', type: 'integer', fk: fk('customers', 'customer_id') },
+      { name: 'rating', type: 'integer', note: '1–5' },
+      { name: 'reviewed_at', type: 'date' },
+      { name: 'comment', type: 'text', nullable: true, note: 'NULL = sama ocena' },
     ],
   },
 ];
