@@ -1,0 +1,200 @@
+import type { Lesson } from '../types';
+
+export const lesson43: Lesson = {
+  id: '4.3',
+  title: 'CROSS JOIN i self join',
+  summary: 'Wszystkie kombinacje, siatki raportowe z zerami i łączenie tabeli z samą sobą.',
+  sprite: 'scroll',
+  card: {
+    intro:
+      '**CROSS JOIN** łączy każdy wiersz jednej tabeli z każdym wierszem drugiej — bez warunku. Brzmi groźnie (i bywa, gdy zdarzy się przez przypadek), ale celowo używa się go do budowy **siatki**: wszystkie sklepy × wszystkie miesiące. **Self join** to złączenie tabeli z nią samą pod dwoma aliasami — np. kategoria z jej kategorią nadrzędną.',
+    blocks: [
+      { kind: 'syntax', code: 'FROM a CROSS JOIN b                       -- |a| × |b| wierszy\nFROM categories c JOIN categories parent  -- ta sama tabela, dwa aliasy\n  ON parent.category_id = c.parent_category_id' },
+      {
+        kind: 'example',
+        title: 'Self join: kategoria i jej rodzic',
+        sql: 'SELECT c.category_id, c.name, parent.name AS parent_name\nFROM categories AS c\nLEFT JOIN categories AS parent ON parent.category_id = c.parent_category_id\nORDER BY c.category_id;',
+        note: 'Alias `parent` to „druga kopia” tej samej tabeli. LEFT JOIN zostawia kategorie główne (bez rodzica).',
+      },
+      {
+        kind: 'example',
+        title: 'CROSS JOIN: siatka sklep × miesiąc',
+        sql: "SELECT s.store_id, m.month::date AS month\nFROM stores AS s\nCROSS JOIN generate_series(DATE '2026-01-01', DATE '2026-06-01', INTERVAL '1 month') AS m(month)\nORDER BY s.store_id, month;",
+        note: '`generate_series` tworzy tabelę z kolejnymi datami. 8 sklepów × 6 miesięcy = 48 wierszy. Do takiej siatki dokleja się dane LEFT JOIN-em — wtedy brak sprzedaży daje 0 zamiast brakującego wiersza.',
+      },
+      {
+        kind: 'example',
+        title: 'Self join: pary duplikatów',
+        sql: 'SELECT a.customer_id AS id_a, b.customer_id AS id_b, a.email\nFROM customers AS a\nJOIN customers AS b\n  ON LOWER(TRIM(a.email)) = LOWER(TRIM(b.email))\n AND a.customer_id < b.customer_id;',
+        note: '`a.customer_id < b.customer_id` wyklucza parę „klient z samym sobą” i podwójne pary (A,B) i (B,A).',
+      },
+      {
+        kind: 'why',
+        title: 'Warunek ON nie musi być równością',
+        text: 'ON przyjmuje dowolne wyrażenie logiczne: `<`, `BETWEEN`, `LOWER(...) = LOWER(...)`, nakładanie się okresów `a.start <= b.end AND b.start <= a.end`. Taki „non-equi join” jest częsty przy cennikach i umowach ważnych w przedziale dat.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Przy parach z self join `<>` zamiast `<` daje każdą parę **dwa razy**: (138, 614) i (614, 138). Do listy duplikatów używaj `<`.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Przypadkowy CROSS JOIN rośnie błyskawicznie: 8893 paragony × 36 815 linii to ponad 327 milionów wierszy. Gdy wynik ma „za dużo” wierszy, najpierw sprawdź, czy każdy JOIN ma swój warunek.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q4.3.1',
+      kind: 'choice',
+      prompt: '`stores` ma 8 wierszy, `loyalty_tiers` ma 3. Ile wierszy da `stores CROSS JOIN loyalty_tiers`?',
+      options: [
+        { text: '24', correct: true, why: 'Każdy z 8 sklepów z każdym z 3 poziomów.' },
+        { text: '11', why: 'Wiersze nie dodają się — mnożą.' },
+        { text: '8', why: 'Tyle dałby LEFT JOIN z jednym dopasowaniem na sklep.' },
+      ],
+      explanation: 'CROSS JOIN = iloczyn kartezjański: |A| × |B|.',
+    },
+    {
+      id: 'q4.3.2',
+      kind: 'gap',
+      prompt: 'Uzupełnij self join: kategoria i nazwa jej rodzica.',
+      template: 'SELECT c.name, parent.name\nFROM categories c\nJOIN categories {{0}} ON parent.category_id = {{1}};',
+      gaps: [
+        { options: ['parent', 'c', 'categories'], answer: 'parent', why: { c: 'Alias `c` jest już zajęty — każda kopia tabeli potrzebuje innego aliasu.', categories: 'Bez osobnego aliasu baza nie odróżni dwóch kopii tabeli.' } },
+        { options: ['c.parent_category_id', 'c.category_id', 'parent.parent_category_id'], answer: 'c.parent_category_id', why: { 'c.category_id': 'Połączysz kategorię z samą sobą.', 'parent.parent_category_id': 'To porównanie rodzica z jego własnym rodzicem — nie dotyczy `c`.' } },
+      ],
+      explanation: 'Self join czytaj jak dwie osobne tabele: „dziecko” `c` i „rodzic” `parent`. Klucz obcy dziecka wskazuje na klucz rodzica.',
+    },
+    {
+      id: 'q4.3.3',
+      kind: 'choice',
+      prompt: 'Szukasz par klientów z tym samym e-mailem. Ile wierszy da para (A, B) przy warunku `a.customer_id <> b.customer_id`?',
+      options: [
+        { text: 'Dwa: (A, B) i (B, A).', correct: true, why: 'Każde uporządkowanie spełnia `<>`. Użyj `<`, żeby zostawić jedną parę.' },
+        { text: 'Jeden.', why: 'Jeden da warunek `a.customer_id < b.customer_id`.' },
+        { text: 'Trzy, łącznie z (A, A).', why: '`<>` wyklucza parę klienta z samym sobą.' },
+      ],
+      explanation: 'Bez żadnego warunku na id dostałabyś też (A, A) i (B, B) — każdy klient jest „duplikatem” samego siebie.',
+    },
+    {
+      id: 'q4.3.4',
+      kind: 'choice',
+      prompt: 'Po co w raporcie „sklep × miesiąc” zaczynać od CROSS JOIN sklepów z listą miesięcy, zamiast grupować same paragony?',
+      options: [
+        { text: 'Żeby miesiąc bez sprzedaży w danym sklepie miał wiersz z zerem, a nie zniknął.', correct: true, why: 'GROUP BY tworzy tylko grupy, które mają dane. Siatka gwarantuje komplet kombinacji.' },
+        { text: 'Żeby zapytanie działało szybciej.', why: 'Zwykle działa wolniej — chodzi o kompletność, nie szybkość.' },
+        { text: 'Bo GROUP BY nie działa na dwóch kolumnach.', why: 'Działa; problemem są brakujące kombinacje, nie składnia.' },
+      ],
+      explanation: 'Wykres z „dziurą” zamiast zera potrafi wprowadzić w błąd — np. linia przeskakuje miesiąc zamknięcia sklepu.',
+    },
+    {
+      id: 'q4.3.5',
+      kind: 'bug',
+      prompt: 'Lista par promocji tego samego produktu zawiera każdą promocję w parze z samą sobą. Który fragment trzeba poprawić?',
+      fragments: ['SELECT a.promotion_id, b.promotion_id', '\nFROM promotions a', '\nJOIN promotions b', '\n  ON b.product_id = a.product_id;'],
+      bugIndex: 3,
+      fixedSql: 'SELECT a.promotion_id, b.promotion_id\nFROM promotions a\nJOIN promotions b\n  ON b.product_id = a.product_id\n AND a.promotion_id < b.promotion_id;',
+      explanation: 'Każda promocja ma ten sam produkt co ona sama. Dopisz `a.promotion_id < b.promotion_id`.',
+    },
+    {
+      id: 'q4.3.6',
+      kind: 'choice',
+      prompt: 'Które zapisy dają iloczyn kartezjański `stores` i `loyalty_tiers`?',
+      multiple: true,
+      options: [
+        { text: '`FROM stores CROSS JOIN loyalty_tiers`', correct: true, why: 'Jawny CROSS JOIN.' },
+        { text: '`FROM stores, loyalty_tiers`', correct: true, why: 'Przecinek bez warunku w WHERE to CROSS JOIN.' },
+        { text: '`FROM stores JOIN loyalty_tiers ON TRUE`', correct: true, why: 'Warunek zawsze prawdziwy — każdy z każdym.' },
+        { text: '`FROM stores JOIN loyalty_tiers`', why: 'W Postgresie JOIN bez ON/USING to błąd składni.' },
+      ],
+      explanation: 'Gdy CROSS JOIN jest zamierzony, pisz go jawnie — czytelnik od razu wie, że to nie pomyłka.',
+    },
+    {
+      id: 'q4.3.7',
+      kind: 'choice',
+      prompt: 'Jak połączyć zamówienie z umową, która **obowiązywała w dniu zamówienia**?',
+      options: [
+        { text: '`ON c.supplier_id = po.supplier_id AND c.product_id = po.product_id AND po.ordered_at BETWEEN c.valid_from AND c.valid_to`', correct: true, why: 'Non-equi join: dopasowanie po kluczach i po przedziale dat.' },
+        { text: '`ON c.supplier_id = po.supplier_id AND c.product_id = po.product_id`', why: 'Dostawca może mieć kilka kolejnych umów na produkt — zamówienie połączy się z każdą z nich.' },
+        { text: '`ON c.valid_from = po.ordered_at`', why: 'Umowa rzadko zaczyna się dokładnie w dniu zamówienia — prawie nic się nie połączy.' },
+      ],
+      explanation: 'Przedziały dat w ON to codzienność: cenniki, umowy, kursy walut, stawki VAT.',
+    },
+    {
+      id: 'q4.3.8',
+      kind: 'choice',
+      prompt: 'Drzewo kategorii ma 3 poziomy. Ile razy trzeba dołączyć `categories`, żeby przy kategorii z 3. poziomu pokazać nazwę „dziadka”?',
+      options: [
+        { text: 'Dwa razy (rodzic i dziadek) — trzy kopie tabeli w zapytaniu.', correct: true, why: 'Każdy poziom w górę to kolejny self join.' },
+        { text: 'Raz — self join sięga do korzenia.', why: 'Jeden self join to jeden krok w górę.' },
+        { text: 'Nie da się bez rekurencji.', why: 'Przy stałej, znanej głębokości wystarczą zwykłe JOIN-y. Rekurencyjne CTE (ścieżka 5) są potrzebne przy dowolnej głębokości.' },
+      ],
+      explanation: '`c LEFT JOIN categories p ON … LEFT JOIN categories g ON g.category_id = p.parent_category_id`.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p4.3.1',
+      title: 'Podkategorie',
+      difficulty: 1,
+      story: 'Nowa aplikacja mobilna pokazuje podkategorie razem z nazwą działu nadrzędnego.',
+      task: 'Dla kategorii, które **mają** kategorię nadrzędną, zwróć **category_id**, **name** i `parent_name` — nazwę kategorii nadrzędnej.',
+      hints: ['Ta sama tabela dwa razy: `categories c JOIN categories parent`.', '`ON parent.category_id = c.parent_category_id` — INNER JOIN sam pominie kategorie bez rodzica.'],
+      solution: 'SELECT c.category_id, c.name, parent.name AS parent_name\nFROM categories AS c\nJOIN categories AS parent ON parent.category_id = c.parent_category_id;',
+      ordered: false,
+      wrongSolutions: [
+        'SELECT c.category_id, c.name, parent.name FROM categories c JOIN categories parent ON c.category_id = parent.parent_category_id;',
+        'SELECT c.category_id, c.name, parent.name FROM categories c LEFT JOIN categories parent ON parent.category_id = c.parent_category_id;',
+      ],
+    },
+    {
+      id: 'p4.3.2',
+      title: 'Klient w dwóch egzemplarzach',
+      difficulty: 2,
+      story: 'Część klientów założyła konto drugi raz, wpisując e-mail wielkimi literami albo ze spacją. Zespół CRM chce scalić konta i potrzebuje listy par.',
+      task: 'Zwróć pary klientów o tym samym e-mailu po ujednoliceniu (`LOWER(TRIM(email))`): `id_a` — mniejszy `customer_id`, `id_b` — większy, oraz `email` klienta `id_a`. Każda para ma wystąpić **raz**.',
+      hints: ['Self join `customers a JOIN customers b`.', 'Warunek: `LOWER(TRIM(a.email)) = LOWER(TRIM(b.email)) AND a.customer_id < b.customer_id`.'],
+      solution: 'SELECT a.customer_id AS id_a, b.customer_id AS id_b, a.email\nFROM customers AS a\nJOIN customers AS b\n  ON LOWER(TRIM(a.email)) = LOWER(TRIM(b.email))\n AND a.customer_id < b.customer_id;',
+      ordered: false,
+      solutionNote: 'Klienci bez e-maila się nie połączą: `NULL = NULL` nie jest prawdą. Tutaj to dobrze — brak e-maila to nie dowód, że to ta sama osoba.',
+      wrongSolutions: [
+        'SELECT a.customer_id, b.customer_id, a.email FROM customers a JOIN customers b ON LOWER(TRIM(a.email)) = LOWER(TRIM(b.email)) AND a.customer_id <> b.customer_id;',
+        'SELECT a.customer_id, b.customer_id, a.email FROM customers a JOIN customers b ON a.email = b.email AND a.customer_id < b.customer_id;',
+      ],
+    },
+    {
+      id: 'p4.3.3',
+      title: 'Pełna ścieżka kategorii',
+      difficulty: 2,
+      story: 'Dział e-commerce buduje okruszki nawigacji („Nabiał › Sery › Sery żółte”). Potrzebuje przy każdej kategorii nazwy rodzica i dziadka.',
+      task: 'Dla **wszystkich** kategorii zwróć **category_id**, **name**, `parent_name` i `grandparent_name` (NULL, gdy danego poziomu nie ma).',
+      hints: ['Trzy kopie tabeli: `c`, `p` (rodzic), `g` (dziadek).', 'Oba złączenia LEFT — inaczej znikną kategorie z 1. i 2. poziomu.', '`LEFT JOIN categories g ON g.category_id = p.parent_category_id`'],
+      solution: 'SELECT c.category_id, c.name, p.name AS parent_name, g.name AS grandparent_name\nFROM categories AS c\nLEFT JOIN categories AS p ON p.category_id = c.parent_category_id\nLEFT JOIN categories AS g ON g.category_id = p.parent_category_id;',
+      ordered: false,
+      wrongSolutions: [
+        'SELECT c.category_id, c.name, p.name, g.name FROM categories c LEFT JOIN categories p ON p.category_id = c.parent_category_id JOIN categories g ON g.category_id = p.parent_category_id;',
+        'SELECT c.category_id, c.name, p.name, g.name FROM categories c LEFT JOIN categories p ON p.category_id = c.parent_category_id LEFT JOIN categories g ON g.category_id = c.parent_category_id;',
+      ],
+    },
+    {
+      id: 'p4.3.4',
+      title: 'Siatka bez dziur',
+      difficulty: 3,
+      story: 'Kierownik regionu chce wykres liczby paragonów każdego sklepu w pierwszym półroczu 2026. Sklep w Krakowie był w lutym zamknięty na remont — na wykresie ma być 0, a nie brakujący punkt.',
+      task: "Zwróć **store_id**, `month` (pierwszy dzień miesiąca, styczeń–czerwiec 2026) i `receipts` — liczbę paragonów sklepu w tym miesiącu, z zerami tam, gdzie nie było sprzedaży. Posortuj po `store_id` i `month`. Tabele: `stores`, `receipts` i `generate_series` do listy miesięcy.",
+      hints: [
+        "Siatka: `stores s CROSS JOIN generate_series(DATE '2026-01-01', DATE '2026-06-01', INTERVAL '1 month') AS m(month)`.",
+        "Paragony doklej LEFT JOIN-em: `ON r.store_id = s.store_id AND DATE_TRUNC('month', r.issued_at) = m.month`.",
+        '`COUNT(r.receipt_id)`, grupowanie po `s.store_id, m.month`.',
+      ],
+      solution: "SELECT s.store_id, m.month::date AS month, COUNT(r.receipt_id) AS receipts\nFROM stores AS s\nCROSS JOIN generate_series(DATE '2026-01-01', DATE '2026-06-01', INTERVAL '1 month') AS m(month)\nLEFT JOIN receipts AS r\n  ON r.store_id = s.store_id\n AND DATE_TRUNC('month', r.issued_at) = m.month\nGROUP BY s.store_id, m.month\nORDER BY s.store_id, month;",
+      ordered: true,
+      solutionNote: 'Bez siatki zapytanie z samym `GROUP BY store_id, DATE_TRUNC(...)` zwróci 47 wierszy zamiast 48 — luty sklepu 5 po prostu zniknie.',
+      wrongSolutions: [
+        "SELECT store_id, DATE_TRUNC('month', issued_at) AS m, COUNT(*) FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id, m ORDER BY store_id, m;",
+        "SELECT s.store_id, m.month, COUNT(*) FROM stores s CROSS JOIN generate_series(DATE '2026-01-01', DATE '2026-06-01', INTERVAL '1 month') AS m(month) LEFT JOIN receipts r ON r.store_id = s.store_id AND DATE_TRUNC('month', r.issued_at) = m.month GROUP BY s.store_id, m.month ORDER BY s.store_id, m.month;",
+      ],
+    },
+  ],
+};
