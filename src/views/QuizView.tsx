@@ -25,10 +25,13 @@ function MiniTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
 
 // ------------------------------------------------------------------ wybór
 function ChoiceInput({ q, answer, setAnswer, revealed }: { q: ChoiceQuestion; answer: number[]; setAnswer: (a: number[]) => void; revealed: boolean }) {
+  // kolejność opcji tasowana (deterministycznie), żeby poprawna odpowiedź nie była zawsze pierwsza
+  const display = useMemo(() => seededShuffle(q.options.map((_, i) => i), q.id + ':opts'), [q]);
   return (
     <div className="options" role={q.multiple ? 'group' : 'radiogroup'}>
       {q.multiple && !revealed && <p className="muted small">Zaznacz wszystkie poprawne odpowiedzi.</p>}
-      {q.options.map((o, i) => {
+      {display.map((i) => {
+        const o = q.options[i];
         const selected = answer.includes(i);
         const cls = revealed ? (o.correct ? 'opt-correct' : selected ? 'opt-wrong' : 'opt-neutral') : selected ? 'opt-selected' : '';
         return (
