@@ -8,11 +8,7 @@ import { path06 } from './path-06';
 import { path07 } from './path-07';
 import { path08 } from './path-08';
 import { path09 } from './path-09';
-
-/** Ścieżka 10 jest zapowiedziana — treści dojdą w kolejnym etapie. */
-const planned = (id: number, title: string, subtitle: string, sprite: Path['sprite'], badge: string, plannedLessons: string[]): Path => ({
-  id, title, subtitle, sprite, badge: { name: badge, description: `Ukończona ścieżka ${id}: ${title}.` }, lessons: [], plannedLessons,
-});
+import { path10 } from './path-10';
 
 export const PATHS: Path[] = [
   path01,
@@ -24,7 +20,7 @@ export const PATHS: Path[] = [
   path07,
   path08,
   path09,
-  planned(10, 'Wydajność', 'Indeksy, EXPLAIN, partycjonowanie, BigQuery', 'cupcake', 'Optymalizator', ['Indeksy', 'EXPLAIN', 'Partycjonowanie w Postgresie', 'BigQuery: partycje, klastry, koszty']),
+  path10,
 ];
 
 export function findLesson(lessonId: string) {

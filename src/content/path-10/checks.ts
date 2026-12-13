@@ -12,7 +12,7 @@ ORDER BY 1;`;
  * Funkcja pg_temp.scans(zapytanie): z planu EXPLAIN wyciąga, które tabele są czytane
  * i jak — „cała tabela” albo „indeks: kolumny”. Bez kosztów i nazw indeksów.
  */
-const SCANS_FN = `CREATE FUNCTION pg_temp.scans(q text) RETURNS TABLE (tabela text, odczyt text) LANGUAGE plpgsql AS $f$
+export const SCANS_FN = `CREATE FUNCTION pg_temp.scans(q text) RETURNS TABLE (tabela text, odczyt text) LANGUAGE plpgsql AS $f$
 DECLARE l text; m text[];
 BEGIN
   FOR l IN EXECUTE 'EXPLAIN (COSTS OFF) ' || q LOOP
