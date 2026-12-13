@@ -1,6 +1,7 @@
 import { PATHS } from '../content/paths';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
 import { Mascot } from '../ui/Mascot';
+import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
 import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
 
@@ -38,6 +39,7 @@ export function MapView() {
             Każda ścieżka to jeden dział wiedzy: najpierw karta składni, potem quiz, a po jego zdaniu zadania na prawdziwej bazie sklepu.
             Na końcu ścieżki czeka boss.
           </p>
+          <ReviewNote />
         </Mascot>
       </div>
 
@@ -72,6 +74,7 @@ export function MapView() {
               ) : (
                 <span className="node-soon">wkrótce</span>
               )}
+              {available && <PathReviewMeter pathId={p.id} />}
             </>
           );
           return (
