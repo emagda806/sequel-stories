@@ -21,8 +21,8 @@ export const path01: Path = {
       'Smok Przecen zablokował drukarnię gazetek! Marketing ma tylko godzinę, by przygotować stronę „Nabiał w super cenie”. Szefowa działu podyktowała Ci reguły — nie pomyl się, bo gazetka idzie do 8 sklepów.',
     task:
       'Zwróć **sku**, **name**, **brand**, **list_price** oraz cenę gazetkową `promo_price` = cena katalogowa obniżona o 15% i zaokrąglona do 2 miejsc. Reguły:\n\n' +
-      '• tylko produkty **aktywne**,\n' +
-      '• z kategorii nabiałowych: 11, 13, 14, 121, 122,\n' +
+      '• tylko produkty **aktywne** (`is_active`),\n' +
+      '• z kategorii nabiałowych (`category_id`): 11, 13, 14, 121, 122,\n' +
       '• cena katalogowa **od 3 do 10 zł włącznie**,\n' +
       '• tylko produkty z **marką**, ale **bez** marki własnej `Marka Koszyk`,\n' +
       '• wprowadzone do oferty **przed 2025 rokiem** (`created_at`) — sprawdzone przez klientów.\n\n' +
