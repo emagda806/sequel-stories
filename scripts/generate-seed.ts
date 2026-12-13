@@ -936,16 +936,17 @@ for (const s of realSessions) {
     const word = target.name.split(' ')[0].toLowerCase();
     const misspelt = word.length > 4 && aChance(0.07);
     let q = misspelt ? typo(word) : word;
-    if (!misspelt && aChance(0.08)) q = aPick([q.toUpperCase(), q + ' ', q[0].toUpperCase() + q.slice(1)]);
+    if (aChance(misspelt ? 0.3 : 0.08)) q = aPick([q.toUpperCase(), q + ' ', q[0].toUpperCase() + q.slice(1)]);
     const res = resultsFor(q);
     const click = res > 0 && aChance(0.58);
     const pos = click ? Math.min(res, aWeighted([1, 2, 3, 4, 5, 6, 7, 8], [50, 18, 11, 7, 5, 4, 3, 2])) : null;
     T_search.rows.push([++searchId, s.id, s.u.c.id, tsOf(t), q, res, click ? target.id : null, pos]);
     t += aInt(8, 50);
     if (res === 0 && aChance(0.6)) { // poprawione zapytanie zaraz po pustym wyniku
-      const res2 = resultsFor(word);
-      const click2 = aChance(0.6);
-      T_search.rows.push([++searchId, s.id, s.u.c.id, tsOf(t), word, res2, click2 ? target.id : null, click2 ? Math.min(res2, aWeighted([1, 2, 3], [6, 2, 1])) : null]);
+      const q2 = aChance(0.2) ? typo(word) : word; // czasem druga literówka
+      const res2 = resultsFor(q2);
+      const click2 = res2 > 0 && aChance(0.6);
+      T_search.rows.push([++searchId, s.id, s.u.c.id, tsOf(t), q2, res2, click2 ? target.id : null, click2 ? Math.min(res2, aWeighted([1, 2, 3], [6, 2, 1])) : null]);
       t += aInt(8, 50);
     }
   }
