@@ -220,4 +220,43 @@ Marża % = IF ( NOT ISBLANK ( products[Koszt] ), 1 - DIVIDE ( products[Koszt], p
 Średnia marża := AVERAGE ( products[Marża %] )`,
     note: 'Marża produktu to kolumna (cecha produktu), średnia marża grupy — miara. `ISBLANK` pilnuje produktów bez umowy, jak LEFT JOIN z NULL-em w SQL.',
   },
+  // ------------------------------------------------------------ ścieżka 14
+  'p14.1.1': {
+    code: `-- tabela orders z widoku SQL: jeden wiersz na zamówienie, kolumny on_time, in_full
+Zamówienia := COUNTROWS ( orders )
+OTIF %     := DIVIDE ( CALCULATE ( [Zamówienia], orders[on_time] && orders[in_full] ), [Zamówienia] )`,
+    note: 'Zgrupowanie dostaw do zamówienia (MAX, SUM) zrób w widoku SQL — wtedy tabela w Power BI ma jasne ziarno „jedno zamówienie”, a miara OTIF to prosty iloraz.',
+  },
+  'p14.1.2': {
+    code: `-- kolumna wyliczana w suppliers (albo kolumna w widoku SQL)
+NIP = SUBSTITUTE ( SUBSTITUTE ( suppliers[tax_id], "-", "" ), " ", "" )
+-- wizualizacja: wiersze = suppliers[NIP], wartości = [OTIF %]`,
+    note: 'DAX nie ma wyrażeń regularnych — `SUBSTITUTE` usuwa znaki po jednym. Normalizację kluczy lepiej zrobić w SQL (`REGEXP_REPLACE`) albo w Power Query.',
+  },
+  'p14.2.2': {
+    code: `Stan (ostatni dzień) :=
+CALCULATE (
+    SUM ( inventory_snapshots[qty_on_hand] ),
+    LASTNONBLANK ( 'Calendar'[Date], CALCULATE ( SUM ( inventory_snapshots[qty_on_hand] ) ) )
+)
+Sprzedaż dzienna (91 dni) :=
+CALCULATE (
+    SUM ( receipt_items[quantity] ),
+    DATESINPERIOD ( 'Calendar'[Date], MAX ( 'Calendar'[Date] ), -91, DAY )
+) / 91
+Dni zapasu := DIVIDE ( [Stan (ostatni dzień)], [Sprzedaż dzienna (91 dni)] )`,
+    note: 'Stan jest **póładdytywny**: sumuje się po sklepach i produktach, ale nie po czasie. Dlatego miara stanu bierze ostatnie zdjęcie w zaznaczonym okresie (`LASTNONBLANK`), a nie sumę — ta sama zasada co „nie dodawaj zdjęć stanu” w SQL.',
+  },
+  'p14.3.1': {
+    code: `Obrót na m²        := DIVIDE ( [Obrót], SUM ( stores[area_m2] ) )
+Pracownicy         := COUNTROWS ( employees )
+Obrót na pracownika := DIVIDE ( [Obrót], [Pracownicy] )`,
+    note: 'W modelu gwiazdy nie ma pułapki mnożenia wierszy: `receipts` i `employees` to osobne tabele połączone ze `stores`, a każda miara liczy się na swojej tabeli. To główny powód, dla którego w Power BI buduje się model zamiast jednej szerokiej tabeli.',
+  },
+  'p14.3.3': {
+    code: `-- dzienny obrót sklepu i z-score policz w widoku SQL (okno PARTITION BY sklep, dzień tygodnia),
+-- w Power BI tylko filtr:
+Nietypowe dni := CALCULATE ( COUNTROWS ( daily_store_sales ), ABS ( daily_store_sales[z_score] ) >= 3 )`,
+    note: 'Odchylenie standardowe w grupach (`STDEV.S` po `SUMMARIZE`) da się napisać w DAX, ale jest wolne i trudne do sprawdzenia. Statystyki wierszowe licz w SQL, w raporcie je pokazuj.',
+  },
 };
