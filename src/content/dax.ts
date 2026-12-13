@@ -85,4 +85,62 @@ Obrót LFL r-1 := CALCULATE ( [Obrót LFL], SAMEPERIODLASTYEAR ( 'Calendar'[Date
     code: `Średni koszyk := DIVIDE ( [Obrót], [Paragony] )`,
     note: 'W DAX średni koszyk to iloraz dwóch miar, a nie `AVERAGE` — dzięki temu sumuje się poprawnie w każdym przekroju, także w wierszu sumy.',
   },
+  // ------------------------------------------------------------ ścieżka 12
+  'p12.1.1': {
+    code: `-- kolumna wyliczana w receipts: klient z karty
+customer_id = RELATED ( loyalty_cards[customer_id] )
+
+Klienci := DISTINCTCOUNT ( receipts[customer_id] )`,
+    note: '`COUNT(DISTINCT lc.customer_id)` ↔ `DISTINCTCOUNT`. W praktyce `customer_id` dokleja się do faktów już w widoku SQL, a nie w DAX — o tym ścieżka 15.',
+  },
+  'p12.1.2': {
+    code: `-- kolumny wyliczane w customers
+Pierwszy zakup = CALCULATE ( MIN ( receipts[issued_at] ) )
+Kohorta =
+    DATE ( YEAR ( customers[Pierwszy zakup] ),
+           ( QUARTER ( customers[Pierwszy zakup] ) - 1 ) * 3 + 1, 1 )`,
+    note: 'Kohorta to cecha klienta, więc kolumna, nie miara. `CALCULATE` w kolumnie zamienia bieżący wiersz klienta w filtr, który przez relacje dociera do jego paragonów — odpowiednik `GROUP BY customer_id`.',
+  },
+  'p12.1.3': {
+    code: `Retencja % := DIVIDE ( [Klienci], COUNTROWS ( customers ) )
+-- macierz: wiersze = customers[Kohorta], kolumny = 'Calendar'[Kwartał]`,
+    note: 'Licznik: ilu klientów z kohorty kupiło w kwartale z kolumny. Mianownik: wszyscy klienci kohorty (kalendarz ich nie filtruje). Numer kwartału od startu (`quarter_offset`) wygodniej policzyć w SQL — w DAX dostaniesz kwartały kalendarzowe.',
+  },
+  'p12.2.1': {
+    code: `-- kolumny wyliczane w customers (data raportu na sztywno, nie TODAY())
+Recency =
+    DATEDIFF ( CALCULATE ( MAX ( receipts[issued_at] ) ), DATE ( 2026, 6, 30 ), DAY )
+Frequency =
+    CALCULATE ( COUNTROWS ( receipts ), receipts[issued_at] >= DATE ( 2025, 7, 1 ) )
+Monetary =
+    CALCULATE ( [Obrót], receipts[issued_at] >= DATE ( 2025, 7, 1 ) )`,
+    note: '`CURRENT_DATE` ↔ `TODAY()` — ta sama pułapka: raport ma mieć ustaloną datę odniesienia. Recency uwzględnij tylko dla klientów z zakupem w oknie 12 miesięcy.',
+  },
+  'p12.2.3': {
+    code: `-- kolumna wyliczana w customers
+Segment =
+    SWITCH (
+        TRUE (),
+        customers[R] = 3 && customers[F] = 3, "mistrzowie",
+        customers[R] = 3, "obiecujący",
+        customers[F] >= 2, "zagrożeni",
+        "okazjonalni"
+    )
+
+Udział w obrocie % := DIVIDE ( [Monetary], CALCULATE ( [Monetary], ALL ( customers[Segment] ) ) )`,
+    note: '`CASE WHEN …` ↔ `SWITCH(TRUE(), …)` — też wygrywa pierwszy pasujący warunek. `SUM(SUM(…)) OVER ()` ↔ `ALL(kolumna)` w mianowniku.',
+  },
+  'p12.3.1': {
+    code: `Aktywni (30 dni) :=
+CALCULATE (
+    [Klienci],
+    DATESINPERIOD ( 'Calendar'[Date], MAX ( 'Calendar'[Date] ), -30, DAY )
+)`,
+    note: 'Status „na dzień” to miara: dla każdego dnia na osi liczy klientów z zakupem w ostatnich 30 dniach. Odpowiednik złączenia z tabelą dat `issued_at < as_of + 1` z zadania o stanie na trzy daty.',
+  },
+  'p12.4.3': {
+    code: `-- kolumna policzona w widoku SQL (ROW_NUMBER, różnica dat), w DAX tylko:
+Mediana dni do 2. zakupu := MEDIAN ( customers[days_to_second] )`,
+    note: '`PERCENTILE_CONT(0.5) WITHIN GROUP` ↔ `MEDIAN` (albo `MEDIANX` po tabeli). Numerowanie zakupów jest prostsze w SQL — trudną logikę wiersz po wierszu zostaw bazie, a w DAX licz agregaty.',
+  },
 };
