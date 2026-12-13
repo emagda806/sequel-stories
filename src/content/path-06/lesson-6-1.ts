@@ -1,0 +1,190 @@
+import type { Lesson } from '../types';
+
+export const lesson61: Lesson = {
+  id: '6.1',
+  title: 'OVER i PARTITION BY',
+  summary: 'Agregat obok każdego wiersza, bez zwijania wyniku.',
+  sprite: 'magnifier',
+  card: {
+    intro:
+      '**Funkcja okna** liczy coś na grupie wierszy, ale — inaczej niż GROUP BY — **nie zwija** ich do jednego. Każdy wiersz zostaje i dostaje obok wynik policzony na swoim „oknie”. Okno opisuje klauzula `OVER (…)`: puste nawiasy to cała tabela, `PARTITION BY` dzieli ją na grupy.',
+    blocks: [
+      { kind: 'syntax', code: 'funkcja(kolumna) OVER ()                              -- okno = wszystkie wiersze wyniku\nfunkcja(kolumna) OVER (PARTITION BY grupa)            -- okno = wiersze z tą samą grupą\nfunkcja(kolumna) OVER (PARTITION BY grupa ORDER BY …) -- z kolejnością (lekcje 6.2–6.4)' },
+      {
+        kind: 'example',
+        title: 'Cena produktu obok średniej jego kategorii',
+        sql: 'SELECT product_id, name, category_id, list_price,\n       ROUND(AVG(list_price) OVER (PARTITION BY category_id), 2) AS avg_in_category,\n       COUNT(*) OVER (PARTITION BY category_id) AS products_in_category\nFROM products\nORDER BY category_id, list_price DESC;',
+        note: 'GROUP BY category_id dałby 27 wierszy. Tu jest 269 — każdy produkt ze średnią swojej kategorii. W lekcji 5.2 to samo wymagało podzapytania skorelowanego.',
+      },
+      {
+        kind: 'example',
+        title: 'Okno na wyniku GROUP BY: udział sklepu',
+        sql: "SELECT store_id,\n       SUM(total_amount) AS revenue,\n       ROUND(100 * SUM(total_amount) / SUM(SUM(total_amount)) OVER (), 2) AS share_pct\nFROM receipts\nWHERE issued_at >= '2026-01-01'\nGROUP BY store_id\nORDER BY revenue DESC;",
+        note: '`SUM(SUM(total_amount)) OVER ()`: wewnętrzny SUM to agregat GROUP BY (obrót sklepu), zewnętrzny to okno — suma obrotów wszystkich sklepów. Bez drugiego podzapytania i bez powtarzania warunku na datę.',
+      },
+      {
+        kind: 'table',
+        headers: ['Krok', 'Co się dzieje'],
+        rows: [
+          ['1. FROM, JOIN, WHERE', 'wybór wierszy'],
+          ['2. GROUP BY, HAVING', 'zwijanie grup'],
+          ['3. funkcje okna', 'liczone na tym, co zostało'],
+          ['4. SELECT, DISTINCT, ORDER BY, LIMIT', 'wynik końcowy'],
+        ],
+      },
+      {
+        kind: 'why',
+        title: 'Dlaczego okna nie ma w WHERE',
+        text: 'Funkcje okna liczą się **po** WHERE i GROUP BY. W chwili filtrowania ich wyników jeszcze nie ma, więc `WHERE AVG(…) OVER (…) > …` to błąd. Rozwiązanie: policz okno w CTE albo podzapytaniu, a filtruj piętro wyżej.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Okno widzi tylko wiersze, które przeszły WHERE. `COUNT(*) OVER ()` w zapytaniu z `WHERE store_id = 1` policzy paragony sklepu 1, a nie całej sieci.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'NULL w kolumnie z PARTITION BY tworzy osobną grupę: produkty bez kategorii dostają średnią liczoną między sobą. (Inaczej niż w podzapytaniu skorelowanym z lekcji 5.2, gdzie `NULL = NULL` je odrzucało).',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q6.1.1',
+      kind: 'choice',
+      prompt: 'Tabela `products` ma 269 wierszy. Ile wierszy zwróci `SELECT product_id, AVG(list_price) OVER (PARTITION BY category_id) FROM products`?',
+      options: [
+        { text: '269', correct: true, why: 'Funkcja okna nie zwija wierszy.' },
+        { text: '27 — po jednym na kategorię (z NULL).', why: 'Tyle dałby GROUP BY category_id.' },
+        { text: '1', why: 'Jeden wiersz dałby agregat bez GROUP BY i bez OVER.' },
+      ],
+      explanation: 'Okno dokleja wynik do każdego wiersza. GROUP BY zwija.',
+    },
+    {
+      id: 'q6.1.2',
+      kind: 'gap',
+      prompt: 'Uzupełnij: każdy paragon z liczbą paragonów swojego sklepu.',
+      template: 'SELECT receipt_id, store_id,\n       COUNT(*) {{0}} (PARTITION BY {{1}}) AS store_receipts\nFROM receipts;',
+      gaps: [
+        { options: ['OVER', 'GROUP BY', 'WITHIN'], answer: 'OVER', why: { 'GROUP BY': 'GROUP BY nie stoi przy funkcji, tylko po FROM/WHERE — i zwinąłby paragony.', WITHIN: '`WITHIN GROUP` służy do percentyli, nie do okien.' } },
+        { options: ['store_id', 'receipt_id', 'issued_at'], answer: 'store_id', why: { receipt_id: 'Każdy paragon byłby osobną grupą — wszędzie 1.', issued_at: 'Grupami byłyby chwile wystawienia, nie sklepy.' } },
+      ],
+      explanation: '`PARTITION BY` mówi, które wiersze należą do jednego okna.',
+    },
+    {
+      id: 'q6.1.3',
+      kind: 'bug',
+      prompt: 'Zapytanie ma zwrócić produkty droższe niż średnia w ich kategorii. Który fragment powoduje błąd?',
+      fragments: ['SELECT product_id, name, list_price', '\nFROM products', '\nWHERE list_price > AVG(list_price) OVER (PARTITION BY category_id);'],
+      bugIndex: 2,
+      fixedSql: 'SELECT product_id, name, list_price\nFROM (\n  SELECT product_id, name, list_price,\n         AVG(list_price) OVER (PARTITION BY category_id) AS avg_cat\n  FROM products\n) AS t\nWHERE list_price > avg_cat;',
+      explanation: 'Funkcji okna nie wolno użyć w WHERE. Policz ją w podzapytaniu albo CTE i filtruj na zewnątrz.',
+    },
+    {
+      id: 'q6.1.4',
+      kind: 'choice',
+      prompt: 'Co oznacza `SUM(SUM(total_amount)) OVER ()` w zapytaniu z `GROUP BY store_id`?',
+      options: [
+        { text: 'Sumę obrotów wszystkich sklepów, doklejoną do każdego wiersza sklepu.', correct: true, why: 'Wewnętrzny SUM liczy GROUP BY, zewnętrzny sumuje te wyniki w oknie.' },
+        { text: 'Błąd — nie można zagnieżdżać agregatów.', why: 'Zagnieżdżać nie wolno dwóch zwykłych agregatów. Okno na agregacie jest dozwolone.' },
+        { text: 'Obrót sklepu podwojony.', why: 'Zewnętrzny SUM działa na wszystkich wierszach wyniku, nie na jednym.' },
+      ],
+      explanation: 'Okno działa na wyniku GROUP BY. To najkrótszy zapis udziału w całości.',
+    },
+    {
+      id: 'q6.1.5',
+      kind: 'choice',
+      prompt: 'Zapytanie ma `WHERE store_id = 1` i kolumnę `COUNT(*) OVER () AS n`. Co pokaże `n`?',
+      options: [
+        { text: 'Liczbę paragonów sklepu 1.', correct: true, why: 'Okno widzi tylko wiersze, które przeszły WHERE.' },
+        { text: 'Liczbę paragonów całej sieci.', why: 'Okno liczy się po WHERE — pozostałych sklepów już nie ma.' },
+        { text: '1 w każdym wierszu.', why: 'Puste OVER () to całe okno, nie pojedynczy wiersz.' },
+      ],
+      explanation: 'Kolejność: WHERE → GROUP BY → okna → ORDER BY.',
+    },
+    {
+      id: 'q6.1.6',
+      kind: 'order',
+      prompt: 'Ułóż etapy wykonania zapytania z oknem.',
+      items: ['FROM / JOIN', 'WHERE', 'GROUP BY / HAVING', 'funkcje okna', 'ORDER BY / LIMIT'],
+      explanation: 'Dlatego okno może korzystać z agregatów GROUP BY, ale WHERE nie może korzystać z okna.',
+    },
+    {
+      id: 'q6.1.7',
+      kind: 'choice',
+      multiple: true,
+      prompt: 'Które zapytania dadzą każdy produkt obok średniej ceny jego kategorii? Zaznacz wszystkie.',
+      options: [
+        { text: '`SELECT p.*, AVG(list_price) OVER (PARTITION BY category_id) FROM products p`', correct: true, why: 'Funkcja okna.' },
+        { text: '`SELECT p.*, (SELECT AVG(p2.list_price) FROM products p2 WHERE p2.category_id = p.category_id) FROM products p`', correct: true, why: 'Podzapytanie skorelowane — ten sam wynik poza produktami bez kategorii (tam NULL).' },
+        { text: '`SELECT p.*, a.avg_price FROM products p JOIN (SELECT category_id, AVG(list_price) AS avg_price FROM products GROUP BY category_id) a USING (category_id)`', correct: true, why: 'JOIN z agregatem — produkty bez kategorii wypadną, reszta ta sama.' },
+        { text: '`SELECT p.*, AVG(list_price) FROM products p GROUP BY category_id`', why: 'Błąd: `p.*` nie jest w GROUP BY.' },
+      ],
+      explanation: 'Okno jest najkrótsze i nie gubi wierszy z NULL w kategorii.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p6.1.1',
+      title: 'Na tle półki',
+      difficulty: 1,
+      story: 'Dział cen chce w jednej tabeli widzieć cenę każdego produktu i średnią cenę w jego kategorii.',
+      task: 'Zwróć **product_id**, **name**, **category_id**, **list_price** oraz `avg_in_category` — średnią `list_price` w kategorii produktu, zaokrągloną do 2 miejsc. Uwzględnij wszystkie produkty, także bez kategorii (one tworzą własną grupę). Tabela: `products`.',
+      hints: ['`AVG(list_price) OVER (PARTITION BY category_id)`', 'Zaokrąglij cały wynik okna: `ROUND(AVG(…) OVER (…), 2)`.'],
+      solution: 'SELECT product_id, name, category_id, list_price,\n       ROUND(AVG(list_price) OVER (PARTITION BY category_id), 2) AS avg_in_category\nFROM products;',
+      ordered: false,
+      wrongSolutions: [
+        'SELECT product_id, name, category_id, list_price, ROUND(AVG(list_price) OVER (), 2) AS avg_in_category FROM products;',
+        'SELECT p.product_id, p.name, p.category_id, p.list_price, ROUND((SELECT AVG(p2.list_price) FROM products p2 WHERE p2.category_id = p.category_id), 2) AS avg_in_category FROM products p;',
+      ],
+      solutionNote: 'Druga pułapka (podzapytanie skorelowane) daje NULL produktom bez kategorii — okno liczy im średnią w ich grupie.',
+    },
+    {
+      id: 'p6.1.2',
+      title: 'Udział sklepu, krócej',
+      difficulty: 2,
+      story: 'To samo zadanie co „Kawałek tortu” ze ścieżki 5, ale tym razem bez podzapytania.',
+      task: "Dla każdego sklepu zwróć **store_id**, `revenue` (suma `total_amount` paragonów z 2026 roku, `issued_at` od 1 stycznia 2026) i `share_pct` — udział w obrocie wszystkich sklepów w 2026 w procentach, zaokrąglony do 2 miejsc. Użyj funkcji okna. Posortuj malejąco po `revenue`. Tabela: `receipts`.",
+      hints: ['GROUP BY store_id, a obok okno na agregacie: `SUM(SUM(total_amount)) OVER ()`.', '`ROUND(100 * SUM(total_amount) / SUM(SUM(total_amount)) OVER (), 2)`'],
+      solution: "SELECT store_id,\n       SUM(total_amount) AS revenue,\n       ROUND(100 * SUM(total_amount) / SUM(SUM(total_amount)) OVER (), 2) AS share_pct\nFROM receipts\nWHERE issued_at >= '2026-01-01'\nGROUP BY store_id\nORDER BY revenue DESC;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT store_id, SUM(total_amount) AS revenue, ROUND(100 * SUM(total_amount) / SUM(SUM(total_amount)) OVER (PARTITION BY store_id), 2) AS share_pct FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id ORDER BY revenue DESC;",
+        "SELECT store_id, SUM(total_amount) AS revenue, ROUND(100 * SUM(total_amount) / (SELECT SUM(total_amount) FROM receipts), 2) AS share_pct FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id ORDER BY revenue DESC;",
+      ],
+      solutionNote: 'Okno widzi tylko wiersze po WHERE, więc warunek na rok wystarczy wpisać raz. `PARTITION BY store_id` dałoby wszędzie 100%.',
+    },
+    {
+      id: 'p6.1.3',
+      title: 'Paragon kontra sklep',
+      difficulty: 2,
+      story: 'Kierowniczka regionu chce zobaczyć, o ile każdy czerwcowy paragon odbiega od średniego paragonu swojego sklepu.',
+      task: "Dla paragonów z czerwca 2026 (`issued_at` od 1 do 30 czerwca) zwróć **receipt_id**, **store_id**, **total_amount**, `store_avg` — średnie `total_amount` czerwcowych paragonów tego sklepu — i `diff` = `total_amount - store_avg`. Obie kolumny zaokrąglij do 2 miejsc. Tabela: `receipts`.",
+      hints: ['`AVG(total_amount) OVER (PARTITION BY store_id)` — po WHERE na czerwiec.', 'W `diff` odejmij całe okno przed zaokrągleniem: `ROUND(total_amount - AVG(…) OVER (…), 2)`.'],
+      solution: "SELECT receipt_id, store_id, total_amount,\n       ROUND(AVG(total_amount) OVER (PARTITION BY store_id), 2) AS store_avg,\n       ROUND(total_amount - AVG(total_amount) OVER (PARTITION BY store_id), 2) AS diff\nFROM receipts\nWHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01';",
+      ordered: false,
+      wrongSolutions: [
+        "SELECT receipt_id, store_id, total_amount, ROUND(AVG(total_amount) OVER (), 2) AS store_avg, ROUND(total_amount - AVG(total_amount) OVER (), 2) AS diff FROM receipts WHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01';",
+        "SELECT receipt_id, store_id, total_amount, ROUND(store_avg, 2) AS store_avg, ROUND(total_amount - store_avg, 2) AS diff FROM (SELECT receipt_id, store_id, total_amount, AVG(total_amount) OVER (PARTITION BY store_id) AS store_avg, issued_at FROM receipts) t WHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01';",
+      ],
+      solutionNote: 'Druga pułapka liczy średnią sklepu z całej historii, bo filtr na czerwiec jest dopiero piętro wyżej. Miejsce WHERE zmienia okno.',
+    },
+    {
+      id: 'p6.1.4',
+      title: 'Najtańsze w kategorii, ale nie pojedyncze',
+      difficulty: 3,
+      story: 'Dział zakupów szuka kategorii z dużym wyborem i w nich produktów wyraźnie tańszych od średniej.',
+      task: 'Zwróć **product_id**, **name**, **category_id**, **list_price** i `avg_in_category` (zaokrąglone do 2 miejsc) produktów, które spełniają **oba** warunki: ich kategoria ma **co najmniej 12** produktów, a `list_price` jest **mniejsza niż połowa** średniej ceny w kategorii. Pomiń produkty bez kategorii. Posortuj po `category_id`, potem po `list_price`, potem po `product_id`. Tabela: `products`.',
+      hints: [
+        'W CTE policz dwa okna: `AVG(list_price) OVER (PARTITION BY category_id)` i `COUNT(*) OVER (PARTITION BY category_id)`.',
+        'Filtruj w głównym zapytaniu: `WHERE cnt >= 12 AND list_price < avg_price / 2`.',
+      ],
+      solution: 'WITH w AS (\n  SELECT product_id, name, category_id, list_price,\n         AVG(list_price) OVER (PARTITION BY category_id) AS avg_price,\n         COUNT(*) OVER (PARTITION BY category_id) AS cnt\n  FROM products\n  WHERE category_id IS NOT NULL\n)\nSELECT product_id, name, category_id, list_price, ROUND(avg_price, 2) AS avg_in_category\nFROM w\nWHERE cnt >= 12\n  AND list_price < avg_price / 2\nORDER BY category_id, list_price, product_id;',
+      ordered: true,
+      wrongSolutions: [
+        'WITH w AS (SELECT product_id, name, category_id, list_price, AVG(list_price) OVER (PARTITION BY category_id) AS avg_price, COUNT(*) OVER (PARTITION BY category_id) AS cnt FROM products WHERE category_id IS NOT NULL AND list_price < 5) SELECT product_id, name, category_id, list_price, ROUND(avg_price, 2) AS avg_in_category FROM w WHERE cnt >= 12 AND list_price < avg_price / 2 ORDER BY category_id, list_price, product_id;',
+        'WITH w AS (SELECT product_id, name, category_id, list_price, AVG(list_price) OVER (PARTITION BY category_id) AS avg_price, COUNT(*) OVER () AS cnt FROM products WHERE category_id IS NOT NULL) SELECT product_id, name, category_id, list_price, ROUND(avg_price, 2) AS avg_in_category FROM w WHERE cnt >= 12 AND list_price < avg_price / 2 ORDER BY category_id, list_price, product_id;',
+      ],
+      solutionNote: 'Każdy dodatkowy warunek w WHERE wewnątrz CTE zmienia okno — średnia i liczność liczą się już tylko z pozostałych produktów.',
+    },
+  ],
+};
