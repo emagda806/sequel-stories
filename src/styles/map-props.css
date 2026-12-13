@@ -23,7 +23,8 @@
 
 /* Wózek przy alejce, którą teraz przerabiasz. */
 .map-cart {
-  position: absolute; transform: translate(-50%, -50%); z-index: 3; pointer-events: none;
+  /* punkt = kółka: wózek stoi nad drogą, nie zasłania jej */
+  position: absolute; transform: translate(-50%, -88%); z-index: 3; pointer-events: none;
   transition-property: left, top; transition-timing-function: steps(8);
 }
 .map-cart .sprite { display: block; filter: drop-shadow(3px 3px 0 var(--shadow-lav)); }

@@ -4,12 +4,13 @@ import { Sprite } from './Sprite';
 const KEY = 'sequel-stories:cart';
 const STEP_MS = 650;
 
-/** Miejsce wózka przy alejce `i`: na drodze tuż przed jej węzłem (przy pierwszej — z lewej strony). */
+/** Miejsce wózka przy alejce `i`: kółka na drodze w połowie odcinka przed jej węzłem (przy pierwszej — z lewej strony),
+ *  z dala od tabliczek i podpisów. */
 function spot(nodes: [number, number][], i: number): [number, number] {
   const [x, y] = nodes[i];
-  if (i === 0) return [x - 6.5, y + 6];
+  if (i === 0) return [x - 9, y + 4];
   const [px, py] = nodes[i - 1];
-  const t = 0.62;
+  const t = 0.5;
   return [px + (x - px) * t, py + (y - py) * t];
 }
 
