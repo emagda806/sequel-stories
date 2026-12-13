@@ -33,6 +33,16 @@ CREATE TABLE stores (
   area_m2   integer NOT NULL
 );
 
+CREATE TABLE employees (
+  employee_id integer PRIMARY KEY,
+  store_id    integer NOT NULL REFERENCES stores(store_id),
+  first_name  text    NOT NULL,
+  last_name   text    NOT NULL,
+  pesel       text    NOT NULL UNIQUE,     -- 11 cyfr jako TEKST (może zaczynać się od zera)
+  position    text    NOT NULL,            -- 'kierownik sklepu', 'kierownik zmiany', 'kasjer', 'magazynier'
+  hired_at    date    NOT NULL
+);
+
 CREATE TABLE promotions (
   promotion_id integer PRIMARY KEY,
   name         text    NOT NULL,

@@ -58,6 +58,18 @@ export const SCHEMA: TableInfo[] = [
     ],
   },
   {
+    name: 'employees', area: 'sklep', description: 'Pracownicy sklepów. Datę urodzenia i płeć zapisuje tylko PESEL.',
+    columns: [
+      { name: 'employee_id', type: 'integer', pk: true },
+      { name: 'store_id', type: 'integer', fk: fk('stores', 'store_id') },
+      { name: 'first_name', type: 'text' },
+      { name: 'last_name', type: 'text' },
+      { name: 'pesel', type: 'text', note: '11 cyfr RRMMDDZZZPK, tekst — może zaczynać się od 0' },
+      { name: 'position', type: 'text', note: "'kierownik sklepu', 'kierownik zmiany', 'kasjer', 'magazynier'" },
+      { name: 'hired_at', type: 'date' },
+    ],
+  },
+  {
     name: 'promotions', area: 'sklep', description: 'Promocje cenowe na produkty.',
     columns: [
       { name: 'promotion_id', type: 'integer', pk: true },

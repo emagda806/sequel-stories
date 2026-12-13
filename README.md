@@ -14,7 +14,7 @@ npm run build
 
 | Ścieżka | Co tam jest |
 |---|---|
-| `src/db/schema.sql` | DDL bazy (17 tabel) |
+| `src/db/schema.sql` | DDL bazy (18 tabel) |
 | `scripts/generate-seed.ts` → `src/db/seed.sql` | generator danych (stałe ziarno; „dzisiaj” = 2026-06-30) |
 | `src/db/schemaInfo.ts` | opis schematu dla panelu (test pilnuje zgodności z bazą) |
 | `src/db/runner.ts`, `db.worker.ts`, `client.ts` | wykonywanie zapytań (READ ONLY + ROLLBACK, limit czasu 10 s) |

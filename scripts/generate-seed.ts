@@ -601,13 +601,64 @@ for (let i = 1; i <= 420; i++) {
   T_coupons.rows.push([i, c.id, code, pick([5, 10, 10, 15, 20]), fmt(validUntil), used]);
 }
 
+// ================================================================== PRACOWNICY (PESEL)
+// Własny PRNG, żeby dodanie pracowników nie przesunęło losowania pozostałych tabel.
+let empState = 11021990;
+function empRand(): number {
+  empState |= 0;
+  empState = (empState + 0x6d2b79f5) | 0;
+  let t = Math.imul(empState ^ (empState >>> 15), 1 | empState);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+const eInt = (a: number, b: number) => a + Math.floor(empRand() * (b - a + 1));
+const ePick = <T>(arr: readonly T[]): T => arr[Math.floor(empRand() * arr.length)];
+/** PESEL: RRMMDD (miesiąc +20 dla lat 2000–2099), 3 cyfry serii, cyfra płci (parzysta = kobieta), cyfra kontrolna. */
+function pesel(birth: number, female: boolean): string {
+  const d = new Date(birth * 86400000);
+  const y = d.getUTCFullYear();
+  const mm = d.getUTCMonth() + 1 + (y >= 2000 ? 20 : 0);
+  const sexDigit = 2 * eInt(0, 4) + (female ? 0 : 1);
+  const body = `${pad(y % 100)}${pad(mm)}${pad(d.getUTCDate())}${pad(eInt(0, 999), 3)}${sexDigit}`;
+  const w = [1, 3, 7, 9, 1, 3, 7, 9, 1, 3];
+  const sum = [...body].reduce((s, ch, i) => s + Number(ch) * w[i], 0);
+  return body + ((10 - (sum % 10)) % 10);
+}
+const T_employees = table('employees', ['employee_id', 'store_id', 'first_name', 'last_name', 'pesel', 'position', 'hired_at']);
+const usedPesel = new Set<string>();
+let empId = 0;
+const addEmployee = (store: Store, position: string, birth: number, female = empRand() < 0.6) => {
+  const first = ePick(female ? femaleFirst : maleFirst);
+  const stem = ePick(skiStems);
+  const last = stem === 'Woźniak' || stem === 'Dudek' ? stem : stem + (female ? 'a' : 'i');
+  let p = pesel(birth, female);
+  while (usedPesel.has(p)) p = pesel(birth, female);
+  usedPesel.add(p);
+  const adult = birth + 16 * 365 + 4; // od 16 lat (pracownicy młodociani)
+  const from = Math.max(store.opened, adult, day('2015-01-01'));
+  T_employees.rows.push([++empId, store.id, first, last, p, position, fmt(from + eInt(0, Math.max(0, TODAY - from)))]);
+};
+const born = (from: string, to: string) => day(from) + eInt(0, day(to) - day(from));
+for (const s of stores) {
+  addEmployee(s, 'kierownik sklepu', born('1966-01-01', '1988-12-31'));
+  for (let i = 0; i < 2; i++) addEmployee(s, 'kierownik zmiany', born('1975-01-01', '1999-12-31'));
+  for (let i = 0, n = eInt(4, 6); i < n; i++) addEmployee(s, 'kasjer', empRand() < 0.55 ? born('2000-01-01', '2008-06-30') : born('1960-01-01', '1999-12-31'));
+  for (let i = 0, n = eInt(1, 2); i < n; i++) addEmployee(s, 'magazynier', born('1962-01-01', '2004-12-31'), empRand() < 0.25);
+}
+// przypadki brzegowe wieku: urodziny „dziś” (2026-06-30), „jutro”, urodzeni w styczniu 2000–2009 (PESEL od zera)
+addEmployee(stores[0], 'kasjer', day('2000-06-30'), true);
+addEmployee(stores[2], 'kasjer', day('1999-07-01'), false);
+addEmployee(stores[3], 'kasjer', day('2008-07-01'), true);
+addEmployee(stores[4], 'magazynier', day('1999-12-31'), false);
+addEmployee(stores[5], 'kasjer', day('2000-01-01'), true);
+
 // ================================================================== zapis
 const out: string[] = [
   '-- Wygenerowane automatycznie przez scripts/generate-seed.ts — nie edytuj ręcznie.',
   "-- „Dzisiaj” w świecie danych: 2026-06-30",
   '',
 ];
-const insertOrder = ['categories', 'products', 'stores', 'promotions', 'customers', 'loyalty_tiers', 'loyalty_cards', 'receipts', 'receipt_items', 'inventory_snapshots', 'suppliers', 'contracts', 'purchase_orders', 'deliveries', 'late_penalties', 'points_transactions', 'coupons'];
+const insertOrder = ['categories', 'products', 'stores', 'employees', 'promotions', 'customers', 'loyalty_tiers', 'loyalty_cards', 'receipts', 'receipt_items', 'inventory_snapshots', 'suppliers', 'contracts', 'purchase_orders', 'deliveries', 'late_penalties', 'points_transactions', 'coupons'];
 tables.sort((a, b) => insertOrder.indexOf(a.name) - insertOrder.indexOf(b.name));
 for (const t of tables) {
   for (let i = 0; i < t.rows.length; i += 500) {
