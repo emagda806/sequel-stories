@@ -135,3 +135,25 @@ export interface Path {
 }
 
 export const QUIZ_PASS_RATIO = 0.8;
+
+// ------------------------------------------------------------------ powtórki
+/** Fiszka składniowa: przód = zadanie na danych sklepu, tył = składnia + jedno zdanie. */
+export interface Flashcard {
+  id: string; // np. 'f1.2.1'
+  lessonId: string;
+  front: RichText;
+  /** Wzorcowa składnia — pełne zapytanie albo jego fragment. */
+  answer: string;
+  /** Jednozdaniowe wyjaśnienie. */
+  why: RichText;
+  /** `answer` to pełne zapytanie — test sprawdza, że wykonuje się na bazie sklepu. */
+  runnable?: boolean;
+}
+
+/** Elementy ścieżki w powtórkach: wszystkie fiszki, wybrane pytania quizu (ok. 2 na lekcję). Zadania lekcji i boss — wszystkie. */
+export interface PathReview {
+  pathId: number;
+  flashcards: Flashcard[];
+  /** Id pytań quizu, które trafiają do powtórek. */
+  quiz: string[];
+}
