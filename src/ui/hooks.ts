@@ -10,7 +10,10 @@ export function useDbStatus(): DbStatus {
 export function useRunner(mode: RunMode = 'readonly') {
   const [running, setRunning] = useState(false);
   const alive = useRef(true);
-  useEffect(() => () => { alive.current = false; }, []);
+  useEffect(() => {
+    alive.current = true; // StrictMode montuje komponent dwukrotnie — przywracamy flagę
+    return () => { alive.current = false; };
+  }, []);
   const run = useCallback(
     async (sql: string): Promise<RunResponse> => {
       setRunning(true);
