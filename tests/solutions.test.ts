@@ -62,6 +62,11 @@ describe('tryb tylko do odczytu', () => {
     expect((await runQuery(db, 'COMMIT; DELETE FROM stores', 'readonly')).ok).toBe(false);
     const ok = await runQuery(db, "SELECT 'begin' AS x -- commit", 'readonly');
     expect(ok.ok).toBe(true);
+    // END zamykające CASE to nie polecenie transakcji
+    const withCase = await runQuery(db, "SELECT CASE WHEN 1 = 1 THEN 'a' END AS x", 'readonly');
+    expect(withCase.ok).toBe(true);
+    expect((await runQuery(db, 'SELECT 1;\n  end', 'readonly')).ok).toBe(false);
+    expect((await runQuery(db, 'start transaction', 'readonly')).ok).toBe(false);
   });
   it('zwraca wynik ostatniej instrukcji z kolumnami', async () => {
     const r = await run('SELECT 1 AS a; SELECT 2 AS b');

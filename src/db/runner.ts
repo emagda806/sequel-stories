@@ -21,10 +21,11 @@ export function stripLiteralsAndComments(sql: string): string {
     .replace(/"(?:[^"]|"")*"/g, '""');
 }
 
-const TX_CONTROL = /\b(BEGIN|COMMIT|ROLLBACK|END|START\s+TRANSACTION|SAVEPOINT|RELEASE|ABORT)\b/i;
+/** Polecenie transakcji = instrukcja ZACZYNAJĄCA SIĘ od tych słów (END w CASE … END jest w porządku). */
+const TX_CONTROL = /^\s*(BEGIN|COMMIT|ROLLBACK|END|START\s+TRANSACTION|SAVEPOINT|RELEASE|ABORT|PREPARE\s+TRANSACTION)\b/i;
 
 export function hasTransactionControl(sql: string): boolean {
-  return TX_CONTROL.test(stripLiteralsAndComments(sql));
+  return stripLiteralsAndComments(sql).split(';').some((stmt) => TX_CONTROL.test(stmt));
 }
 
 function toQueryError(e: unknown): QueryError {
