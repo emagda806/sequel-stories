@@ -1,7 +1,8 @@
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { findLesson } from '../content/paths';
 import { QUIZ_PASS_RATIO } from '../content/types';
-import { lessonUnlocked, problemsUnlocked, quizUnlocked, useProgress } from '../state/progress';
+import { bossUnlocked, lessonUnlocked, pathComplete, problemsUnlocked, quizUnlocked, useProgress } from '../state/progress';
+import { Mascot } from '../ui/Mascot';
 import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
 import { Window } from '../ui/Window';
@@ -12,6 +13,16 @@ import { QuizView } from './QuizView';
 export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab: 'karta' | 'quiz' | 'zadania'; problemId?: string }) {
   const progress = useProgress();
   const found = findLesson(lessonId);
+
+  // Wejście w „Zadania” bez wskazanego zadania: zapisz wybrane zadanie w adresie,
+  // żeby po rozwiązaniu nie przeskakiwało samo na następne nierozwiązane (ani na pierwsze).
+  useEffect(() => {
+    if (tab !== 'zadania' || problemId || !found || !problemsUnlocked(found.lesson, progress)) return;
+    const pick = found.lesson.problems.find((p) => !progress.problems[p.id]?.solved);
+    // wszystkie rozwiązane → zostajemy na ekranie „Lekcja ukończona”
+    if (pick) window.location.replace(href({ name: 'lesson', lessonId: found.lesson.id, tab: 'zadania', problemId: pick.id }));
+  }, [tab, problemId, lessonId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   if (!found) return <p>Nie ma takiej lekcji. <a href="#/">Wróć do mapy</a></p>;
   const { path, lesson, index } = found;
 
@@ -35,12 +46,20 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
   const currentProblem = lesson.problems.find((p) => p.id === problemId) ?? lesson.problems.find((p) => !progress.problems[p.id]?.solved) ?? lesson.problems[0];
   const pIndex = lesson.problems.indexOf(currentProblem);
   const nextLesson = path.lessons[index + 1];
+  const allSolved = lesson.problems.every((p) => progress.problems[p.id]?.solved);
+  const showDone = allSolved && !problemId;
+  // dokąd po lekcji: kolejna lekcja → boss → podsumowanie ścieżki → ścieżka
+  const after: { href: string; label: string } = nextLesson
+    ? { href: href({ name: 'lesson', lessonId: nextLesson.id, tab: 'karta' }), label: `Lekcja ${nextLesson.id}: ${nextLesson.title}` }
+    : path.boss && !progress.problems[path.boss.id]?.solved && bossUnlocked(path, progress)
+      ? { href: href({ name: 'boss', pathId: path.id }), label: `Boss: ${path.boss.title}` }
+      : pathComplete(path, progress)
+        ? { href: href({ name: 'summary', pathId: path.id }), label: 'Podsumowanie ścieżki' }
+        : { href: href({ name: 'path', pathId: path.id }), label: `Ścieżka ${path.id}` };
   const nextHref =
     pIndex + 1 < lesson.problems.length
       ? href({ name: 'lesson', lessonId: lesson.id, tab: 'zadania', problemId: lesson.problems[pIndex + 1].id })
-      : nextLesson
-        ? href({ name: 'lesson', lessonId: nextLesson.id, tab: 'karta' })
-        : href({ name: 'path', pathId: path.id });
+      : after.href;
 
   return (
     <div className="lesson-view">
@@ -90,7 +109,7 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
                 const st = progress.problems[p.id];
                 return (
                   <li key={p.id}>
-                    <a className={`problem-link ${p === currentProblem ? 'active' : ''} ${st?.solved ? 'solved' : ''}`} href={href({ name: 'lesson', lessonId: lesson.id, tab: 'zadania', problemId: p.id })}>
+                    <a className={`problem-link ${p === currentProblem && !showDone ? 'active' : ''} ${st?.solved ? 'solved' : ''}`} href={href({ name: 'lesson', lessonId: lesson.id, tab: 'zadania', problemId: p.id })}>
                       <span className="pl-check">{st?.solved ? '✔' : '·'}</span>
                       <span className="pl-title">{p.title}</span>
                       <span className="stars small">{'★'.repeat(p.difficulty)}</span>
@@ -99,7 +118,19 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
                 );
               })}
             </ol>
-            <ProblemSolver key={currentProblem.id} problem={currentProblem} nextHref={nextHref} />
+            {showDone ? (
+              <Window title={`Lekcja ${lesson.id} ukończona`} icon="star" tone="success">
+                <Mascot mood="cheer" size={56}>
+                  Wszystkie zadania tej lekcji ({lesson.problems.length}/{lesson.problems.length}) rozwiązane. Do każdego możesz wrócić z listy obok — Twoje zapytanie się zachowało.
+                </Mascot>
+                <div className="row">
+                  <a className="btn btn-accent" href={after.href}>{after.label} ▶</a>
+                  {after.href !== href({ name: 'path', pathId: path.id }) && <a className="btn" href={href({ name: 'path', pathId: path.id })}>Ścieżka {path.id}</a>}
+                </div>
+              </Window>
+            ) : (
+              <ProblemSolver key={currentProblem.id} problem={currentProblem} nextHref={nextHref} />
+            )}
           </div>
         )}
       </div>
