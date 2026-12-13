@@ -71,3 +71,23 @@ describe('walidacja treści', () => {
     expect(p.task.trim()).not.toBe('');
   });
 });
+
+describe('tabele w zadaniach', () => {
+  it('każde zadanie wskazuje co najmniej jedną istniejącą tabelę', async () => {
+    const { problemTables } = await import('../src/engine/problemTables');
+    const { SCHEMA } = await import('../src/db/schemaInfo');
+    const names = new Set(SCHEMA.map((t) => t.name));
+    for (const path of PATHS) for (const p of [...path.lessons.flatMap((l) => l.problems), ...(path.boss ? [path.boss] : [])]) {
+      const t = problemTables(p);
+      expect(t.length, p.id).toBeGreaterThan(0);
+      for (const name of t) expect(names.has(name), `${p.id}: ${name}`).toBe(true);
+    }
+  });
+  it('wyczytuje tabele z rozwiązania, ignorując teksty i komentarze', async () => {
+    const { problemTables } = await import('../src/engine/problemTables');
+    const p = PATHS[2].boss!;
+    expect(problemTables(p)).toEqual(['receipts']);
+    expect(problemTables({ ...p, solution: "-- stores\nSELECT 'products' FROM receipts r JOIN stores s USING (store_id)" })).toEqual(['receipts', 'stores']);
+    expect(problemTables({ ...p, solution: 'SELECT COUNT(*) AS receipts, EXTRACT(YEAR FROM issued_at) FROM receipt_items i, products AS pr WHERE 1=1' })).toEqual(['receipt_items', 'products']);
+  });
+});

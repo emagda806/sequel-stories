@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { Problem } from '../content/types';
 import { compareResults, type CompareOutcome } from '../engine/compare';
+import { problemTables } from '../engine/problemTables';
+import { SCHEMA } from '../db/schemaInfo';
 import type { QueryResult, RunResponse } from '../engine/types';
 import { db } from '../db/client';
 import { PATHS } from '../content/paths';
@@ -180,6 +182,12 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
       <div className="task">
         <p className="task-label">Zadanie</p>
         <RichText text={problem.task} />
+        <p className="small muted">
+          {problemTables(problem).length > 1 ? 'Tabele' : 'Tabela'}:{' '}
+          {problemTables(problem).map((t, i) => (
+            <span key={t}>{i > 0 && ', '}<code className="inline-code" title={SCHEMA.find((s) => s.name === t)?.description}>{t}</code></span>
+          ))}
+        </p>
         {expectedCols && (
           <p className="small muted">
             Oczekiwane kolumny ({expectedCols.length}): {expectedCols.map((c, i) => <span key={i}>{i > 0 && ', '}<code className="inline-code">{c}</code></span>)}

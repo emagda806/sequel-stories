@@ -97,6 +97,8 @@ export interface Problem {
   /** Komentarz do rozwiązania wzorcowego. */
   solutionNote?: RichText;
   starter?: string;
+  /** Tabele pokazywane przy zadaniu; domyślnie wyczytane z rozwiązania wzorcowego. */
+  tables?: string[];
   boss?: boolean;
   /**
    * Typowe błędne zapytania (pułapki). Test automatyczny sprawdza, że każde z nich
