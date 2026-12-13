@@ -143,4 +143,81 @@ CALCULATE (
 Mediana dni do 2. zakupu := MEDIAN ( customers[days_to_second] )`,
     note: '`PERCENTILE_CONT(0.5) WITHIN GROUP` ↔ `MEDIAN` (albo `MEDIANX` po tabeli). Numerowanie zakupów jest prostsze w SQL — trudną logikę wiersz po wierszu zostaw bazie, a w DAX licz agregaty.',
   },
+  // ------------------------------------------------------------ ścieżka 13
+  'p13.1.1': {
+    code: `Obrót pozycji :=
+SUMX (
+    receipt_items,
+    receipt_items[quantity] * receipt_items[unit_price] - receipt_items[discount_amount]
+)`,
+    note: '`SUM(wyrażenie)` w SQL ↔ iterator `SUMX` w DAX: zwykłe `SUM` przyjmuje tylko kolumnę, więc wyrażenie liczone wiersz po wierszu wymaga wersji z X.',
+  },
+  'p13.1.2': {
+    code: `Udział skumulowany % :=
+VAR obrot = [Obrót pozycji]
+VAR wyzej =
+    FILTER ( ALLSELECTED ( products[product_id] ), [Obrót pozycji] >= obrot )
+RETURN
+    DIVIDE ( SUMX ( wyzej, [Obrót pozycji] ), CALCULATE ( [Obrót pozycji], ALLSELECTED ( products ) ) )`,
+    note: '`SUM(…) OVER (ORDER BY revenue DESC)` ↔ suma po produktach z obrotem nie mniejszym niż bieżący. Warunek `>=` traktuje remisy jak ramka RANGE — w DAX nie ma prostego drugiego klucza sortowania.',
+  },
+  'p13.1.3': {
+    code: `-- kolumny wyliczane w products
+Obrót 12m =
+    CALCULATE ( [Obrót pozycji], receipts[issued_at] >= DATE ( 2025, 7, 1 ) )
+Klasa ABC =
+VAR obrot = products[Obrót 12m]
+VAR cum =
+    DIVIDE (
+        SUMX ( FILTER ( products, products[Obrót 12m] >= obrot ), products[Obrót 12m] ),
+        SUM ( products[Obrót 12m] )
+    )
+RETURN
+    SWITCH ( TRUE (), cum <= 0.8, "A", cum <= 0.95, "B", "C" )`,
+    note: 'Klasa ABC to cecha produktu, więc kolumna. Liczy się ją raz przy odświeżeniu — dlatego wiele zespołów liczy ją w SQL (widok) i do Power BI wczytuje gotową.',
+  },
+  'p13.2.2': {
+    code: `-- tabela par z widoku SQL: category_a, category_b, together, receipts_a, receipts_b
+Lift :=
+DIVIDE (
+    SUM ( pairs[together] ) * [Paragony],
+    SUM ( pairs[receipts_a] ) * SUM ( pairs[receipts_b] )
+)`,
+    note: 'Self-join „paragon z samym sobą” w DAX jest kosztowny i nieczytelny. Analizę koszyka licz w SQL, a w Power BI pokazuj gotową tabelę par — to typowy podział pracy.',
+  },
+  'p13.3.2': {
+    code: `Sztuki dziennie :=
+DIVIDE ( SUM ( receipt_items[quantity] ), COUNTROWS ( 'Calendar' ) )
+
+Sztuki dziennie (baza 28 dni) :=
+CALCULATE (
+    [Sztuki dziennie],
+    DATESINPERIOD ( 'Calendar'[Date], MIN ( 'Calendar'[Date] ) - 1, -28, DAY )
+)
+
+Uplift := DIVIDE ( [Sztuki dziennie], [Sztuki dziennie (baza 28 dni)] )`,
+    note: 'Okno „28 dni przed” ↔ `DATESINPERIOD` liczone od dnia przed początkiem zaznaczonego okresu. Produkt i daty promocji przychodzą z fragmentatorów. `DIVIDE` daje pustą wartość przy zerowej bazie, jak `NULLIF`.',
+  },
+  'p13.4.1': {
+    code: `Udział marki własnej % :=
+DIVIDE (
+    CALCULATE ( [Obrót pozycji], products[brand] = "Marka Truskaweczka" ),
+    [Obrót pozycji]
+)`,
+    note: '`SUM(…) FILTER (WHERE brand = …) / SUM(…)` ↔ `CALCULATE` z filtrem w liczniku. Kwartały dostarcza oś wykresu z tabeli dat.',
+  },
+  'p13.4.3': {
+    code: `-- kolumny wyliczane w products
+Cena netto = products[list_price] / ( 1 + products[vat_rate] )
+Koszt =
+    CALCULATE (
+        MIN ( contracts[unit_price] ),
+        contracts[valid_from] <= DATE ( 2026, 6, 30 ),
+        contracts[valid_to] >= DATE ( 2026, 6, 30 )
+    )
+Marża % = IF ( NOT ISBLANK ( products[Koszt] ), 1 - DIVIDE ( products[Koszt], products[Cena netto] ) )
+
+Średnia marża := AVERAGE ( products[Marża %] )`,
+    note: 'Marża produktu to kolumna (cecha produktu), średnia marża grupy — miara. `ISBLANK` pilnuje produktów bez umowy, jak LEFT JOIN z NULL-em w SQL.',
+  },
 };
