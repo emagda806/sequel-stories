@@ -1,0 +1,207 @@
+import type { Lesson } from '../types';
+
+export const lesson52: Lesson = {
+  id: '5.2',
+  title: 'Podzapytania skorelowane',
+  summary: 'Podzapytanie liczone dla każdego wiersza: EXISTS, porównanie z własną grupą, najlepszy w grupie.',
+  sprite: 'magnifier',
+  card: {
+    intro:
+      'Podzapytanie **skorelowane** odwołuje się do kolumny zapytania zewnętrznego. Nie da się go uruchomić samodzielnie: dla każdego wiersza na zewnątrz liczy się od nowa, z jego wartościami. Dzięki temu porównasz produkt ze średnią **jego** kategorii albo sprawdzisz, czy **ten** klient coś kupił.',
+    blocks: [
+      { kind: 'syntax', code: 'SELECT …\nFROM tabela AS t\nWHERE kolumna > (SELECT AVG(kolumna) FROM tabela AS t2 WHERE t2.grupa = t.grupa);\n\nWHERE EXISTS     (SELECT 1 FROM b WHERE b.klucz = t.klucz)\nWHERE NOT EXISTS (SELECT 1 FROM b WHERE b.klucz = t.klucz)' },
+      {
+        kind: 'example',
+        title: 'Droższe niż średnia własnej kategorii',
+        sql: 'SELECT p.product_id, p.name, p.category_id, p.list_price\nFROM products AS p\nWHERE p.list_price > (\n  SELECT AVG(p2.list_price)\n  FROM products AS p2\n  WHERE p2.category_id = p.category_id\n);',
+        note: 'Ta sama tabela występuje dwa razy, więc aliasy `p` i `p2` są obowiązkowe. Bez nich `category_id = category_id` byłoby zawsze prawdą.',
+      },
+      {
+        kind: 'example',
+        title: 'EXISTS: klienci, którzy wykorzystali kupon',
+        sql: 'SELECT c.customer_id, c.first_name, c.last_name\nFROM customers AS c\nWHERE EXISTS (\n  SELECT 1\n  FROM coupons AS k\n  WHERE k.customer_id = c.customer_id\n    AND k.used_receipt_id IS NOT NULL\n);',
+        note: 'EXISTS pyta tylko „czy jest choć jeden wiersz”. Co stoi w SELECT podzapytania, nie ma znaczenia — zwyczajowo `SELECT 1`.',
+      },
+      {
+        kind: 'example',
+        title: 'Najdroższy w każdej kategorii',
+        sql: 'SELECT p.category_id, p.name, p.list_price\nFROM products AS p\nWHERE p.list_price = (\n  SELECT MAX(p2.list_price)\n  FROM products AS p2\n  WHERE p2.category_id = p.category_id\n)\nORDER BY p.category_id;',
+        note: '„Najlepszy w grupie” bez funkcji okna. Przy remisie zwróci wszystkich zwycięzców — sprawdź kategorię 52 (Soki).',
+      },
+      {
+        kind: 'example',
+        title: 'Skorelowany skalar w SELECT: ostatni zakup',
+        sql: 'SELECT l.card_id,\n       (SELECT MAX(r.issued_at) FROM receipts AS r WHERE r.card_id = l.card_id) AS last_purchase\nFROM loyalty_cards AS l;',
+        note: 'Karta bez paragonów dostaje NULL — tak jak w LEFT JOIN.',
+      },
+      {
+        kind: 'why',
+        title: 'Skorelowane czy zwykłe?',
+        text: 'Zaznacz samo podzapytanie i spróbuj je uruchomić. Jeśli działa — jest zwykłe i liczy się raz. Jeśli zgłasza błąd o nieznanej kolumnie `p.category_id` — jest skorelowane. Postgres często zamienia je wewnętrznie na JOIN, więc nie musi być wolne, ale na dużych tabelach warto to sprawdzić w EXPLAIN (ścieżka 10).',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Kolumna bez aliasu w podzapytaniu najpierw szukana jest **w środku**, a dopiero potem na zewnątrz. `WHERE category_id = category_id` w podzapytaniu porównuje `p2` z samym sobą, więc korelacji nie ma i wynik jest błędny bez żadnego komunikatu.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Warunek na NULL: produkt bez kategorii (`category_id IS NULL`) nigdy nie znajdzie „swojej” grupy, bo `NULL = NULL` nie jest prawdą. Taki produkt po prostu wypada z wyniku.',
+      },
+    ],
+  },
+  quiz: [
+    {
+      id: 'q5.2.1',
+      kind: 'choice',
+      prompt: 'Które podzapytanie jest **skorelowane**?',
+      options: [
+        { text: '`(SELECT AVG(p2.list_price) FROM products p2 WHERE p2.category_id = p.category_id)`', correct: true, why: 'Odwołuje się do `p` z zapytania zewnętrznego.' },
+        { text: '`(SELECT AVG(list_price) FROM products)`', why: 'Nie zależy od wiersza zewnętrznego — liczy się raz.' },
+        { text: "`(SELECT supplier_id FROM suppliers WHERE city = 'Łódź')`", why: 'Stała lista, bez odwołań na zewnątrz.' },
+      ],
+      explanation: 'Skorelowane = używa kolumny z zewnętrznego zapytania.',
+    },
+    {
+      id: 'q5.2.2',
+      kind: 'gap',
+      prompt: 'Uzupełnij: klienci, którzy mają co najmniej jeden **niewykorzystany** kupon.',
+      template: 'SELECT c.customer_id\nFROM customers c\nWHERE {{0}} (\n  SELECT 1 FROM coupons k\n  WHERE k.customer_id = {{1}}\n    AND k.used_receipt_id IS NULL\n);',
+      gaps: [
+        { options: ['EXISTS', 'IN', 'ANY'], answer: 'EXISTS', why: { IN: 'IN potrzebuje kolumny po lewej: `c.customer_id IN (…)`.', ANY: 'ANY stoi po operatorze porównania, np. `= ANY (…)`.' } },
+        { options: ['c.customer_id', 'k.customer_id', 'customer_id'], answer: 'c.customer_id', why: { 'k.customer_id': 'Porównanie kolumny z samą sobą — zawsze prawda, brak korelacji.', customer_id: 'Bez aliasu Postgres weźmie kolumnę z `coupons` — też porównanie z samym sobą.' } },
+      ],
+      explanation: 'Korelacja to warunek łączący wiersz podzapytania z wierszem zewnętrznym.',
+    },
+    {
+      id: 'q5.2.3',
+      kind: 'bug',
+      prompt: 'Zapytanie miało zwrócić produkty droższe niż średnia **ich kategorii**, a zwraca te droższe niż średnia całego sklepu. Gdzie błąd?',
+      fragments: ['SELECT p.name\nFROM products p', '\nWHERE p.list_price > (', '\n  SELECT AVG(p2.list_price) FROM products p2', '\n  WHERE p2.category_id = category_id', '\n);'],
+      bugIndex: 3,
+      fixedSql: 'SELECT p.name\nFROM products p\nWHERE p.list_price > (\n  SELECT AVG(p2.list_price) FROM products p2\n  WHERE p2.category_id = p.category_id\n);',
+      explanation: 'Gołe `category_id` w podzapytaniu oznacza `p2.category_id`. Warunek jest wtedy prawdziwy dla każdego produktu z kategorią i korelacja znika.',
+    },
+    {
+      id: 'q5.2.4',
+      kind: 'choice',
+      prompt: 'Co zwraca `EXISTS (SELECT NULL FROM coupons WHERE customer_id = c.customer_id)` dla klienta z jednym kuponem?',
+      options: [
+        { text: 'TRUE', correct: true, why: 'EXISTS sprawdza tylko, czy jest wiersz. Wartość w SELECT jest ignorowana.' },
+        { text: 'NULL', why: 'NULL w SELECT nie ma znaczenia — wiersz istnieje.' },
+        { text: 'FALSE', why: 'Wiersz istnieje, więc TRUE.' },
+      ],
+      explanation: 'EXISTS zwraca zawsze TRUE albo FALSE, nigdy NULL. Dlatego NOT EXISTS jest bezpieczny.',
+    },
+    {
+      id: 'q5.2.5',
+      kind: 'choice',
+      prompt: 'Najdroższy produkt w kategorii przez `list_price = (SELECT MAX(…) … WHERE p2.category_id = p.category_id)`. Co, jeśli dwa produkty mają tę samą najwyższą cenę?',
+      options: [
+        { text: 'Zwróci oba.', correct: true, why: 'Oba spełniają warunek równości z maksimum.' },
+        { text: 'Zwróci losowy jeden.', why: 'Warunek jest deterministyczny — wszystkie równe MAX przechodzą.' },
+        { text: 'Błąd: more than one row.', why: 'Podzapytanie zwraca jeden wiersz (MAX). Wiele wierszy jest dopiero w wyniku zewnętrznym.' },
+      ],
+      explanation: 'Gdy potrzebny jest dokładnie jeden wiersz na grupę, w ścieżce 6 użyjesz ROW_NUMBER().',
+    },
+    {
+      id: 'q5.2.6',
+      kind: 'choice',
+      multiple: true,
+      prompt: 'Które zapisy zwrócą klientów **bez** żadnego kuponu? Zaznacz wszystkie.',
+      options: [
+        { text: '`WHERE NOT EXISTS (SELECT 1 FROM coupons k WHERE k.customer_id = c.customer_id)`', correct: true, why: 'Anti join przez NOT EXISTS.' },
+        { text: '`LEFT JOIN coupons k ON k.customer_id = c.customer_id WHERE k.coupon_id IS NULL`', correct: true, why: 'Anti join przez LEFT JOIN (lekcja 4.4).' },
+        { text: '`WHERE c.customer_id NOT IN (SELECT customer_id FROM coupons)`', correct: true, why: 'Tu bezpieczne: `coupons.customer_id` jest NOT NULL.' },
+        { text: '`WHERE NOT EXISTS (SELECT 1 FROM coupons k)`', why: 'Brak korelacji: kupony istnieją, więc NOT EXISTS jest fałszem dla każdego klienta.' },
+      ],
+      explanation: 'Bez warunku korelacji EXISTS pyta o całą tabelę, a nie o tego klienta.',
+    },
+    {
+      id: 'q5.2.7',
+      kind: 'choice',
+      prompt: 'Skorelowany skalar `(SELECT MAX(r.issued_at) FROM receipts r WHERE r.card_id = l.card_id)` dla karty bez paragonów zwraca:',
+      options: [
+        { text: 'NULL', correct: true, why: 'MAX z pustego zbioru to NULL. Wiersz karty zostaje.' },
+        { text: 'Kartę pomija.', why: 'Podzapytanie w SELECT nie filtruje wierszy.' },
+        { text: '0', why: 'MAX nie zamienia braku na zero. Do tego służy COALESCE.' },
+      ],
+      explanation: 'Skalar w SELECT działa jak LEFT JOIN z agregatem — brak pary daje NULL.',
+    },
+    {
+      id: 'q5.2.8',
+      kind: 'order',
+      prompt: 'Ułóż, jak Postgres logicznie liczy `WHERE p.list_price > (SELECT AVG(p2.list_price) … WHERE p2.category_id = p.category_id)`.',
+      items: [
+        'Bierze kolejny wiersz produktu p',
+        'Podstawia jego category_id do podzapytania',
+        'Liczy średnią cenę tej kategorii',
+        'Porównuje cenę produktu ze średnią i zostawia go albo odrzuca',
+      ],
+      explanation: 'Tak wygląda model myślowy. W praktyce planer może to policzyć sprytniej, ale wynik jest ten sam.',
+    },
+  ],
+  problems: [
+    {
+      id: 'p5.2.1',
+      title: 'Drożej niż sąsiedzi z półki',
+      difficulty: 1,
+      story: 'Dział cen sprawdza, które produkty wyróżniają się ceną na tle swojej kategorii.',
+      task: 'Zwróć **product_id**, **name**, **category_id** i **list_price** produktów, których cena jest **większa niż średnia cena w ich kategorii**. Tabela: `products`.',
+      hints: ['Dwa aliasy tej samej tabeli: `products AS p` na zewnątrz i `products AS p2` w podzapytaniu.', 'Korelacja: `WHERE p2.category_id = p.category_id`.'],
+      solution: 'SELECT p.product_id, p.name, p.category_id, p.list_price\nFROM products AS p\nWHERE p.list_price > (\n  SELECT AVG(p2.list_price)\n  FROM products AS p2\n  WHERE p2.category_id = p.category_id\n);',
+      ordered: false,
+      wrongSolutions: [
+        'SELECT p.product_id, p.name, p.category_id, p.list_price FROM products p WHERE p.list_price > (SELECT AVG(p2.list_price) FROM products p2 WHERE p2.category_id = category_id);',
+        'SELECT p.product_id, p.name, p.category_id, p.list_price FROM products p WHERE p.list_price > (SELECT AVG(list_price) FROM products);',
+      ],
+    },
+    {
+      id: 'p5.2.2',
+      title: 'Najdroższy na półce',
+      difficulty: 2,
+      story: 'Do gazetki trafi najdroższy produkt z każdej kategorii.',
+      task: 'Dla każdej kategorii zwróć produkty o **najwyższej** `list_price` w tej kategorii: **category_id**, **product_id**, **name**, **list_price**. Przy remisie zwróć wszystkie równe. Pomiń produkty bez kategorii. Posortuj po `category_id`, potem po `product_id`. Tabela: `products`.',
+      hints: ['`WHERE p.list_price = (SELECT MAX(p2.list_price) FROM products p2 WHERE …)`', 'Produkty z `category_id IS NULL` wypadną same — porównanie z NULL nie jest prawdą.'],
+      solution: 'SELECT p.category_id, p.product_id, p.name, p.list_price\nFROM products AS p\nWHERE p.list_price = (\n  SELECT MAX(p2.list_price)\n  FROM products AS p2\n  WHERE p2.category_id = p.category_id\n)\nORDER BY p.category_id, p.product_id;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT category_id, MAX(product_id) AS product_id, MAX(name) AS name, MAX(list_price) AS list_price FROM products WHERE category_id IS NOT NULL GROUP BY category_id ORDER BY category_id;',
+        'SELECT p.category_id, p.product_id, p.name, p.list_price FROM products p WHERE p.list_price = (SELECT MAX(list_price) FROM products) ORDER BY p.category_id, p.product_id;',
+      ],
+      solutionNote: '`MAX(name)` przy GROUP BY daje alfabetycznie ostatnią nazwę, a nie nazwę najdroższego produktu — to częsty błąd na rozmowach.',
+    },
+    {
+      id: 'p5.2.3',
+      title: 'Karta w szufladzie',
+      difficulty: 2,
+      story: 'Program lojalnościowy szuka klientów, którzy mają kartę, ale w 2026 roku ani razu nie zrobili z nią zakupów.',
+      task: "Zwróć **customer_id**, **first_name** i **last_name** klientów, którzy mają **co najmniej jedną** kartę lojalnościową i **nie mają** żadnego paragonu z 2026 roku (`issued_at` od 1 stycznia 2026) zapłaconego którąkolwiek ze swoich kart. Tabele: `customers`, `loyalty_cards`, `receipts`.",
+      hints: [
+        'Dwa warunki: `EXISTS (… loyalty_cards …)` i `NOT EXISTS (…)`.',
+        'W NOT EXISTS połącz karty z paragonami: `FROM loyalty_cards l JOIN receipts r ON r.card_id = l.card_id WHERE l.customer_id = c.customer_id AND r.issued_at >= …`.',
+      ],
+      solution: "SELECT c.customer_id, c.first_name, c.last_name\nFROM customers AS c\nWHERE EXISTS (\n  SELECT 1 FROM loyalty_cards AS l WHERE l.customer_id = c.customer_id\n)\nAND NOT EXISTS (\n  SELECT 1\n  FROM loyalty_cards AS l\n  JOIN receipts AS r ON r.card_id = l.card_id\n  WHERE l.customer_id = c.customer_id\n    AND r.issued_at >= '2026-01-01'\n);",
+      ordered: false,
+      wrongSolutions: [
+        "SELECT c.customer_id, c.first_name, c.last_name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM loyalty_cards l JOIN receipts r ON r.card_id = l.card_id WHERE l.customer_id = c.customer_id AND r.issued_at >= '2026-01-01');",
+        "SELECT DISTINCT c.customer_id, c.first_name, c.last_name FROM customers c JOIN loyalty_cards l ON l.customer_id = c.customer_id WHERE NOT EXISTS (SELECT 1 FROM receipts r WHERE r.card_id = l.card_id AND r.issued_at >= '2026-01-01');",
+      ],
+      solutionNote: 'Druga pułapka sprawdza karty pojedynczo: klient z dwiema kartami, z których jedna leży w szufladzie, trafiłby na listę, choć robi zakupy drugą.',
+    },
+    {
+      id: 'p5.2.4',
+      title: 'Ostatni paragon dnia',
+      difficulty: 3,
+      story: 'Audyt kas: dla każdego sklepu trzeba odnaleźć ostatni paragon wystawiony w całej historii danych.',
+      task: 'Zwróć **store_id**, **receipt_id**, **issued_at** i **total_amount** paragonu z **najpóźniejszym** `issued_at` w każdym sklepie. Posortuj po `store_id`. Tabela: `receipts`.',
+      hints: ['Porównaj `issued_at` z maksimum tego samego sklepu w podzapytaniu skorelowanym.', '`WHERE r.issued_at = (SELECT MAX(r2.issued_at) FROM receipts r2 WHERE r2.store_id = r.store_id)`'],
+      solution: 'SELECT r.store_id, r.receipt_id, r.issued_at, r.total_amount\nFROM receipts AS r\nWHERE r.issued_at = (\n  SELECT MAX(r2.issued_at)\n  FROM receipts AS r2\n  WHERE r2.store_id = r.store_id\n)\nORDER BY r.store_id;',
+      ordered: true,
+      wrongSolutions: [
+        'SELECT store_id, MAX(receipt_id) AS receipt_id, MAX(issued_at) AS issued_at, MAX(total_amount) AS total_amount FROM receipts GROUP BY store_id ORDER BY store_id;',
+        'SELECT r.store_id, r.receipt_id, r.issued_at, r.total_amount FROM receipts r WHERE r.issued_at = (SELECT MAX(issued_at) FROM receipts) ORDER BY r.store_id;',
+      ],
+      solutionNote: 'GROUP BY z kilkoma MAX bierze maksimum każdej kolumny osobno, więc składa „paragon”, który nie istnieje.',
+    },
+  ],
+};
