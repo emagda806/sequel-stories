@@ -5,7 +5,8 @@ import { checkAnswer, quizScore, seededShuffle } from '../engine/quiz';
 import { recordQuiz, useProgress, XP } from '../state/progress';
 import { RichText } from '../ui/RichText';
 import { navigate } from '../ui/router';
-import { Sprite } from '../ui/Sprite';
+import { Burst } from '../ui/Burst';
+import { Mascot } from '../ui/Mascot';
 
 const KIND_LABEL: Record<Question['kind'], string> = {
   choice: 'Wybór',
@@ -197,6 +198,10 @@ function toAnswer(q: Question, d: Draft): Answer | null {
   }
 }
 
+/** Komentarze Tosi — znak ✔/✖ zostaje, żeby wynik nie zależał tylko od koloru. */
+const CHEERS = ['✔ Dobrze! Tak trzymać!', '✔ Brawo, dokładnie tak!', '✔ Super, to się zgadza!'];
+const OOPS = ['✖ Ojej, nie tym razem.', '✖ Prawie… zerknij, dlaczego.', '✖ Ups! Zobaczmy, co tu się dzieje.'];
+
 export function QuizView({ lesson }: { lesson: Lesson }) {
   const progress = useProgress();
   const [index, setIndex] = useState(0);
@@ -213,14 +218,18 @@ export function QuizView({ lesson }: { lesson: Lesson }) {
     const s = quizScore(results);
     return (
       <div className={`quiz-summary ${s.passed ? 'passed' : 'failed'}`}>
-        <Sprite name={s.passed ? 'star' : 'crate'} size={64} />
         <h2 className="pixel-title">{s.passed ? 'Quiz zaliczony!' : 'Jeszcze nie tym razem'}</h2>
         <p className="big">{s.correct} / {s.total} ({Math.round((s.correct / s.total) * 100)}%)</p>
-        <p>
-          {s.passed
-            ? finished.firstPass ? `+${XP.quiz} XP · Zadania odblokowane!` : 'Zadania są odblokowane.'
-            : `Do zaliczenia potrzeba ${Math.ceil(QUIZ_PASS_RATIO * s.total)} poprawnych odpowiedzi. Wróć do karty składni i spróbuj ponownie.`}
-        </p>
+        <div className="quiz-feedback">
+          {s.passed && <Burst />}
+          <Mascot mood={s.passed ? 'cheer' : 'think'} live>
+            <p>
+              {s.passed
+                ? finished.firstPass ? `Świetnie Ci poszło! +${XP.quiz} XP i zadania na prawdziwej bazie są odblokowane.` : 'Zadania są odblokowane — możesz od razu do nich wrócić.'
+                : `Do zaliczenia potrzeba ${Math.ceil(QUIZ_PASS_RATIO * s.total)} poprawnych odpowiedzi. Zajrzyjmy jeszcze raz do karty składni i spróbujmy ponownie.`}
+            </p>
+          </Mascot>
+        </div>
         <div className="row center">
           {s.passed || prev?.passed ? (
             <button className="btn btn-accent" onClick={() => navigate({ name: 'lesson', lessonId: lesson.id, tab: 'zadania' })}>Do zadań ▶</button>
@@ -275,9 +284,12 @@ export function QuizView({ lesson }: { lesson: Lesson }) {
       </div>
 
       {revealed && (
-        <div className={`feedback ${correct ? 'feedback-ok' : 'feedback-bad'}`} role="status">
-          <p className="feedback-title">{correct ? '✔ Dobrze!' : '✖ Niestety nie.'}</p>
-          <RichText text={q.explanation} />
+        <div key={`fb-${index}`} className="quiz-feedback">
+          {correct && <Burst />}
+          <Mascot mood={correct ? 'cheer' : 'oops'} live>
+            <p className="bubble-title">{correct ? CHEERS[index % CHEERS.length] : OOPS[index % OOPS.length]}</p>
+            <RichText text={q.explanation} />
+          </Mascot>
         </div>
       )}
 

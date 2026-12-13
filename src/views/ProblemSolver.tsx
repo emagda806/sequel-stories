@@ -7,6 +7,8 @@ import { patchProblem, problemXp, useProgress, XP } from '../state/progress';
 import { useLocalState, useRunner } from '../ui/hooks';
 import { RichText } from '../ui/RichText';
 import { DataTable, ErrorBox, plural, RunOutput } from '../ui/ResultTable';
+import { Burst } from '../ui/Burst';
+import { Mascot, MascotSprite, type MascotMood } from '../ui/Mascot';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
 
@@ -24,6 +26,19 @@ async function expectedFor(p: Problem): Promise<QueryResult | null> {
 }
 
 type Verdict = { response: RunResponse; outcome: CompareOutcome | null; expected: QueryResult | null };
+
+/** Krótki komentarz Tosi nad szczegółami werdyktu. */
+function verdictComment(v: Verdict): { mood: MascotMood; text: string } | null {
+  if (!v.response.ok) return { mood: 'oops', text: 'Baza nie zrozumiała tego zapytania. Komunikat poniżej podpowie, gdzie szukać.' };
+  const o = v.outcome;
+  if (!o || o.ok) return null;
+  switch (o.kind) {
+    case 'no-result': return { mood: 'think', text: 'Potrzebuję tabelki z wynikami — zacznij od SELECT.' };
+    case 'columns': return { mood: 'oops', text: 'Ups, tabelka ma inny kształt. Policzmy kolumny jeszcze raz.' };
+    case 'order': return { mood: 'think', text: 'Prawie! Towar się zgadza, tylko stoi w złej kolejności na półce.' };
+    case 'rows': return { mood: 'oops', text: 'Coś się nie zgadza na paragonie. Sprawdź poniżej, których wierszy brakuje, a których jest za dużo.' };
+  }
+}
 
 function VerdictView({ v, sql }: { v: Verdict; sql: string }) {
   if (!v.response.ok) return <ErrorBox error={v.response.error} sql={sql} />;
@@ -169,10 +184,10 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
         <button className="btn" onClick={exec} disabled={running}>▶ Uruchom</button>
         <button className="btn btn-accent" onClick={check} disabled={running}>{running ? 'Sprawdzam…' : '✔ Sprawdź'}</button>
         <button className="btn" onClick={() => setHintsShown(Math.max(hintsShown, 0) + 1)} disabled={hintsShown >= hintsAvailable}>
-          💡 Podpowiedź {Math.min(hintsShown, problem.hints.length)}/{problem.hints.length}
+          <Sprite name="sparkle" size={18} /> Podpowiedź {Math.min(hintsShown, problem.hints.length)}/{problem.hints.length}
         </button>
         <button className="btn" onClick={reveal} disabled={!canReveal} title={canReveal ? '' : `Dostępne po ${ATTEMPTS_FOR_SOLUTION} nieudanych próbach`}>
-          {canReveal ? '📜 Rozwiązanie' : `🔒 Rozwiązanie (${attempts}/${ATTEMPTS_FOR_SOLUTION})`}
+          <Sprite name={canReveal ? 'scroll' : 'lock'} size={18} /> {canReveal ? 'Rozwiązanie' : `Rozwiązanie (${attempts}/${ATTEMPTS_FOR_SOLUTION})`}
         </button>
         <span className="muted small">Ctrl/⌘+Enter = uruchom</span>
       </div>
@@ -188,7 +203,7 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
 
       {justSolved !== null && (
         <div className="verdict verdict-ok" role="status">
-          <Sprite name={problem.boss ? 'star' : 'coin'} size={40} />
+          <span className="verdict-mascot"><MascotSprite mood="cheer" size={64} /><Burst /></span>
           <div>
             <p className="verdict-title">✔ {problem.boss ? 'Boss pokonany!' : 'Rozwiązane!'} {justSolved > 0 && `+${justSolved} XP`}</p>
             <p>Wynik zgadza się z rozwiązaniem wzorcowym.</p>
@@ -199,7 +214,15 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
           </div>
         </div>
       )}
-      {verdict && !verdict.outcome?.ok && <VerdictView v={verdict} sql={sql} />}
+      {verdict && !verdict.outcome?.ok && (() => {
+        const c = verdictComment(verdict);
+        return (
+          <>
+            {c && <Mascot key={attempts} mood={c.mood} size={56} live>{c.text}</Mascot>}
+            <VerdictView v={verdict} sql={sql} />
+          </>
+        );
+      })()}
       {verdict?.response.ok && verdict.response.result && !verdict.outcome?.ok && (
         <details className="your-result">
           <summary>Twój wynik ({verdict.response.result.rows.length} {plural(verdict.response.result.rows.length, 'wiersz', 'wiersze', 'wierszy')})</summary>

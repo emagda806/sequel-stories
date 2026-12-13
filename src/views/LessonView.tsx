@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { findLesson } from '../content/paths';
 import { QUIZ_PASS_RATIO } from '../content/types';
 import { lessonUnlocked, problemsUnlocked, useProgress } from '../state/progress';
@@ -24,10 +25,10 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
   }
 
   const unlocked = problemsUnlocked(lesson, progress);
-  const tabs: { id: typeof tab; label: string; locked?: boolean }[] = [
+  const tabs: { id: typeof tab; label: ReactNode; locked?: boolean }[] = [
     { id: 'karta', label: '① Karta składni' },
     { id: 'quiz', label: '② Quiz' },
-    { id: 'zadania', label: unlocked ? '③ Zadania' : '🔒 ③ Zadania', locked: !unlocked },
+    { id: 'zadania', label: unlocked ? '③ Zadania' : <><Sprite name="lock" size={16} /> ③ Zadania</>, locked: !unlocked },
   ];
 
   const currentProblem = lesson.problems.find((p) => p.id === problemId) ?? lesson.problems.find((p) => !progress.problems[p.id]?.solved) ?? lesson.problems[0];
@@ -46,7 +47,7 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
         <a href="#/">Mapa</a> › <a href={href({ name: 'path', pathId: path.id })}>Ścieżka {path.id}</a> › Lekcja {lesson.id}
       </nav>
       <div className="lesson-header">
-        <Sprite name={lesson.sprite} size={40} />
+        <span className="lesson-icon"><Sprite name={lesson.sprite} size={40} /></span>
         <h1 className="pixel-title">{lesson.id} {lesson.title}</h1>
       </div>
       <div className="tabs" role="tablist">

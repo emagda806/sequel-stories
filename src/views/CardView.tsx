@@ -6,6 +6,7 @@ import { useRunner } from '../ui/hooks';
 import { RichText } from '../ui/RichText';
 import { RunOutput } from '../ui/ResultTable';
 import { href, navigate } from '../ui/router';
+import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
 
 function Example({ block }: { block: Extract<CardBlock, { kind: 'example' }> }) {
@@ -39,14 +40,14 @@ function Block({ block }: { block: CardBlock }) {
     case 'why':
       return (
         <div className="callout callout-why">
-          <p className="callout-title">💡 {block.title ?? 'Dlaczego tak działa?'}</p>
+          <p className="callout-title"><Sprite name="sparkle" size={22} /> {block.title ?? 'Dlaczego tak działa?'}</p>
           <RichText text={block.text} />
         </div>
       );
     case 'pitfall':
       return (
         <div className="callout callout-pitfall">
-          <p className="callout-title">⚠ Pułapka</p>
+          <p className="callout-title"><Sprite name="lemon" size={22} /> Pułapka</p>
           <RichText text={block.text} />
         </div>
       );
