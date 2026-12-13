@@ -4,8 +4,9 @@ import { path02 } from './path-02';
 import { path03 } from './path-03';
 import { path04 } from './path-04';
 import { path05 } from './path-05';
+import { path06 } from './path-06';
 
-/** Ścieżki 6–10 są zapowiedziane — treści dojdą w kolejnych etapach. */
+/** Ścieżki 7–10 są zapowiedziane — treści dojdą w kolejnych etapach. */
 const planned = (id: number, title: string, subtitle: string, sprite: Path['sprite'], badge: string, plannedLessons: string[]): Path => ({
   id, title, subtitle, sprite, badge: { name: badge, description: `Ukończona ścieżka ${id}: ${title}.` }, lessons: [], plannedLessons,
 });
@@ -16,7 +17,7 @@ export const PATHS: Path[] = [
   path03,
   path04,
   path05,
-  planned(6, 'Funkcje okna', 'ROW_NUMBER, RANK, LAG/LEAD, sumy narastające, ramki', 'milk', 'Władca Okien', ['OVER i PARTITION BY', 'Rankingi', 'LAG / LEAD', 'Sumy narastające i ramki', 'FIRST_VALUE, NTILE, udziały']),
+  path06,
   planned(7, 'Operacje na zbiorach', 'UNION, UNION ALL, INTERSECT, EXCEPT', 'dango', 'Teoretyk Zbiorów', ['UNION vs UNION ALL', 'INTERSECT i EXCEPT']),
   planned(8, 'Jakość danych', 'Wyrażenia regularne, duplikaty, rozbieżności, spójność', 'egg', 'Detektyw Danych', ['Wyrażenia regularne', 'Duplikaty', 'Rozbieżności między tabelami', 'Spójność danych']),
   planned(9, 'DDL i DML', 'CREATE TABLE, klucze, INSERT/UPDATE/DELETE, transakcje', 'carrot', 'Budowniczy Tabel', ['CREATE TABLE i klucze', 'INSERT / UPDATE / DELETE', 'Transakcje i upsert']),
