@@ -283,17 +283,6 @@ code, pre, .mono, .cm-editor { font-family: var(--font-mono); font-variant-ligat
   background-position: 0 0, 32px 32px, 0 0, 0 0;
   box-shadow: var(--frame), inset 0 0 0 6px var(--paper), 0 10px 0 0 var(--shadow);
 }
-/* regał na środku alejki (klasy aisle-*, bo shelf-* ma Gablota) */
-.aisle-shelf {
-  position: absolute; left: 19%; right: 19%; top: 39%; height: 16%; min-height: 84px;
-  display: flex; flex-direction: column; justify-content: space-evenly;
-  padding: 6px 10px; background: var(--lav-light);
-  box-shadow: var(--frame), inset 0 6px 0 0 var(--lavender), 0 8px 0 0 var(--shadow-lav);
-}
-.aisle-row { position: relative; }
-.aisle-goods { display: flex; justify-content: space-around; overflow: hidden; height: 28px; padding: 0 4px; }
-.aisle-board { position: relative; height: 8px; background: #f2c29b; box-shadow: 0 2px 0 0 #c98b66, 0 -2px 0 0 var(--ink) inset; }
-.aisle-tag { position: absolute; top: 3px; width: 14px; height: 9px; background: var(--butter); box-shadow: var(--frame-thin); }
 .map-path { position: absolute; inset: 0; width: 100%; height: 100%; }
 .map-path polyline { fill: none; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
 .map-path .road-edge { stroke: var(--paper); stroke-width: 20px; }
@@ -636,7 +625,7 @@ details.option-why summary { cursor: pointer; }
   .level-actions { grid-column: 1 / -1; justify-content: flex-start; max-width: none; }
   .xp { margin-left: 0; }
   .map-board { aspect-ratio: auto; min-height: 0; display: flex; flex-direction: column; gap: 26px; padding: 28px 16px; }
-  .map-path, .map-decor, .aisle-shelf { display: none; }
+  .map-path, .map-decor { display: none; }
   .map-hello-shop { display: none; }
   .map-hello .mascot { margin-left: 0; }
   .node-num::before, .node-num::after { display: none; }
