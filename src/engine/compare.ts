@@ -5,6 +5,7 @@ import { NUMERIC_TYPES, PG, type QueryResult } from './types';
  *  - liczby (int, numeric, float) → zaokrąglone do 2 miejsc, np. 5 i 5.00 są równe,
  *  - boolean → 'true' / 'false',
  *  - NULL → null,
+ *  - znacznik czasu o północy → sama data (2025-07-01 00:00:00 == 2025-07-01),
  *  - reszta (tekst, daty, znaczniki czasu) → tekst w formacie Postgresa (daty ISO).
  */
 export function normalizeValue(value: string | null, typeId: number): string | null {
@@ -16,6 +17,8 @@ export function normalizeValue(value: string | null, typeId: number): string | n
     return s === '-0.00' ? '0.00' : s;
   }
   if (typeId === PG.BOOL) return value === 't' || value === 'true' ? 'true' : 'false';
+  // znacznik czasu o północy == data (np. DATE_TRUNC('month', …) bez ::date)
+  if (typeId === PG.TIMESTAMP || typeId === PG.TIMESTAMPTZ) return value.replace(/ 00:00:00(\+00)?$/, '');
   return value;
 }
 

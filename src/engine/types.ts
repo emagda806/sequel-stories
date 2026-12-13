@@ -38,6 +38,9 @@ export const PG = {
   FLOAT8: 701,
   NUMERIC: 1700,
   MONEY: 790,
+  DATE: 1082,
+  TIMESTAMP: 1114,
+  TIMESTAMPTZ: 1184,
 } as const;
 
 export const NUMERIC_TYPES: ReadonlySet<number> = new Set([PG.INT2, PG.INT4, PG.INT8, PG.FLOAT4, PG.FLOAT8, PG.NUMERIC, PG.OID]);

@@ -21,6 +21,11 @@ describe('normalizeValue', () => {
     expect(normalizeValue(null, PG.NUMERIC)).toBeNull();
     expect(normalizeValue('007', TEXT)).toBe('007');
   });
+  it('znacznik czasu o północy jest równy dacie, inne godziny nie', () => {
+    expect(normalizeValue('2025-07-01 00:00:00+00', PG.TIMESTAMPTZ)).toBe(normalizeValue('2025-07-01', PG.DATE));
+    expect(normalizeValue('2025-07-01 00:00:00', PG.TIMESTAMP)).toBe('2025-07-01');
+    expect(normalizeValue('2025-07-01 10:00:00', PG.TIMESTAMP)).toBe('2025-07-01 10:00:00');
+  });
   it('boolean t/f → true/false', () => {
     expect(normalizeValue('t', PG.BOOL)).toBe('true');
     expect(normalizeValue('f', PG.BOOL)).toBe('false');
