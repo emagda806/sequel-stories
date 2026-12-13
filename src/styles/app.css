@@ -4,12 +4,11 @@
    w odcieniu różu. Kolory „semantyczne” (ok / błąd / uwaga) mają ciemne
    warianty do tekstu, żeby trzymać kontrast ≥ 4.5:1.
    ===================================================================== */
-/* DotGothic16 nie ma glifów ą ę ż (podstawia je przeglądarka) i składa ć ń ś ź z luźnym akcentem.
-   Te litery bierzemy z Pixelify Sans — reszta nagłówków zostaje w DotGothic16. */
+/* DotGothic16 z dorysowanymi polskimi literami (oryginał nie ma ą ę ż, a ć ń ś ź składa
+   z luźnego akcentu). Plik generuje scripts/build-dotgothic-pl.py; licencja OFL 1.1 obok fontu. */
 @font-face {
-  font-family: 'DotGothic PL';
-  src: url('../../node_modules/@fontsource/pixelify-sans/files/pixelify-sans-latin-ext-400-normal.woff2') format('woff2');
-  unicode-range: U+0104-0107, U+0118-0119, U+0143-0144, U+015A-015B, U+0179-017C;
+  font-family: 'DotGothic16 PL';
+  src: url('../assets/fonts/DotGothic16-PL.woff2') format('woff2');
   font-display: swap;
 }
 
@@ -54,8 +53,8 @@
   --editor-bg: #fffdfa;
   --editor-gutter: #fff1f5;
 
-  --font-pixel: 'DotGothic PL', 'DotGothic16', 'Pixelify Sans', monospace;
-  --font-body: 'Pixelify Sans', 'DotGothic16', system-ui, sans-serif;
+  --font-pixel: 'DotGothic16 PL', 'Pixelify Sans', monospace;
+  --font-body: 'Pixelify Sans', 'DotGothic16 PL', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
   --px: 3px; /* „piksel” obrysu */
