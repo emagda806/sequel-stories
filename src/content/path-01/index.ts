@@ -8,7 +8,7 @@ export const path01: Path = {
   id: 1,
   title: 'SELECT i filtrowanie',
   subtitle: 'SELECT, WHERE, NULL, ORDER BY, LIMIT, DISTINCT, aliasy',
-  sprite: 'cart',
+  sprite: 'apple',
   badge: { name: 'Kasjer Selekcji', description: 'Ukończona ścieżka 1: SELECT i filtrowanie.' },
   lessons: [lesson11, lesson12, lesson13, lesson14],
   plannedLessons: [],

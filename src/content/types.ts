@@ -106,7 +106,9 @@ export interface Problem {
 }
 
 // ------------------------------------------------------------------ lekcje i ścieżki
-export type SpriteName = 'cart' | 'crate' | 'truck' | 'card' | 'dragon' | 'scroll' | 'coin' | 'lock' | 'star' | 'magnifier' | 'gear' | 'flag' | 'receipt';
+/** Nazwy sprite'ów (siatki w src/ui/sprites.ts). */
+export type { SpriteId as SpriteName } from '../ui/sprites';
+import type { SpriteId as SpriteName } from '../ui/sprites';
 
 export interface Lesson {
   id: string; // np. '1.2'
