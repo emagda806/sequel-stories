@@ -111,15 +111,15 @@ const bases: Record<number, Base[]> = {
   92: [['Pasta do zębów 75 ml', 'szt', 5.9, 11.9], ['Mydło w płynie 500 ml', 'szt', 5.9, 9.9], ['Szampon 400 ml', 'szt', 9.9, 17.9], ['Papier toaletowy 8 rolek', 'szt', 9.9, 16.9]],
 };
 const brandsByRoot: Record<number, string[]> = {
-  1: ['Mleczny Szlak', 'Łąka Mazurska', 'Krowi Dwór', 'Marka Koszyk'],
-  2: ['Piekarnia Pod Kłosem', 'Złoty Kłos', 'Marka Koszyk'],
-  3: ['Sad Pod Lasem', 'EkoPole', 'Marka Koszyk'],
-  4: ['Masarnia Zagroda', 'Smaki Wsi', 'Marka Koszyk'],
-  5: ['Źródło Beskidów', 'Owocowy Gaj', 'Bąbelek', 'Poranna Filiżanka', 'Marka Koszyk'],
-  6: ['Słodka Chwila', 'Chrupek', 'Marka Koszyk'],
-  7: ['Babcina Spiżarnia', 'Złoty Kłos', 'Marka Koszyk'],
-  8: ['Mroźna Kraina', 'Babcina Spiżarnia', 'Marka Koszyk'],
-  9: ['Lśniąco', 'Puszysty Dom', 'Marka Koszyk'],
+  1: ['Tęczowa Krówka', 'Mleczna Chmurka', 'Kraina Śmietanki', 'Marka Koszyk'],
+  2: ['Piernikowe Marzenie', 'Słoneczny Kłosek', 'Marka Koszyk'],
+  3: ['Zaczarowany Sad', 'Tęczowa Grządka', 'Marka Koszyk'],
+  4: ['Smocza Wędzarnia', 'Czarodziejski Ruszt', 'Marka Koszyk'],
+  5: ['Kryształowy Strumyk', 'Owocowa Wróżka', 'Magiczny Bąbelek', 'Gwiezdna Filiżanka', 'Marka Koszyk'],
+  6: ['Słodki Miodek', 'Chrupiący Jednorożec', 'Marka Koszyk'],
+  7: ['Spiżarnia Krasnoludków', 'Słoneczny Kłosek', 'Marka Koszyk'],
+  8: ['Śnieżna Wróżka', 'Spiżarnia Krasnoludków', 'Marka Koszyk'],
+  9: ['Lśniąca Iskierka', 'Puchata Tęcza', 'Marka Koszyk'],
 };
 const looseLeaves = new Set([31, 32]); // owoce i warzywa na wagę: część bez marki
 
@@ -390,18 +390,18 @@ for (const me of monthEnds)
 // ================================================================== B. DOSTAWCY
 type Supplier = { id: number; name: string; tax: string; city: string; email: string | null; phone: string | null; roots: number[]; late: number; penalty: number };
 const supplierDefs: [string, string, number[], number][] = [
-  ['Mleczna Droga Sp. z o.o.', 'Białystok', [1], 0.08], ['Spółdzielnia Mleczarska Łąka', 'Olsztyn', [1], 0.3],
-  ['Serowar Podhalański S.A.', 'Nowy Targ', [1], 0.12], ['Piekarnia Kłos Sp. j.', 'Lublin', [2], 0.05],
-  ['Zakłady Piekarnicze Rumianek', 'Warszawa', [2], 0.18], ['Agro-Sad Grupa Producentów', 'Grójec', [3], 0.42],
-  ['Warzywa Mazowsza Sp. z o.o.', 'Błonie', [3], 0.15], ['Zielony Rynek Hurt', 'Kraków', [3], 0.35],
-  ['Masarnia Zagroda Sp. z o.o.', 'Siedlce', [4], 0.1], ['Zakłady Mięsne Smaki Wsi', 'Kutno', [4], 0.25],
-  ['Rozlewnia Źródło Beskidów', 'Żywiec', [5], 0.07], ['Owocowy Gaj Tłocznia', 'Sandomierz', [5], 0.2],
-  ['Napoje Bąbelek S.A.', 'Poznań', [5], 0.45], ['Palarnia Poranna Filiżanka', 'Gdynia', [5], 0.09],
-  ['Słodka Chwila Sp. z o.o.', 'Łódź', [6], 0.14], ['Chrupek Przekąski', 'Wrocław', [6], 0.38],
-  ['Młyn Babcina Spiżarnia', 'Zamość', [7], 0.06], ['Hurtownia Spożywcza Sezam', 'Rzeszów', [7, 6], 0.28],
-  ['Mroźna Kraina Logistyka', 'Gniezno', [8], 0.16], ['Lśniąco Chemia Sp. z o.o.', 'Katowice', [9], 0.11],
-  ['Puszysty Dom Dystrybucja', 'Bydgoszcz', [9], 0.33], ['Centrum Dystrybucji Polska Hurt', 'Łódź', [1, 4, 7], 0.22],
-  ['Eko Dostawy Sp. z o.o.', 'Lublin', [3, 7], 0.13], ['Hurtownia Napojów Fala', 'Gdańsk', [5], 0.4],
+  ['Mleczarnia Tęczowa Krówka Sp. z o.o.', 'Białystok', [1], 0.08], ['Spółdzielnia Mleczna Chmurka', 'Olsztyn', [1], 0.3],
+  ['Serowar Kraina Śmietanki S.A.', 'Nowy Targ', [1], 0.12], ['Piekarnia Piernikowe Marzenie Sp. j.', 'Lublin', [2], 0.05],
+  ['Zakłady Piekarnicze Słoneczny Kłosek', 'Warszawa', [2], 0.18], ['Zaczarowany Sad Grupa Producentów', 'Grójec', [3], 0.42],
+  ['Tęczowa Grządka Sp. z o.o.', 'Błonie', [3], 0.15], ['Hurtownia Leśne Duszki', 'Kraków', [3], 0.35],
+  ['Smocza Wędzarnia Sp. z o.o.', 'Siedlce', [4], 0.1], ['Zakłady Mięsne Czarodziejski Ruszt', 'Kutno', [4], 0.25],
+  ['Rozlewnia Kryształowy Strumyk', 'Żywiec', [5], 0.07], ['Tłocznia Owocowa Wróżka', 'Sandomierz', [5], 0.2],
+  ['Napoje Magiczny Bąbelek S.A.', 'Poznań', [5], 0.45], ['Palarnia Gwiezdna Filiżanka', 'Gdynia', [5], 0.09],
+  ['Słodki Miodek Sp. z o.o.', 'Łódź', [6], 0.14], ['Przekąski Chrupiący Jednorożec', 'Wrocław', [6], 0.38],
+  ['Młyn Spiżarnia Krasnoludków', 'Zamość', [7], 0.06], ['Hurtownia Spożywcza Sezamkowy Smok', 'Rzeszów', [7, 6], 0.28],
+  ['Logistyka Śnieżna Wróżka', 'Gniezno', [8], 0.16], ['Lśniąca Iskierka Chemia Sp. z o.o.', 'Katowice', [9], 0.11],
+  ['Dystrybucja Puchata Tęcza', 'Bydgoszcz', [9], 0.33], ['Centrum Dystrybucji Kraina Łakoci', 'Łódź', [1, 4, 7], 0.22],
+  ['Dostawy na Miotle Sp. z o.o.', 'Lublin', [3, 7], 0.13], ['Hurtownia Napojów Syrenia Fala', 'Gdańsk', [5], 0.4],
 ];
 const nip = () => pad(int(1000000000, 9999999999), 10);
 const nipFmt = (n: string) => weighted([n, `${n.slice(0, 3)}-${n.slice(3, 6)}-${n.slice(6, 8)}-${n.slice(8)}`, `PL${n}`], [60, 30, 10]);
