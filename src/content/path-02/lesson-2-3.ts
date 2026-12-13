@@ -3,7 +3,7 @@ import type { Lesson } from '../types';
 export const lesson23: Lesson = {
   id: '2.3',
   title: 'Funkcje tekstowe',
-  summary: 'Sklejanie, wielkość liter, TRIM, fragmenty tekstu, SPLIT_PART, REPLACE, REGEXP_REPLACE.',
+  summary: 'Sklejanie, wielkość liter, TRIM, fragmenty tekstu, SPLIT_PART, REPLACE.',
   sprite: 'scroll',
   card: {
     intro:
@@ -23,7 +23,6 @@ export const lesson23: Lesson = {
           ['POSITION', "POSITION('@' IN 'a@b.pl')", '2'],
           ['SPLIT_PART', "SPLIT_PART('anna@przyklad.pl', '@', 2)", "'przyklad.pl'"],
           ['REPLACE', "REPLACE('123-456', '-', '')", "'123456'"],
-          ['REGEXP_REPLACE', "REGEXP_REPLACE('PL 12-34', '[^0-9]', '', 'g')", "'1234'"],
         ],
       },
       {
@@ -51,8 +50,8 @@ export const lesson23: Lesson = {
       {
         kind: 'example',
         title: 'Ujednolicenie NIP-u',
-        sql: "SELECT supplier_id, tax_id,\n       REGEXP_REPLACE(tax_id, '[^0-9]', '', 'g') AS nip_digits\nFROM suppliers;",
-        note: "`[^0-9]` = „każdy znak, który nie jest cyfrą”, a flaga `'g'` = zamień wszystkie wystąpienia (bez niej tylko pierwsze).",
+        sql: "SELECT supplier_id, tax_id,\n       REPLACE(REPLACE(tax_id, '-', ''), 'PL', '') AS nip_digits\nFROM suppliers;",
+        note: "REPLACE można zagnieżdżać: wewnętrzny usuwa myślniki, zewnętrzny — prefiks `PL`. Każdy niechciany fragment trzeba wymienić z nazwy; sposób na opisanie całego wzorca naraz (wyrażenia regularne) poznasz w ścieżce 8.",
       },
       {
         kind: 'pitfall',
@@ -126,14 +125,14 @@ export const lesson23: Lesson = {
     {
       id: 'q2.3.4',
       kind: 'choice',
-      prompt: "Dostawca ma NIP zapisany jako `'PL 189-786-40-67'`. Które wyrażenie zwróci same cyfry `1897864067`?",
+      prompt: "Dostawca ma NIP zapisany jako `'PL189-786-40-67'`. Które wyrażenie zwróci same cyfry `1897864067`?",
       options: [
-        { text: "`REGEXP_REPLACE(tax_id, '[^0-9]', '', 'g')`", correct: true, why: "Usuwa każdy znak, który nie jest cyfrą — myślniki, spacje i litery." },
-        { text: "`REPLACE(tax_id, '-', '')`", why: "Usunie myślniki, ale zostawi `'PL '`." },
-        { text: "`REGEXP_REPLACE(tax_id, '[^0-9]', '')`", why: "Bez flagi `'g'` zamieni tylko **pierwszy** pasujący znak." },
+        { text: "`REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')`", correct: true, why: "Wewnętrzny REPLACE usuwa myślniki, zewnętrzny — prefiks `PL`." },
+        { text: "`REPLACE(tax_id, '-', '')`", why: "Usunie myślniki, ale zostawi `'PL'`." },
+        { text: "`REPLACE(tax_id, 'PL', '')`", why: 'Usunie prefiks, ale zostawi myślniki.' },
         { text: "`TRIM(tax_id)`", why: 'TRIM usuwa tylko spacje z początku i końca.' },
       ],
-      explanation: 'Wyrażenia regularne to najpewniejszy sposób na ujednolicenie numerów zapisanych na różne sposoby.',
+      explanation: 'REPLACE zamienia **wszystkie** wystąpienia danego fragmentu, a zagnieżdżając go, usuwasz po kolei kilka różnych fragmentów.',
     },
     {
       id: 'q2.3.5',
@@ -225,11 +224,11 @@ export const lesson23: Lesson = {
       difficulty: 3,
       story: 'Księgowość wysyła listę dostawców do weryfikacji w rejestrze VAT, który przyjmuje NIP jako 10 cyfr — bez myślników i prefiksu `PL`. W naszej bazie NIP-y zapisano na trzy różne sposoby.',
       task: 'Zwróć **supplier_id**, **name**, **tax_id** i `nip` — sam ciąg cyfr z `tax_id`.',
-      hints: ["Przejrzyj `SELECT tax_id FROM suppliers` — jakie znaki trzeba usunąć?", "`REGEXP_REPLACE(tax_id, '[^0-9]', '', 'g')` — nie zapomnij o fladze `'g'`."],
-      solution: "SELECT supplier_id, name, tax_id,\n       REGEXP_REPLACE(tax_id, '[^0-9]', '', 'g') AS nip\nFROM suppliers;",
+      hints: ["Przejrzyj `SELECT tax_id FROM suppliers` — jakie fragmenty trzeba usunąć?", "Zagnieżdż dwa REPLACE: `REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')`."],
+      solution: "SELECT supplier_id, name, tax_id,\n       REPLACE(REPLACE(tax_id, '-', ''), 'PL', '') AS nip\nFROM suppliers;",
       ordered: false,
-      solutionNote: "Równie dobre: `REPLACE(REPLACE(tax_id, '-', ''), 'PL', '')` — ale regex obsłuży też formaty, których jeszcze nie widziałaś (spacje, kropki).",
-      wrongSolutions: ["SELECT supplier_id, name, tax_id, REPLACE(tax_id, '-', '') FROM suppliers;", "SELECT supplier_id, name, tax_id, REGEXP_REPLACE(tax_id, '[^0-9]', '') FROM suppliers;"],
+      solutionNote: "Kolejność REPLACE nie ma tu znaczenia. Gdyby pojawił się nowy format (spacje, kropki), trzeba by dopisać kolejny REPLACE — w ścieżce 8 zobaczysz, jak wyrażenie regularne `[^0-9]` usuwa naraz wszystko, co nie jest cyfrą.",
+      wrongSolutions: ["SELECT supplier_id, name, tax_id, REPLACE(tax_id, '-', '') FROM suppliers;", "SELECT supplier_id, name, tax_id, REPLACE(tax_id, 'PL', '') FROM suppliers;"],
     },
   ],
 };
