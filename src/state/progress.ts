@@ -77,6 +77,9 @@ export function levelInfo(xp: number): { level: number; current: number; needed:
 }
 
 // ------------------------------------------------------------------ odblokowywanie
+/** Quiz otwiera się po przeczytaniu karty (stare zapisy z podejściem do quizu zostają otwarte). */
+export const quizUnlocked = (l: Lesson, pr: Progress) => !!pr.cardsRead[l.id] || !!pr.quizzes[l.id];
+
 export const problemsUnlocked = (l: Lesson, pr: Progress) => !!pr.quizzes[l.id]?.passed;
 
 export function lessonUnlocked(path: Path, index: number, pr: Progress): boolean {

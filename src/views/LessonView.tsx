@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { findLesson } from '../content/paths';
 import { QUIZ_PASS_RATIO } from '../content/types';
-import { lessonUnlocked, problemsUnlocked, useProgress } from '../state/progress';
+import { lessonUnlocked, problemsUnlocked, quizUnlocked, useProgress } from '../state/progress';
 import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
 import { Window } from '../ui/Window';
@@ -25,9 +25,10 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
   }
 
   const unlocked = problemsUnlocked(lesson, progress);
+  const quizOpen = quizUnlocked(lesson, progress);
   const tabs: { id: typeof tab; label: ReactNode; locked?: boolean }[] = [
     { id: 'karta', label: '① Karta składni' },
-    { id: 'quiz', label: '② Quiz' },
+    { id: 'quiz', label: quizOpen ? '② Quiz' : <><Sprite name="lock" size={16} /> ② Quiz</>, locked: !quizOpen },
     { id: 'zadania', label: unlocked ? '③ Zadania' : <><Sprite name="lock" size={16} /> ③ Zadania</>, locked: !unlocked },
   ];
 
@@ -58,7 +59,7 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
             aria-selected={tab === t.id}
             className={`tab ${tab === t.id ? 'tab-active' : ''} ${t.locked ? 'tab-locked' : ''}`}
             href={t.locked ? undefined : href({ name: 'lesson', lessonId: lesson.id, tab: t.id })}
-            title={t.locked ? `Zalicz quiz (min. ${QUIZ_PASS_RATIO * 100}%), aby odblokować` : undefined}
+            title={t.locked ? (t.id === 'quiz' ? 'Przeczytaj kartę składni, aby odblokować quiz' : `Zalicz quiz (min. ${QUIZ_PASS_RATIO * 100}%), aby odblokować`) : undefined}
           >
             {t.label}
           </a>
@@ -67,7 +68,14 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
 
       <div className="tab-panel">
         {tab === 'karta' && <CardView lesson={lesson} />}
-        {tab === 'quiz' && <QuizView key={lesson.id} lesson={lesson} />}
+        {tab === 'quiz' && quizOpen && <QuizView key={lesson.id} lesson={lesson} />}
+        {tab === 'quiz' && !quizOpen && (
+          <div className="locked-panel">
+            <Sprite name="lock" size={48} />
+            <p>Quiz odblokuje się po przeczytaniu karty składni — na jej końcu kliknij „Przeczytane — do quizu”.</p>
+            <a className="btn btn-accent" href={href({ name: 'lesson', lessonId: lesson.id, tab: 'karta' })}>Do karty składni</a>
+          </div>
+        )}
         {tab === 'zadania' && !unlocked && (
           <div className="locked-panel">
             <Sprite name="lock" size={48} />

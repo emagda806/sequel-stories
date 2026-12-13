@@ -36,3 +36,17 @@ describe('XP i odblokowywanie', () => {
     expect(levelInfo(150)).toMatchObject({ current: 50, needed: 200 });
   });
 });
+
+describe('quiz po karcie', () => {
+  it('quiz zamknięty do przeczytania karty; stare zapisy z podejściem zostają otwarte', async () => {
+    const { quizUnlocked } = await import('../src/state/progress');
+    const l = path.lessons[0];
+    const p = emptyProgress();
+    expect(quizUnlocked(l, p)).toBe(false);
+    p.cardsRead[l.id] = true;
+    expect(quizUnlocked(l, p)).toBe(true);
+    const legacy = emptyProgress();
+    legacy.quizzes[l.id] = { best: 0.5, passed: false, attempts: 1 };
+    expect(quizUnlocked(l, legacy)).toBe(true);
+  });
+});
