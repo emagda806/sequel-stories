@@ -1,0 +1,173 @@
+-- =====================================================================
+--  Sklep spożywczy „Koszyk” — schemat bazy do nauki SQL
+--  „Dzisiaj” w świecie danych: 2026-06-30
+-- =====================================================================
+
+-- ---------- A. SKLEP ----------
+
+CREATE TABLE categories (
+  category_id        integer PRIMARY KEY,
+  name               text    NOT NULL,
+  parent_category_id integer REFERENCES categories(category_id)
+);
+
+CREATE TABLE products (
+  product_id  integer PRIMARY KEY,
+  sku         text    NOT NULL UNIQUE,
+  name        text    NOT NULL,
+  category_id integer REFERENCES categories(category_id),
+  brand       text,
+  unit        text    NOT NULL,            -- 'szt', 'kg'
+  list_price  numeric(10,2) NOT NULL,      -- cena katalogowa brutto
+  vat_rate    numeric(4,2)  NOT NULL,      -- 0.05 / 0.08 / 0.23
+  is_active   boolean NOT NULL,
+  created_at  date    NOT NULL
+);
+
+CREATE TABLE stores (
+  store_id  integer PRIMARY KEY,
+  name      text NOT NULL,
+  city      text NOT NULL,
+  region    text NOT NULL,                 -- województwo
+  opened_at date NOT NULL,
+  area_m2   integer NOT NULL
+);
+
+CREATE TABLE promotions (
+  promotion_id integer PRIMARY KEY,
+  name         text    NOT NULL,
+  product_id   integer NOT NULL REFERENCES products(product_id),
+  discount_pct integer NOT NULL,
+  starts_on    date    NOT NULL,
+  ends_on      date    NOT NULL
+);
+
+-- ---------- C. PROGRAM LOJALNOŚCIOWY (część potrzebna paragonom) ----------
+
+CREATE TABLE customers (
+  customer_id   integer PRIMARY KEY,
+  first_name    text NOT NULL,
+  last_name     text NOT NULL,
+  email         text,
+  phone         text,
+  city          text,
+  birth_date    date,
+  registered_at date NOT NULL
+);
+
+CREATE TABLE loyalty_tiers (
+  tier_id           integer PRIMARY KEY,
+  name              text    NOT NULL,
+  min_points        integer NOT NULL,
+  points_multiplier numeric(3,2) NOT NULL
+);
+
+CREATE TABLE loyalty_cards (
+  card_id     integer PRIMARY KEY,
+  customer_id integer NOT NULL REFERENCES customers(customer_id),
+  tier_id     integer NOT NULL REFERENCES loyalty_tiers(tier_id),
+  card_number text    NOT NULL UNIQUE,
+  issued_at   date    NOT NULL,
+  status      text    NOT NULL,            -- 'aktywna', 'zablokowana'
+  blocked_at  date
+);
+
+-- ---------- A. SKLEP (sprzedaż) ----------
+
+CREATE TABLE receipts (
+  receipt_id     integer PRIMARY KEY,
+  store_id       integer   NOT NULL REFERENCES stores(store_id),
+  card_id        integer   REFERENCES loyalty_cards(card_id),  -- NULL = zakup bez karty
+  issued_at      timestamp NOT NULL,
+  payment_method text      NOT NULL,       -- 'karta', 'gotówka', 'BLIK'
+  total_amount   numeric(10,2) NOT NULL
+);
+
+CREATE TABLE receipt_items (
+  receipt_id      integer NOT NULL REFERENCES receipts(receipt_id),
+  line_no         integer NOT NULL,
+  product_id      integer NOT NULL REFERENCES products(product_id),
+  quantity        numeric(8,3)  NOT NULL,
+  unit_price      numeric(10,2) NOT NULL,
+  discount_amount numeric(10,2) NOT NULL DEFAULT 0,
+  promotion_id    integer REFERENCES promotions(promotion_id),
+  PRIMARY KEY (receipt_id, line_no)
+);
+
+CREATE TABLE inventory_snapshots (
+  store_id      integer NOT NULL REFERENCES stores(store_id),
+  product_id    integer NOT NULL REFERENCES products(product_id),
+  snapshot_date date    NOT NULL,          -- stan na koniec miesiąca
+  qty_on_hand   numeric(10,3) NOT NULL,
+  PRIMARY KEY (store_id, product_id, snapshot_date)
+);
+
+-- ---------- B. DOSTAWCY ----------
+
+CREATE TABLE suppliers (
+  supplier_id integer PRIMARY KEY,
+  name        text NOT NULL,
+  tax_id      text NOT NULL,               -- NIP (różne formaty zapisu!)
+  city        text NOT NULL,
+  email       text,
+  phone       text
+);
+
+CREATE TABLE contracts (
+  contract_id     integer PRIMARY KEY,
+  supplier_id     integer NOT NULL REFERENCES suppliers(supplier_id),
+  product_id      integer NOT NULL REFERENCES products(product_id),
+  unit_price      numeric(10,2) NOT NULL,  -- cena zakupu netto
+  valid_from      date NOT NULL,
+  valid_to        date NOT NULL,
+  penalty_per_day numeric(10,2) NOT NULL   -- kara za każdy dzień opóźnienia
+);
+
+CREATE TABLE purchase_orders (
+  po_id         integer PRIMARY KEY,
+  supplier_id   integer NOT NULL REFERENCES suppliers(supplier_id),
+  store_id      integer NOT NULL REFERENCES stores(store_id),
+  product_id    integer NOT NULL REFERENCES products(product_id),
+  contract_id   integer REFERENCES contracts(contract_id),
+  qty_ordered   integer NOT NULL,
+  unit_price    numeric(10,2) NOT NULL,
+  ordered_at    date NOT NULL,
+  expected_date date NOT NULL,             -- planowana data dostawy
+  status        text NOT NULL              -- 'zrealizowane', 'częściowo', 'w drodze', 'anulowane'
+);
+
+CREATE TABLE deliveries (
+  delivery_id   integer PRIMARY KEY,
+  po_id         integer NOT NULL REFERENCES purchase_orders(po_id),
+  delivered_at  date,                      -- NULL = w drodze
+  qty_delivered integer NOT NULL,
+  qty_rejected  integer NOT NULL DEFAULT 0
+);
+
+CREATE TABLE late_penalties (
+  penalty_id  integer PRIMARY KEY,
+  delivery_id integer NOT NULL REFERENCES deliveries(delivery_id),
+  days_late   integer NOT NULL,
+  amount      numeric(10,2) NOT NULL,
+  status      text NOT NULL                -- 'naliczona', 'zapłacona', 'anulowana'
+);
+
+-- ---------- C. PROGRAM LOJALNOŚCIOWY (punkty i kupony) ----------
+
+CREATE TABLE points_transactions (
+  txn_id     integer PRIMARY KEY,
+  card_id    integer NOT NULL REFERENCES loyalty_cards(card_id),
+  receipt_id integer,                      -- brak FK: dane importowane z systemu partnera
+  txn_type   text    NOT NULL,             -- 'EARN', 'REDEEM', 'EXPIRE'
+  points     integer NOT NULL,             -- EARN > 0, REDEEM/EXPIRE < 0
+  created_at timestamp NOT NULL
+);
+
+CREATE TABLE coupons (
+  coupon_id       integer PRIMARY KEY,
+  customer_id     integer NOT NULL REFERENCES customers(customer_id),
+  code            text    NOT NULL,
+  discount_value  numeric(10,2) NOT NULL,
+  valid_until     date    NOT NULL,
+  used_receipt_id integer REFERENCES receipts(receipt_id)  -- NULL = niewykorzystany
+);
