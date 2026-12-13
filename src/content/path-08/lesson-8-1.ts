@@ -1,7 +1,3 @@
-/**
- * Lekcja 8.1 — wyrażenia regularne. Czeka na resztę ścieżki 8 „Jakość danych”:
- * podłącz ją w path-08/index.ts, gdy ścieżka będzie gotowa (test treści wymaga bossa).
- */
 import type { Lesson } from '../types';
 
 export const lesson81: Lesson = {
