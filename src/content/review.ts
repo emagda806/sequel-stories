@@ -3,6 +3,7 @@ import { review01 } from './path-01/review';
 import { review02 } from './path-02/review';
 import { review03 } from './path-03/review';
 import { review04 } from './path-04/review';
+import { review05 } from './path-05/review';
 
 /** Treść powtórek wszystkich ścieżek (fiszki + wybrane pytania quizu). */
-export const REVIEWS: PathReview[] = [review01, review02, review03, review04];
+export const REVIEWS: PathReview[] = [review01, review02, review03, review04, review05];
