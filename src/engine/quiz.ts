@@ -45,3 +45,11 @@ export function seededShuffle<T>(items: readonly T[], seedText: string): T[] {
   if (out.length > 1 && out.every((v, i) => v === items[i])) out.push(out.shift() as T);
   return out;
 }
+
+/** Tasowanie dla powtórek: inna kolejność niż w lekcji (`avoidSeed` = ziarno z lekcji). */
+export function shuffleUnlike<T>(items: readonly T[], seedText: string, avoidSeed: string): T[] {
+  const a = seededShuffle(items, seedText);
+  const b = seededShuffle(items, avoidSeed);
+  if (a.length > 1 && a.every((v, i) => v === b[i])) a.push(a.shift() as T);
+  return a;
+}

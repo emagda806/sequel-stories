@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import type { Answer, BugQuestion, ChoiceQuestion, GapQuestion, Lesson, OrderQuestion, Question } from '../content/types';
 import { QUIZ_PASS_RATIO } from '../content/types';
-import { checkAnswer, quizScore, seededShuffle } from '../engine/quiz';
+import { checkAnswer, quizScore, seededShuffle, shuffleUnlike } from '../engine/quiz';
 import { recordQuiz, useProgress, XP } from '../state/progress';
 import { RichText } from '../ui/RichText';
 import { navigate } from '../ui/router';
 import { Burst } from '../ui/Burst';
 import { Mascot } from '../ui/Mascot';
 
-const KIND_LABEL: Record<Question['kind'], string> = {
+export const KIND_LABEL: Record<Question['kind'], string> = {
   choice: 'Wybór',
   gap: 'Uzupełnij lukę',
   order: 'Ułóż w kolejności',
@@ -24,10 +24,14 @@ function MiniTable({ headers, rows }: { headers: string[]; rows: string[][] }) {
   );
 }
 
+/** Tasowanie: w lekcji stałe ziarno, w powtórkach (`reshuffle`) inna kolejność niż w lekcji. */
+const shuffle = <T,>(items: readonly T[], lessonSeed: string, reshuffle?: string) =>
+  reshuffle ? shuffleUnlike(items, lessonSeed + ':' + reshuffle, lessonSeed) : seededShuffle(items, lessonSeed);
+
 // ------------------------------------------------------------------ wybór
-function ChoiceInput({ q, answer, setAnswer, revealed }: { q: ChoiceQuestion; answer: number[]; setAnswer: (a: number[]) => void; revealed: boolean }) {
+export function ChoiceInput({ q, answer, setAnswer, revealed, reshuffle }: { q: ChoiceQuestion; answer: number[]; setAnswer: (a: number[]) => void; revealed: boolean; reshuffle?: string }) {
   // kolejność opcji tasowana (deterministycznie), żeby poprawna odpowiedź nie była zawsze pierwsza
-  const display = useMemo(() => seededShuffle(q.options.map((_, i) => i), q.id + ':opts'), [q]);
+  const display = useMemo(() => shuffle(q.options.map((_, i) => i), q.id + ':opts', reshuffle), [q, reshuffle]);
   return (
     <div className="options" role={q.multiple ? 'group' : 'radiogroup'}>
       {q.multiple && !revealed && <p className="muted small">Zaznacz wszystkie poprawne odpowiedzi.</p>}
@@ -69,7 +73,7 @@ function ChoiceInput({ q, answer, setAnswer, revealed }: { q: ChoiceQuestion; an
 }
 
 // ------------------------------------------------------------------ luki
-function GapInput({ q, values, setValues, revealed }: { q: GapQuestion; values: string[]; setValues: (v: string[]) => void; revealed: boolean }) {
+export function GapInput({ q, values, setValues, revealed, reshuffle }: { q: GapQuestion; values: string[]; setValues: (v: string[]) => void; revealed: boolean; reshuffle?: string }) {
   const parts = q.template.split(/(\{\{\d+\}\})/);
   return (
     <>
@@ -95,7 +99,7 @@ function GapInput({ q, values, setValues, revealed }: { q: GapQuestion; values: 
               }}
             >
               <option value="">___</option>
-              {seededShuffle(gap.options, q.id + gi).map((o) => <option key={o} value={o}>{o}</option>)}
+              {shuffle(gap.options, q.id + gi, reshuffle).map((o) => <option key={o} value={o}>{o}</option>)}
             </select>
           );
         })}
@@ -119,8 +123,8 @@ function GapInput({ q, values, setValues, revealed }: { q: GapQuestion; values: 
 }
 
 // ------------------------------------------------------------------ kolejność
-function OrderInput({ q, order, setOrder, revealed }: { q: OrderQuestion; order: number[]; setOrder: (o: number[]) => void; revealed: boolean }) {
-  const pool = useMemo(() => seededShuffle(q.items.map((_, i) => i), q.id), [q]);
+export function OrderInput({ q, order, setOrder, revealed, reshuffle }: { q: OrderQuestion; order: number[]; setOrder: (o: number[]) => void; revealed: boolean; reshuffle?: string }) {
+  const pool = useMemo(() => shuffle(q.items.map((_, i) => i), q.id, reshuffle), [q, reshuffle]);
   const remaining = pool.filter((i) => !order.includes(i));
   return (
     <div className="order-q">
@@ -155,7 +159,7 @@ function OrderInput({ q, order, setOrder, revealed }: { q: OrderQuestion; order:
 }
 
 // ------------------------------------------------------------------ znajdź błąd
-function BugInput({ q, index, setIndex, revealed }: { q: BugQuestion; index: number | null; setIndex: (i: number) => void; revealed: boolean }) {
+export function BugInput({ q, index, setIndex, revealed }: { q: BugQuestion; index: number | null; setIndex: (i: number) => void; revealed: boolean }) {
   return (
     <>
       <pre className="code-block bug-code">
@@ -186,10 +190,10 @@ function BugInput({ q, index, setIndex, revealed }: { q: BugQuestion; index: num
 }
 
 // ------------------------------------------------------------------ quiz
-type Draft = { choice: number[]; gap: string[]; order: number[]; bug: number | null };
-const emptyDraft = (): Draft => ({ choice: [], gap: [], order: [], bug: null });
+export type Draft = { choice: number[]; gap: string[]; order: number[]; bug: number | null };
+export const emptyDraft = (): Draft => ({ choice: [], gap: [], order: [], bug: null });
 
-function toAnswer(q: Question, d: Draft): Answer | null {
+export function toAnswer(q: Question, d: Draft): Answer | null {
   switch (q.kind) {
     case 'choice': return d.choice.length ? { kind: 'choice', selected: d.choice } : null;
     case 'gap': return q.gaps.every((_, i) => d.gap[i]) ? { kind: 'gap', values: d.gap } : null;
