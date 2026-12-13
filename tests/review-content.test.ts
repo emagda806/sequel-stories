@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { PGlite } from '@electric-sql/pglite';
 import { createSeededDb } from './helpers/db';
 import { runQuery } from '../src/db/runner';
+import { sqlMode } from '../src/engine/runPlan';
 import { PATHS } from '../src/content/paths';
 import { REVIEWS } from '../src/content/review';
 
@@ -51,7 +52,7 @@ describe('fiszki z pełnym zapytaniem działają na bazie', () => {
   afterAll(async () => { await db.close(); });
 
   it.each(cards.filter((c) => c.runnable).map((c) => [c.id, c.answer] as const))('%s', async (_, sql) => {
-    const r = await runQuery(db, sql, 'readonly');
+    const r = await runQuery(db, sql, sqlMode(sql));
     if (!r.ok) throw new Error(`${r.error.message}\n${sql}`);
     expect(r.result?.columns.length ?? 0).toBeGreaterThan(0);
   });

@@ -3,6 +3,7 @@ import type { CardBlock, Lesson } from '../content/types';
 import type { RunResponse } from '../engine/types';
 import { markCardRead } from '../state/progress';
 import { useRunner } from '../ui/hooks';
+import { sqlMode } from '../engine/runPlan';
 import { RichText } from '../ui/RichText';
 import { RunOutput } from '../ui/ResultTable';
 import { href, navigate } from '../ui/router';
@@ -13,7 +14,7 @@ function Example({ block }: { block: Extract<CardBlock, { kind: 'example' }> }) 
   const [sql, setSql] = useState(block.sql);
   const [out, setOut] = useState<RunResponse | null>(null);
   const { run, running } = useRunner();
-  const exec = async () => setOut(await run(sql));
+  const exec = async () => setOut(await run(sql, { mode: sqlMode(sql) }));
   return (
     <div className="card-example">
       {block.title && <h4>{block.title}</h4>}

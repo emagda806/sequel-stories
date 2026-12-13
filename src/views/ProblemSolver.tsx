@@ -5,6 +5,7 @@ import { problemTables } from '../engine/problemTables';
 import { SCHEMA } from '../db/schemaInfo';
 import type { QueryResult, RunResponse } from '../engine/types';
 import { db } from '../db/client';
+import { problemMode } from '../engine/runPlan';
 import { PATHS } from '../content/paths';
 import { getProgress, pathComplete, patchProblem, problemXp, recordHint, useProgress, XP } from '../state/progress';
 import { navigate } from '../ui/router';
@@ -23,7 +24,7 @@ const expectedCache = new Map<string, QueryResult>();
 export async function expectedFor(p: Problem): Promise<QueryResult | null> {
   const cached = expectedCache.get(p.id);
   if (cached) return cached;
-  const r = await db.run(p.solution);
+  const r = await db.run(p.solution, problemMode(p), p.check);
   if (!r.ok || !r.result) return null;
   expectedCache.set(p.id, r.result);
   return r.result;
@@ -104,7 +105,7 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
   const [showSolution, setShowSolution] = useState(false);
   const [justSolved, setJustSolved] = useState<number | null>(null);
   const [expectedCols, setExpectedCols] = useState<string[] | null>(null);
-  const { run, running } = useRunner();
+  const { run, running } = useRunner(problemMode(problem));
 
   useEffect(() => {
     setRunOut(null);
@@ -124,7 +125,7 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
 
   const check = async () => {
     setRunOut(null);
-    const response = await run(sql);
+    const response = await run(sql, { check: problem.check });
     const expected = await expectedFor(problem);
     const outcome = response.ok && expected ? compareResults(expected, response.result, { ordered: problem.ordered }) : null;
     setVerdict({ response, outcome, expected });

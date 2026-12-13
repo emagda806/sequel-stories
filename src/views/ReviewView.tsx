@@ -16,6 +16,7 @@ import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
 import { useRunner } from '../ui/hooks';
+import { problemMode } from '../engine/runPlan';
 import { Window } from '../ui/Window';
 import { expectedFor, VerdictView, verdictComment, type Verdict } from './ProblemSolver';
 import { BugInput, ChoiceInput, emptyDraft, GapInput, KIND_LABEL as QUIZ_KIND_LABEL, OrderInput, toAnswer, type Draft } from './QuizView';
@@ -109,13 +110,13 @@ function ProblemItem({ problem, onGrade, graded }: { problem: Problem; onGrade: 
   const [verdict, setVerdict] = useState<Verdict | null>(null);
   const [runOut, setRunOut] = useState<RunResponse | null>(null);
   const [showSolution, setShowSolution] = useState(false);
-  const { run, running } = useRunner();
+  const { run, running } = useRunner(problemMode(problem));
   const tables = problemTables(problem);
 
   const exec = async () => { setVerdict(null); setRunOut(await run(sql)); };
   const check = async () => {
     setRunOut(null);
-    const response = await run(sql);
+    const response = await run(sql, { check: problem.check });
     const expected = await expectedFor(problem);
     const outcome = response.ok && expected ? compareResults(expected, response.result, { ordered: problem.ordered }) : null;
     setVerdict({ response, outcome, expected });

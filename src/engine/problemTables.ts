@@ -10,10 +10,10 @@ const TABLE_NAMES = new Set(SCHEMA.map((t) => t.name));
  */
 export function problemTables(p: Problem): string[] {
   if (p.tables?.length) return p.tables;
-  const sql = stripLiteralsAndComments(p.solution).toLowerCase();
+  const sql = stripLiteralsAndComments(p.solution + '\n' + (p.check ?? '')).toLowerCase();
   const found: string[] = [];
   // nazwa tuż po FROM / JOIN oraz kolejne po przecinku (FROM a x, b y)
-  for (const m of sql.matchAll(/\b(?:from|join)\s+([a-z_][a-z0-9_]*(?:\s+(?:as\s+)?[a-z_][a-z0-9_]*)?(?:\s*,\s*[a-z_][a-z0-9_]*(?:\s+(?:as\s+)?[a-z_][a-z0-9_]*)?)*)/g)) {
+  for (const m of sql.matchAll(/\b(?:from|join|into|update|references|table)\s+([a-z_][a-z0-9_]*(?:\s+(?:as\s+)?[a-z_][a-z0-9_]*)?(?:\s*,\s*[a-z_][a-z0-9_]*(?:\s+(?:as\s+)?[a-z_][a-z0-9_]*)?)*)/g)) {
     for (const part of m[1].split(',')) {
       const name = part.trim().split(/\s+/)[0];
       if (TABLE_NAMES.has(name)) found.push(name);

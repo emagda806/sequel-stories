@@ -4,7 +4,8 @@ import { createSeededDb } from './helpers/db';
 import { runQuery } from '../src/db/runner';
 import { compareResults } from '../src/engine/compare';
 import { PATHS } from '../src/content/paths';
-import type { QueryResult } from '../src/engine/types';
+import type { QueryResult, RunMode } from '../src/engine/types';
+import { problemMode, sqlMode } from '../src/engine/runPlan';
 
 const problems = PATHS.flatMap((p) => [...p.lessons.flatMap((l) => l.problems), ...(p.boss ? [p.boss] : [])]);
 const examples = PATHS.flatMap((p) => p.lessons.flatMap((l) => l.card.blocks.flatMap((b) => (b.kind === 'example' ? [[l.id, b.sql] as const] : []))));
@@ -17,8 +18,8 @@ afterAll(async () => {
   await db.close();
 });
 
-async function run(sql: string): Promise<QueryResult> {
-  const r = await runQuery(db, sql, 'readonly');
+async function run(sql: string, mode: RunMode = 'readonly', check?: string): Promise<QueryResult> {
+  const r = await runQuery(db, sql, mode, check);
   if (!r.ok) throw new Error(`${r.error.message}\n${sql}`);
   if (!r.result) throw new Error('brak wyniku');
   return r.result;
@@ -26,19 +27,19 @@ async function run(sql: string): Promise<QueryResult> {
 
 describe('rozwiązania wzorcowe na bazie seed', () => {
   it.each(problems.map((p) => [p.id, p] as const))('%s: niepusty, deterministyczny wynik', async (_, p) => {
-    const a = await run(p.solution);
+    const a = await run(p.solution, problemMode(p), p.check);
     expect(a.columns.length).toBeGreaterThan(0);
     expect(a.rows.length).toBeGreaterThan(0);
-    const b = await run(p.solution);
+    const b = await run(p.solution, problemMode(p), p.check);
     // deterministyczność: identyczny wynik także co do kolejności, gdy jest wymagana
     expect(compareResults(a, b, { ordered: p.ordered }).ok).toBe(true);
     expect(b.rows).toEqual(a.rows);
   });
 
   it.each(problems.filter((p) => p.wrongSolutions?.length).map((p) => [p.id, p] as const))('%s: typowe błędy są odrzucane', async (_, p) => {
-    const expected = await run(p.solution);
+    const expected = await run(p.solution, problemMode(p), p.check);
     for (const wrong of p.wrongSolutions ?? []) {
-      const r = await runQuery(db, wrong, 'readonly');
+      const r = await runQuery(db, wrong, problemMode(p), p.check);
       if (!r.ok) continue; // błąd wykonania też jest „odrzuceniem”
       const out = compareResults(expected, r.result, { ordered: p.ordered });
       expect(out.ok, `błędne zapytanie przeszło sprawdzenie:\n${wrong}`).toBe(false);
@@ -46,7 +47,7 @@ describe('rozwiązania wzorcowe na bazie seed', () => {
   });
 
   it.each(examples.map(([lid, sql], i) => [`${lid} #${i}`, sql] as const))('przykład z karty %s wykonuje się', async (_, sql) => {
-    const r = await runQuery(db, sql, 'readonly');
+    const r = await runQuery(db, sql, sqlMode(sql));
     expect(r.ok, r.ok ? '' : r.error.message).toBe(true);
   });
 });

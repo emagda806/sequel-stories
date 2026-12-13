@@ -97,6 +97,11 @@ export interface Problem {
   /** Komentarz do rozwiązania wzorcowego. */
   solutionNote?: RichText;
   starter?: string;
+  /**
+   * Zapytanie sprawdzające stan bazy po skrypcie (zadania DDL/DML). Uruchamiane w tej samej,
+   * wycofywanej transakcji po rozwiązaniu użytkownika i po rozwiązaniu wzorcowym — porównujemy jego wyniki.
+   */
+  check?: string;
   /** Tabele pokazywane przy zadaniu; domyślnie wyczytane z rozwiązania wzorcowego. */
   tables?: string[];
   boss?: boolean;
