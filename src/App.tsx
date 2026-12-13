@@ -45,6 +45,7 @@ function Header({ onSchema, schemaOpen }: { onSchema: () => void; schemaOpen: bo
       <a className="logo" href="#/">
         <Sprite name="cart" size={36} />
         <span className="logo-text">SEQUEL<br />STORIES</span>
+        <span className="logo-sparkle twinkle"><Sprite name="sparkle" size={14} /></span>
       </a>
       <nav className="main-nav">
         <a className={route.name === 'map' || route.name === 'path' || route.name === 'lesson' || route.name === 'boss' ? 'active' : ''} href="#/">Mapa</a>
@@ -98,7 +99,7 @@ export function App() {
       <div className="toasts" aria-live="polite">
         {toasts.map((t) => (
           <div key={t.id} className={`toast toast-${t.kind}`}>
-            <Sprite name={t.kind === 'badge' ? 'star' : t.kind === 'level' ? 'flag' : 'coin'} size={24} /> {t.text}
+            <Sprite name={t.kind === 'badge' ? 'heart' : t.kind === 'level' ? 'star' : 'coin'} size={24} /> {t.text}
           </div>
         ))}
       </div>
