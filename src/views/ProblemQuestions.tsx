@@ -6,6 +6,7 @@ import { useLocalState } from '../ui/hooks';
 import { Mascot } from '../ui/Mascot';
 import { RichText } from '../ui/RichText';
 import { ChoiceInput } from './QuizView';
+import { DAX_BASE, DAX_NOTES } from '../content/dax';
 
 /** Zapamiętana odpowiedź na pytanie przy zadaniu (localStorage); null = jeszcze bez odpowiedzi. */
 export function useProblemAnswer(q: ChoiceQuestion | undefined): [number[] | null, (a: number[]) => void] {
@@ -39,5 +40,20 @@ export function ProblemChoice({ q, label, saved, onSave }: { q: ChoiceQuestion; 
         </div>
       )}
     </div>
+  );
+}
+
+/** „To samo w DAX”: odpowiednik rozwiązania w Power BI (pomost SQL → BI). Zwinięte, żeby nie przytłaczać. */
+export function DaxNoteView({ problemId }: { problemId: string }) {
+  const n = DAX_NOTES[problemId];
+  if (!n) return null;
+  return (
+    <details className="dax-note">
+      <summary>To samo w DAX (Power BI)</summary>
+      <pre className="code-block">{n.code}</pre>
+      <RichText text={n.note} />
+      <p className="dax-model">Model: tabele jak w bazie, tabela dat 'Calendar', miary bazowe:</p>
+      <pre className="code-block dax-base">{DAX_BASE}</pre>
+    </details>
   );
 }

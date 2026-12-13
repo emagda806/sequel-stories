@@ -16,7 +16,7 @@ import { Burst } from '../ui/Burst';
 import { Mascot, MascotSprite, type MascotMood } from '../ui/Mascot';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
-import { ProblemChoice, useProblemAnswer } from './ProblemQuestions';
+import { DaxNoteView, ProblemChoice, useProblemAnswer } from './ProblemQuestions';
 
 /** Po tylu nieudanych sprawdzeniach można odsłonić rozwiązanie. */
 export const ATTEMPTS_FOR_SOLUTION = 3;
@@ -253,6 +253,7 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
       {problem.insight && solved && (
         <ProblemChoice q={problem.insight} label="Co z tego wynika?" saved={insightAnswer} onSave={saveInsight} />
       )}
+      {solved && <DaxNoteView problemId={problem.id} />}
       {verdict && !verdict.outcome?.ok && (() => {
         const c = verdictComment(verdict);
         return (

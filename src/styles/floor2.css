@@ -13,3 +13,9 @@
 .office-prop { transform: translate(-50%, -50%); filter: drop-shadow(3px 3px 0 rgba(166, 139, 192, 0.45)); }
 /* przedmioty na ścianie bez cienia na podłodze */
 .office-clock, .office-whiteboard, .office-door, .office-shelf { filter: none; }
+
+/* „To samo w DAX” przy zadaniu */
+.dax-note { margin: 16px 0; padding: 10px 14px; background: var(--paper); box-shadow: var(--frame); }
+.dax-note > summary { cursor: pointer; font-weight: bold; }
+.dax-note .dax-model { margin: 12px 0 4px; font-size: 0.85em; opacity: 0.8; }
+.dax-note .dax-base { font-size: 0.85em; }
