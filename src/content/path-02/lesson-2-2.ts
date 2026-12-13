@@ -34,7 +34,7 @@ export const lesson22: Lesson = {
       },
       {
         kind: 'pitfall',
-        text: "Wszystkie argumenty COALESCE muszą mieć **zgodny typ**. `COALESCE(card_id, 'bez karty')` zwróci błąd, bo `card_id` to liczba. Najpierw zamień liczbę na tekst: `COALESCE(card_id::text, 'bez karty')`.",
+        text: "Wszystkie argumenty COALESCE muszą mieć **zgodny typ**. `COALESCE(card_id, 'bez karty')` zwróci błąd, bo `card_id` to liczba. Najpierw zamień liczbę na tekst: `COALESCE(card_id::text, 'bez karty')` — `::text` to rzutowanie na tekst (szerzej w lekcji 2.5).",
       },
       {
         kind: 'pitfall',
@@ -42,7 +42,7 @@ export const lesson22: Lesson = {
       },
       {
         kind: 'text',
-        text: "Częsty duet przy czyszczeniu danych: `NULLIF(TRIM(email), '')` — zamienia pusty tekst (albo same spacje) na NULL, żeby dalej obsługiwać jeden rodzaj „braku”.",
+        text: "Częsty duet przy czyszczeniu danych: `NULLIF(TRIM(email), '')` (`TRIM` obcina spacje z początku i końca tekstu — szerzej w lekcji 2.3) — zamienia pusty tekst (albo same spacje) na NULL, żeby dalej obsługiwać jeden rodzaj „braku”.",
       },
     ],
   },
