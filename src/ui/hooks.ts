@@ -15,10 +15,10 @@ export function useRunner(mode: RunMode = 'readonly') {
     return () => { alive.current = false; };
   }, []);
   const run = useCallback(
-    async (sql: string): Promise<RunResponse> => {
+    async (sql: string, opts?: { mode?: RunMode; check?: string }): Promise<RunResponse> => {
       setRunning(true);
       try {
-        return await db.run(sql, mode);
+        return await db.run(sql, opts?.mode ?? mode, opts?.check);
       } finally {
         if (alive.current) setRunning(false);
       }

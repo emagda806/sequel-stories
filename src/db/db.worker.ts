@@ -5,7 +5,7 @@ import seedSql from './seed.sql?raw';
 import { loadDatabase, runQuery } from './runner';
 import type { RunMode } from '../engine/types';
 
-export type WorkerRequestBody = { type: 'run'; sql: string; mode: RunMode } | { type: 'reset' };
+export type WorkerRequestBody = { type: 'run'; sql: string; mode: RunMode; check?: string } | { type: 'reset' };
 export type WorkerRequest = WorkerRequestBody & { id: number };
 export type WorkerMessage =
   | { type: 'ready'; ms: number }
@@ -43,6 +43,6 @@ self.onmessage = async (ev: MessageEvent<WorkerRequest>) => {
     return;
   }
   const db = await dbPromise;
-  const payload = await runQuery(db, req.sql, req.mode);
+  const payload = await runQuery(db, req.sql, req.mode, req.check);
   self.postMessage({ type: 'response', id: req.id, payload } satisfies WorkerMessage);
 };

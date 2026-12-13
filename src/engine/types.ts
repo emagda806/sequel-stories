@@ -21,7 +21,12 @@ export interface QueryError {
   explanation?: string;
 }
 
-export type RunMode = 'readonly' | 'sandbox';
+/**
+ * readonly — transakcja READ ONLY, zawsze wycofywana (lekcje i zadania ścieżek 1–8),
+ * scratch — transakcja z prawem zapisu, zawsze wycofywana (DDL/DML w ścieżce 9),
+ * sandbox — bez opakowania, zmiany zostają.
+ */
+export type RunMode = 'readonly' | 'scratch' | 'sandbox';
 
 export type RunResponse =
   | { ok: true; result: QueryResult | null; ms: number }

@@ -65,10 +65,10 @@ class DbClient {
   }
 
   /** Zapytania idą po kolei (jedna kolejka), żeby timeout dotyczył tylko bieżącego. */
-  run(sql: string, mode: RunMode = 'readonly'): Promise<RunResponse> {
+  run(sql: string, mode: RunMode = 'readonly', check?: string): Promise<RunResponse> {
     const task = this.queue.then(async (): Promise<RunResponse> => {
       try {
-        return await this.send<RunResponse>({ type: 'run', sql, mode }, TIMEOUT_MS + (this.status.state === 'loading' ? 30_000 : 0));
+        return await this.send<RunResponse>({ type: 'run', sql, mode, check }, TIMEOUT_MS + (this.status.state === 'loading' ? 30_000 : 0));
       } catch (e) {
         const timeout = (e as Error).message === 'timeout';
         return {
