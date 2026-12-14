@@ -47,6 +47,17 @@ export const lesson24: Lesson = {
         text: "`DATE_TRUNC` zwraca znacznik czasu (`2026-06-01 00:00:00`), nie datę. Do wyświetlenia dopisz `::date`. W BigQuery odpowiednikiem jest `DATE_TRUNC(data, MONTH)` — z inną kolejnością argumentów.",
       },
       {
+        kind: 'why',
+        title: 'Strefy czasowe',
+        text: "Daty w tej bazie są zapisane w czasie polskim, bez strefy (`timestamp`). Dane z aplikacji i z BigQuery są zwykle w **UTC**, czyli zimą o godzinę, a latem o dwie godziny wcześniej niż w Polsce. Zakup o 0:30 w nocy 30 czerwca to w UTC jeszcze 29 czerwca, 22:30. Przy raportach dziennych najpierw zamień czas na lokalny, a dopiero potem obcinaj do dnia. W PostgreSQL czas polski → UTC: `ts AT TIME ZONE 'Europe/Warsaw' AT TIME ZONE 'UTC'`, a UTC → czas polski: `ts AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Warsaw'`. W BigQuery: `DATETIME(ts, 'Europe/Warsaw')`.",
+      },
+      {
+        kind: 'example',
+        title: 'Ta sama chwila w czasie polskim i w UTC',
+        sql: "SELECT local_time,\n       local_time AT TIME ZONE 'Europe/Warsaw' AT TIME ZONE 'UTC' AS utc_time\nFROM (VALUES (TIMESTAMP '2026-01-15 00:30'),\n             (TIMESTAMP '2026-06-30 00:30')) AS t(local_time);",
+        note: 'Zimą różnica to godzina, latem dwie. Obie chwile w UTC wypadają poprzedniego dnia.',
+      },
+      {
         kind: 'text',
         text: 'Zakres dni zawsze pisz **półotwarty**: `>= początek AND < koniec następnego dnia`. Przypomnienie z lekcji 1.2 — to najczęstszy błąd w raportach dziennych.',
       },
@@ -138,6 +149,17 @@ export const lesson24: Lesson = {
       prompt: "Ułóż wyrażenie zwracające wiek klienta w pełnych latach na dzień 2026-06-30.",
       items: ['EXTRACT(', 'YEAR FROM', 'AGE(', "DATE '2026-06-30',", 'birth_date))'],
       explanation: "`EXTRACT(YEAR FROM AGE(DATE '2026-06-30', birth_date))` — AGE(późniejsza, wcześniejsza) daje interwał, z którego bierzemy pełne lata.",
+    },
+    {
+      id: 'q2.4.9',
+      kind: 'choice',
+      prompt: "Zdarzenia z aplikacji są zapisane w UTC. Raport dzienny grupuje je po `ts::date`. Co stanie się z sesją z 30 czerwca o 1:15 czasu polskiego?",
+      options: [
+        { text: 'Trafi do 29 czerwca, bo w UTC była wtedy 23:15 poprzedniego dnia.', correct: true, why: 'Latem Polska jest 2 godziny przed UTC.' },
+        { text: 'Trafi do 30 czerwca, bo `::date` uwzględnia strefę.', why: '`::date` obcina to, co jest zapisane, a zapisane jest UTC.' },
+        { text: 'Zniknie z raportu.', why: 'Nie zniknie, tylko trafi do złego dnia.' },
+      ],
+      explanation: "Najpierw zamiana na czas lokalny (`ts AT TIME ZONE 'UTC' AT TIME ZONE 'Europe/Warsaw'`), potem `::date`. Na rozmowach to pytanie pada przy DAU w firmach działających w wielu krajach.",
     },
   ],
   problems: [

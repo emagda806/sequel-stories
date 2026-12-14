@@ -83,6 +83,18 @@ export const lesson104: Lesson = {
       },
       {
         kind: 'why',
+        title: 'Tablice: dane zagnieżdżone',
+        text: "W BigQuery jeden wiersz często ma w środku **tablicę**: paragon z listą pozycji albo zdarzenie z aplikacji z listą parametrów (tak wygląda eksport z Google Analytics 4). Taki układ jest tańszy, bo nie powtarza danych nagłówka. `ARRAY_AGG` zwija wiersze w tablicę, a `UNNEST` rozwija tablicę z powrotem w wiersze. W BigQuery piszesz `FROM zdarzenia, UNNEST(event_params) AS p`, a w PostgreSQL `UNNEST` działa też w SELECT.",
+      },
+      { kind: 'syntax', code: "-- BigQuery: parametr zdarzenia z tablicy event_params (eksport GA4)\nSELECT event_date,\n       (SELECT p.value.string_value\n        FROM UNNEST(event_params) AS p\n        WHERE p.key = 'page_title') AS page_title\nFROM analytics.events_20260630;\n\n-- BigQuery: jeden wiersz na pozycję paragonu\nSELECT r.receipt_id, item.product_id, item.quantity\nFROM sklep.receipts_nested AS r, UNNEST(r.items) AS item;" },
+      {
+        kind: 'example',
+        title: 'ARRAY_AGG i UNNEST w PostgreSQL',
+        sql: "WITH baskets AS (\n  SELECT receipt_id,\n         ARRAY_AGG(product_id ORDER BY line_no) AS products\n  FROM receipt_items\n  GROUP BY receipt_id\n)\nSELECT receipt_id,\n       products,\n       CARDINALITY(products) AS items,\n       UNNEST(products) AS product_id\nFROM baskets\nORDER BY receipt_id\nLIMIT 8;",
+        note: 'Kolumna `products` to cała tablica, a `UNNEST` rozwija ją w osobne wiersze. Tablica pozycji paragonu przydaje się w analizie koszyka (ścieżka 13).',
+      },
+      {
+        kind: 'why',
         title: 'Partycja czy klaster?',
         text: "**Partycja** dzieli tabelę na kawałki, które BigQuery pomija w całości — zwykle po dacie (`PARTITION BY DATE(issued_at)`). Szacunek kosztu widać przed uruchomieniem. **Klastrowanie** sortuje dane w partycji po kilku kolumnach (do 4), np. `store_id` — filtr po nich pozwala pominąć bloki danych, ale zysk znasz dopiero po wykonaniu. Kolumny z wieloma wartościami (klient, sklep, produkt) → klaster; data → partycja.",
       },
@@ -174,6 +186,17 @@ export const lesson104: Lesson = {
         { text: 'Uruchomić z `LIMIT 1` i pomnożyć.', why: 'LIMIT nie zmniejsza odczytu — zapłacisz za całość już przy próbie.' },
       ],
       explanation: 'Przy klastrowaniu dry run pokazuje górną granicę; faktyczny odczyt bywa mniejszy.',
+    },
+    {
+      id: 'q10.4.8',
+      kind: 'choice',
+      prompt: 'W eksporcie GA4 w BigQuery każde zdarzenie ma tablicę `event_params`. Jak wyciągnąć parametr `page_title` jako kolumnę?',
+      options: [
+        { text: "Podzapytaniem: `(SELECT p.value.string_value FROM UNNEST(event_params) AS p WHERE p.key = 'page_title')`.", correct: true, why: 'Podzapytanie zwraca jedną wartość na zdarzenie, więc wiersze się nie mnożą.' },
+        { text: "`event_params.page_title`", why: 'Tablicy nie da się odczytać po nazwie klucza: to lista par klucz–wartość.' },
+        { text: "`FROM events, UNNEST(event_params) AS p WHERE p.key = 'page_title'` i `COUNT(*)` zdarzeń.", why: 'To zadziała dla jednego parametru, ale przy dwóch kluczach w warunku liczba wierszy się zmieni. Bezpieczniej jest podzapytanie.' },
+      ],
+      explanation: '`UNNEST` w FROM mnoży wiersze tak jak JOIN. Podzapytanie z UNNEST w SELECT zostawia jeden wiersz na zdarzenie. Na rozmowach o BigQuery to pytanie pada bardzo często.',
     },
   ],
   problems: [

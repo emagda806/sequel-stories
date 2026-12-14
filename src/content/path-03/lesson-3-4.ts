@@ -36,6 +36,12 @@ export const lesson34: Lesson = {
         text: 'Wiersze → kolumny: jedna kolumna z agregatem na każdą wartość (`zrealizowane`, `częściowo`, `anulowane`). To ręczny PIVOT — działa w każdej bazie, a na rozmowie rekrutacyjnej jest jednym z najczęstszych zadań.',
       },
       {
+        kind: 'example',
+        title: 'Histogram: ile paragonów w każdym przedziale kwoty',
+        sql: "SELECT LEAST(FLOOR(total_amount / 25), 6) * 25 AS bucket_from,\n       COUNT(*) AS receipts\nFROM receipts\nGROUP BY 1\nORDER BY 1;",
+        note: 'Przedziały po 25 zł: `FLOOR(kwota / 25) * 25` to dolna granica przedziału. `LEAST(…, 6)` zbiera wszystko od 150 zł w jeden ostatni przedział. Gotowa funkcja: `WIDTH_BUCKET(total_amount, 0, 150, 6)` zwraca numer przedziału 1–6, a 7 dla kwot od 150 zł. Rozkład pokazuje, że średnia (ok. 52 zł) jest zawyżona przez nieliczne duże zakupy: najwięcej paragonów ma poniżej 25 zł.',
+      },
+      {
         kind: 'pitfall',
         text: '`SUM(CASE WHEN … THEN 1 END)` — bez `ELSE 0` — dla grupy bez żadnego pasującego wiersza zwraca **NULL**, nie 0. W raporcie zobaczysz pustą komórkę. Dopisz `ELSE 0` albo użyj `COUNT(*) FILTER (…)`, które daje 0.',
       },
@@ -133,6 +139,17 @@ export const lesson34: Lesson = {
         { text: '`COUNT(card_id IS NOT NULL)`', why: 'Wyrażenie logiczne nigdy nie jest NULL — policzy wszystkie wiersze. (Zadziałałoby `COUNT(card_id)`.)' },
       ],
       explanation: 'Przenośna wersja dla każdej bazy: `SUM(CASE WHEN … THEN 1 ELSE 0 END)`.',
+    },
+    {
+      id: 'q3.4.9',
+      kind: 'choice',
+      prompt: 'Co zwróci `FLOOR(total_amount / 25) * 25` dla paragonu na 63,40 zł?',
+      options: [
+        { text: '50', correct: true, why: '63,40 / 25 = 2,536; FLOOR daje 2; 2 · 25 = 50 — dolna granica przedziału 50–75.' },
+        { text: '75', why: 'To górna granica. FLOOR zaokrągla w dół.' },
+        { text: '63,40', why: 'FLOOR obcina część ułamkową ilorazu, więc kwota trafia do przedziału.' },
+      ],
+      explanation: 'Histogram w SQL to GROUP BY po dolnej granicy przedziału. Na rozmowach pada jako „pokaż rozkład kwot zamówień” albo „ilu klientów zrobiło 0, 1, 2, 3+ zakupów”.',
     },
   ],
   problems: [
