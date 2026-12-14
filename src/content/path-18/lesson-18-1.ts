@@ -45,7 +45,7 @@ export const lesson181: Lesson = {
       },
       {
         kind: 'text',
-        text: 'Nowe dane: **aplikacja mobilna** Truskaweczki działa od 1 września 2025. Tabele: `app_users` (instalacje, kanał, kto polecił, grupa testu A/B), `app_sessions` (otwarcia aplikacji), `leaflets`, `leaflet_views` i `leaflet_clicks` (gazetka), `coupon_offers` i `coupon_activations` (kupony w aplikacji), `shake_plays` (gra „Potrząśnij truskawką”), `search_events` (wyszukiwarka), `product_reviews` (oceny) i `vouchers` (bony za punkty z karty).',
+        text: 'Zadania są głównie na danych **aplikacji mobilnej**, które znasz ze ścieżki 16 (działa od 1 września 2025). Tabele: `app_users` (instalacje, kanał, kto polecił, grupa testu A/B), `app_sessions` (otwarcia aplikacji), `leaflets`, `leaflet_views` i `leaflet_clicks` (gazetka), `coupon_offers` i `coupon_activations` (kupony w aplikacji), `shake_plays` (gra „Potrząśnij truskawką”), `search_events` (wyszukiwarka), `product_reviews` (oceny) i `vouchers` (bony za punkty z karty).',
       },
       {
         kind: 'example',
