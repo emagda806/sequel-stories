@@ -3,7 +3,7 @@ import type { PathReview } from '../types';
 /** Powtórki ścieżki 18 (rozmowa rekrutacyjna): fiszki z wzorców, które padają na rozmowach, i pytania quizu. */
 export const review18: PathReview = {
   pathId: 18,
-  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5', 'q18.6.2', 'q18.6.4', 'q18.7.2', 'q18.7.4'],
+  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5', 'q18.6.2', 'q18.6.4', 'q18.7.2', 'q18.7.4', 'q18.8.2', 'q18.8.4'],
   flashcards: [
     // 18.1 Rozmowa z HR
     {
@@ -207,6 +207,30 @@ export const review18: PathReview = {
       front: 'Dla każdego klienta liczba dni od poprzedniego dnia z sesją, dla dni z czerwca 2026 (pierwszy dzień klienta w czerwcu bez przerwy, pomiń go). Zwróć medianę tych przerw jako `median_gap`.',
       answer: "WITH d AS (\n  SELECT DISTINCT customer_id, started_at::date AS day\n  FROM app_sessions\n  WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01'\n),\ng AS (\n  SELECT day - LAG(day) OVER (PARTITION BY customer_id ORDER BY day) AS gap\n  FROM d\n)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY gap) AS median_gap\nFROM g\nWHERE gap IS NOT NULL;",
       why: '`DISTINCT` dni przed `LAG`, inaczej dwie sesje jednego dnia dadzą przerwę 0.',
+      runnable: true,
+    },
+    // 18.8 Runda w stylu Amazon i Google
+    {
+      id: 'f18.8.1',
+      lessonId: '18.8',
+      front: 'Karta 8, paragony z czerwca 2026: kwota pierwszego (`first_amount`) i ostatniego (`last_amount`) paragonu w jednym wierszu, kolejność po `issued_at`, z użyciem `FIRST_VALUE` i `LAST_VALUE`.',
+      answer: "SELECT DISTINCT\n       FIRST_VALUE(total_amount) OVER w AS first_amount,\n       LAST_VALUE(total_amount) OVER (w ROWS BETWEEN UNBOUNDED PRECEDING AND UNBOUNDED FOLLOWING) AS last_amount\nFROM receipts\nWHERE card_id = 8 AND issued_at >= '2026-06-01' AND issued_at < '2026-07-01'\nWINDOW w AS (ORDER BY issued_at);",
+      why: 'Bez ramki do końca partycji `LAST_VALUE` zwraca kwotę z bieżącego wiersza.',
+      runnable: true,
+    },
+    {
+      id: 'f18.8.2',
+      lessonId: '18.8',
+      front: 'Retencja „dnia 7” a retencja „w 7 dni”: czym się różnią?',
+      answer: 'dnia 7: sesja dokładnie w dniu d0 + 7\nw 7 dni: sesja w którymkolwiek dniu od d0 + 1 do d0 + 7\n\nPierwsza jest kapryśna i nie musi maleć z N, druga daje gładszą krzywą.',
+      why: 'Na rozmowie zapytaj, której definicji używa firma, i powiedz ją na głos.',
+    },
+    {
+      id: 'f18.8.3',
+      lessonId: '18.8',
+      front: 'Mediana `total_amount` paragonów z czerwca 2026 w całej sieci, zaokrąglona do 2 miejsc, jako `median_amount`.',
+      answer: "SELECT ROUND(percentile_cont(0.5) WITHIN GROUP (ORDER BY total_amount)::numeric, 2) AS median_amount\nFROM receipts\nWHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01';",
+      why: '`percentile_cont` zwraca double, a `ROUND(x, 2)` w PostgreSQL działa na numeric.',
       runnable: true,
     },
   ],
