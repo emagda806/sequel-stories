@@ -3,7 +3,7 @@ import type { PathReview } from '../types';
 /** Powtórki ścieżki 18 (rozmowa rekrutacyjna): fiszki z wzorców, które padają na rozmowach, i pytania quizu. */
 export const review18: PathReview = {
   pathId: 18,
-  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5'],
+  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5', 'q18.6.2', 'q18.6.4'],
   flashcards: [
     // 18.1 Rozmowa z HR
     {
@@ -159,6 +159,30 @@ export const review18: PathReview = {
       front: 'Krzywa aktywności czerwca 2026: dla każdej liczby dni z sesją (`active_days`) liczba użytkowników (`users`). Sortuj po liczbie dni.',
       answer: "WITH d AS (\n  SELECT customer_id, COUNT(DISTINCT started_at::date) AS active_days\n  FROM app_sessions\n  WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01'\n  GROUP BY customer_id\n)\nSELECT active_days, COUNT(*) AS users\nFROM d\nGROUP BY active_days\nORDER BY active_days;",
       why: 'Histogram dni aktywności pokazuje, czy są stali bywalcy. Średnia liczba dni by to ukryła.',
+      runnable: true,
+    },
+    // 18.6 Runda w stylu Spotify
+    {
+      id: 'f18.6.1',
+      lessonId: '18.6',
+      front: 'Liczba gier i liczba różnych graczy w czerwcu 2026, policzone z logu zdarzeń: gry (`shake_plays`) połączone z otwarciami gazetki (`leaflet_views`) przez `UNION ALL`, z etykietą `feature` (`gra`, `gazetka`). Zwróć `feature`, `events`, `users`, sortuj po `feature`.',
+      answer: "WITH e AS (\n  SELECT 'gra' AS feature, customer_id FROM shake_plays\n  WHERE played_at >= '2026-06-01' AND played_at < '2026-07-01'\n  UNION ALL\n  SELECT 'gazetka', customer_id FROM leaflet_views\n  WHERE opened_at >= '2026-06-01' AND opened_at < '2026-07-01'\n)\nSELECT feature, COUNT(*) AS events, COUNT(DISTINCT customer_id) AS users\nFROM e\nGROUP BY feature\nORDER BY feature;",
+      why: '`UNION` bez `ALL` skleiłby powtarzające się zdarzenia tej samej osoby i liczba zdarzeń zrównałaby się z liczbą osób.',
+      runnable: true,
+    },
+    {
+      id: 'f18.6.2',
+      lessonId: '18.6',
+      front: 'RANK, DENSE_RANK, ROW_NUMBER: jakie miejsca dostaną wyniki 30, 25, 25, 20?',
+      answer: 'RANK: 1, 2, 2, 4\nDENSE_RANK: 1, 2, 2, 3\nROW_NUMBER: 1, 2, 3, 4 (kolejność remisu dowolna bez drugiego klucza)',
+      why: 'Lista przebojów to zwykle RANK, „top 3 poziomy cen” to DENSE_RANK, „jeden wiersz na grupę” to ROW_NUMBER z drugim kluczem.',
+    },
+    {
+      id: 'f18.6.3',
+      lessonId: '18.6',
+      front: 'Dla każdego dnia od 24 do 30 czerwca 2026: liczba różnych graczy w ostatnich 7 dniach (od `day - 6` do `day` włącznie), kolumny `day`, `players_7d`, sortuj po dniu.',
+      answer: "WITH days AS (\n  SELECT generate_series(DATE '2026-06-24', DATE '2026-06-30', INTERVAL '1 day')::date AS day\n),\np AS (\n  SELECT DISTINCT customer_id, played_at::date AS d FROM shake_plays\n)\nSELECT days.day, COUNT(DISTINCT p.customer_id) AS players_7d\nFROM days\nLEFT JOIN p ON p.d BETWEEN days.day - 6 AND days.day\nGROUP BY days.day\nORDER BY days.day;",
+      why: 'Kalendarz jako lewa tabela i złączenie zakresem dat. `COUNT(DISTINCT …) OVER` w PostgreSQL nie istnieje.',
       runnable: true,
     },
   ],

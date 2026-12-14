@@ -4,6 +4,7 @@ import { lesson182 } from './lesson-18-2';
 import { lesson183 } from './lesson-18-3';
 import { lesson184 } from './lesson-18-4';
 import { lesson185 } from './lesson-18-5';
+import { lesson186 } from './lesson-18-6';
 
 const BOSS_SOLUTION = `WITH w AS (
   SELECT u.customer_id, u.ab_group
@@ -54,8 +55,8 @@ export const path18: Path = {
   subtitle: 'HR, screen techniczny na czas, rundy w stylu Meta, Spotify, Netflix, Amazon i Google, finał u prezesa',
   sprite: 'scroll',
   badge: { name: 'Zatrudniona!', description: 'Ukończona ścieżka 18: przeszłaś całą rekrutację do zespołu danych Truskaweczki.' },
-  lessons: [lesson181, lesson182, lesson183, lesson184, lesson185],
-  plannedLessons: ['Runda w stylu Spotify', 'Runda w stylu Netflix', 'Runda w stylu Amazon i Google'],
+  lessons: [lesson181, lesson182, lesson183, lesson184, lesson185, lesson186],
+  plannedLessons: ['Runda w stylu Netflix', 'Runda w stylu Amazon i Google'],
   boss: {
     id: 'boss-18',
     boss: true,
