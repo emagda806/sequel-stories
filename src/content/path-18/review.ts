@@ -3,7 +3,7 @@ import type { PathReview } from '../types';
 /** Powtórki ścieżki 18 (rozmowa rekrutacyjna): fiszki z wzorców, które padają na rozmowach, i pytania quizu. */
 export const review18: PathReview = {
   pathId: 18,
-  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5', 'q18.6.2', 'q18.6.4'],
+  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5', 'q18.6.2', 'q18.6.4', 'q18.7.2', 'q18.7.4'],
   flashcards: [
     // 18.1 Rozmowa z HR
     {
@@ -183,6 +183,30 @@ export const review18: PathReview = {
       front: 'Dla każdego dnia od 24 do 30 czerwca 2026: liczba różnych graczy w ostatnich 7 dniach (od `day - 6` do `day` włącznie), kolumny `day`, `players_7d`, sortuj po dniu.',
       answer: "WITH days AS (\n  SELECT generate_series(DATE '2026-06-24', DATE '2026-06-30', INTERVAL '1 day')::date AS day\n),\np AS (\n  SELECT DISTINCT customer_id, played_at::date AS d FROM shake_plays\n)\nSELECT days.day, COUNT(DISTINCT p.customer_id) AS players_7d\nFROM days\nLEFT JOIN p ON p.d BETWEEN days.day - 6 AND days.day\nGROUP BY days.day\nORDER BY days.day;",
       why: 'Kalendarz jako lewa tabela i złączenie zakresem dat. `COUNT(DISTINCT …) OVER` w PostgreSQL nie istnieje.',
+      runnable: true,
+    },
+    // 18.7 Runda w stylu Netflix
+    {
+      id: 'f18.7.1',
+      lessonId: '18.7',
+      front: 'Mediana czasu sesji (`duration_sec`) według platformy w czerwcu 2026, bez zdublowanych sesji (ten sam klient, `started_at` i czas trwania). Kolumny `platform`, `median_sec`, sortuj po platformie.',
+      answer: "WITH s AS (\n  SELECT DISTINCT customer_id, started_at, duration_sec\n  FROM app_sessions\n  WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01'\n)\nSELECT u.platform,\n       percentile_cont(0.5) WITHIN GROUP (ORDER BY s.duration_sec) AS median_sec\nFROM s\nJOIN app_users AS u USING (customer_id)\nGROUP BY u.platform\nORDER BY u.platform;",
+      why: 'Czas ma długi prawy ogon, więc mediana opisuje typową sesję lepiej niż średnia.',
+      runnable: true,
+    },
+    {
+      id: 'f18.7.2',
+      lessonId: '18.7',
+      front: 'Zdublowane sesje (ten sam klient i `started_at`) i flaga „czy w sesji otwarto gazetkę”: jak połączyć kopie, żeby nie zgubić flagi?',
+      answer: 'GROUP BY customer_id, started_at\n+ BOOL_OR(EXISTS (SELECT 1 FROM leaflet_views AS v\n                  WHERE v.session_id = s.session_id)) AS with_leaflet',
+      why: 'Otwarcie gazetki może być przypięte tylko do jednej kopii. `BOOL_OR` daje prawdę, jeśli którakolwiek kopia ją ma.',
+    },
+    {
+      id: 'f18.7.3',
+      lessonId: '18.7',
+      front: 'Dla każdego klienta liczba dni od poprzedniego dnia z sesją, dla dni z czerwca 2026 (pierwszy dzień klienta w czerwcu bez przerwy, pomiń go). Zwróć medianę tych przerw jako `median_gap`.',
+      answer: "WITH d AS (\n  SELECT DISTINCT customer_id, started_at::date AS day\n  FROM app_sessions\n  WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01'\n),\ng AS (\n  SELECT day - LAG(day) OVER (PARTITION BY customer_id ORDER BY day) AS gap\n  FROM d\n)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY gap) AS median_gap\nFROM g\nWHERE gap IS NOT NULL;",
+      why: '`DISTINCT` dni przed `LAG`, inaczej dwie sesje jednego dnia dadzą przerwę 0.',
       runnable: true,
     },
   ],
