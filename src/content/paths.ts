@@ -13,6 +13,7 @@ import { path11 } from './path-11';
 import { path12 } from './path-12';
 import { path13 } from './path-13';
 import { path14 } from './path-14';
+import { path16 } from './path-16';
 import { path18 } from './path-18';
 
 /** Ścieżka zapowiedziana na piętrze 2 — bez treści, widoczna na mapie jako „wkrótce”. */
@@ -36,6 +37,7 @@ export const PATHS: Path[] = [
   path13,
   path14,
   planned2(15, 'SQL pod Power BI', 'Model gwiazdy, tabela kalendarza, widoki pod raport, SQL a DAX', 'star', 'Architektka Raportów', ['Model gwiazdy i ziarno tabeli', 'Tabela kalendarza', 'Widoki pod raport', 'SQL a DAX']),
+  path16,
   path18,
 ];
 
