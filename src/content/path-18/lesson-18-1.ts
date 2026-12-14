@@ -20,8 +20,8 @@ JOIN customers AS c ON c.customer_id = u.customer_id
 JOIN customers AS r ON r.customer_id = u.referred_by
 ORDER BY u.installed_at;`;
 
-export const lesson161: Lesson = {
-  id: '16.1',
+export const lesson181: Lesson = {
+  id: '18.1',
   title: 'Rozmowa z HR',
   summary: 'Malinki z HR pytają o teorię SQL, metryki produktu i pracę z ludźmi. 30 pytań i rozgrzewka na danych aplikacji.',
   sprite: 'heart',
@@ -73,7 +73,7 @@ export const lesson161: Lesson = {
   quiz: [
     // ---------- podstawy
     {
-      id: 'q16.1.1',
+      id: 'q18.1.1',
       kind: 'choice',
       prompt: '„Czym różni się WHERE od HAVING?”',
       options: [
@@ -84,7 +84,7 @@ export const lesson161: Lesson = {
       explanation: 'Kolejność logiczna: FROM → WHERE → GROUP BY → HAVING → SELECT → ORDER BY. Warunek na pojedyncze wiersze daj do WHERE — zmniejszy dane przed grupowaniem.',
     },
     {
-      id: 'q16.1.2',
+      id: 'q18.1.2',
       kind: 'gap',
       prompt: 'Uzupełnij odpowiedź na pytanie „UNION czy UNION ALL?”.',
       template: '{{0}} usuwa duplikaty, {{1}} zostawia wszystkie wiersze i jest szybszy.',
@@ -95,7 +95,7 @@ export const lesson161: Lesson = {
       explanation: 'Domyślnie wybieraj UNION ALL. UNION tylko wtedy, gdy świadomie chcesz usunąć powtórzenia.',
     },
     {
-      id: 'q16.1.3',
+      id: 'q18.1.3',
       kind: 'choice',
       prompt: 'W `app_users` jest 287 wierszy, w `coupon_activations` część klientów ma po kilka aktywacji, a część żadnej. Ile wierszy zwróci `app_users LEFT JOIN coupon_activations USING (customer_id)`?',
       options: [
@@ -106,7 +106,7 @@ export const lesson161: Lesson = {
       explanation: 'Pytanie o liczbę wierszy po złączeniu pada na niemal każdej rozmowie. Myśl o relacji: 1:N mnoży wiersze z lewej strony.',
     },
     {
-      id: 'q16.1.4',
+      id: 'q18.1.4',
       kind: 'gap',
       prompt: 'Trzy sklepy mają obroty 100, 100, 80. Uzupełnij numery, które nadadzą im funkcje rankingowe.',
       template: 'ROW_NUMBER: 1, 2, {{0}}   RANK: 1, 1, {{1}}   DENSE_RANK: 1, 1, {{2}}',
@@ -118,7 +118,7 @@ export const lesson161: Lesson = {
       explanation: 'Do „top 3 w grupie” z remisami zwykle bierze się DENSE_RANK albo RANK. ROW_NUMBER — gdy potrzebny dokładnie jeden wiersz (np. deduplikacja).',
     },
     {
-      id: 'q16.1.5',
+      id: 'q18.1.5',
       kind: 'choice',
       prompt: 'Co zwróci `SELECT COUNT(*), COUNT(referred_by), COUNT(DISTINCT referred_by) FROM app_users`?',
       options: [
@@ -129,7 +129,7 @@ export const lesson161: Lesson = {
       explanation: 'Różnica między `COUNT(*)` a `COUNT(kolumna)` to klasyczne pytanie o NULL-e.',
     },
     {
-      id: 'q16.1.6',
+      id: 'q18.1.6',
       kind: 'bug',
       prompt: 'Zapytanie miało zwrócić użytkowników bez polecającego, ale zwraca 0 wierszy. Gdzie jest błąd?',
       fragments: ['SELECT customer_id', '\nFROM app_users', '\nWHERE referred_by = NULL;'],
@@ -139,14 +139,14 @@ export const lesson161: Lesson = {
       explanation: 'Porównanie z NULL przez `=` daje NULL (nieznane), a WHERE przepuszcza tylko prawdę. Do NULL-a służy `IS NULL`.',
     },
     {
-      id: 'q16.1.7',
+      id: 'q18.1.7',
       kind: 'order',
       prompt: 'Ułóż etapy w kolejności, w jakiej baza **logicznie** wykonuje zapytanie.',
       items: ['FROM / JOIN', 'WHERE', 'GROUP BY', 'HAVING', 'SELECT (z funkcjami okna)', 'ORDER BY', 'LIMIT'],
       explanation: 'Dlatego alias z SELECT nie działa w WHERE, ale działa w ORDER BY. Funkcje okna liczą się po HAVING — nie da się ich użyć w WHERE bez podzapytania.',
     },
     {
-      id: 'q16.1.8',
+      id: 'q18.1.8',
       kind: 'choice',
       prompt: 'Dlaczego `WHERE ROW_NUMBER() OVER (…) = 1` kończy się błędem?',
       options: [
@@ -157,7 +157,7 @@ export const lesson161: Lesson = {
       explanation: 'W BigQuery i Snowflake jest skrót `QUALIFY ROW_NUMBER() OVER (…) = 1`. W PostgreSQL go nie ma — używa się CTE.',
     },
     {
-      id: 'q16.1.9',
+      id: 'q18.1.9',
       kind: 'choice',
       prompt: 'Lista `referred_by` zawiera NULL-e. Ile wierszy zwróci `SELECT * FROM customers WHERE customer_id NOT IN (SELECT referred_by FROM app_users)`?',
       options: [
@@ -168,7 +168,7 @@ export const lesson161: Lesson = {
       explanation: 'Bezpieczne wersje: `NOT EXISTS (…)` albo `NOT IN (SELECT referred_by FROM app_users WHERE referred_by IS NOT NULL)`.',
     },
     {
-      id: 'q16.1.10',
+      id: 'q18.1.10',
       kind: 'choice',
       prompt: 'Czym różni się podzapytanie skorelowane od zwykłego?',
       options: [
@@ -179,7 +179,7 @@ export const lesson161: Lesson = {
       explanation: 'Optymalizator często zamienia EXISTS na złączenie, więc „skorelowane = wolne” to mit — ale warto to umieć uzasadnić planem (EXPLAIN).',
     },
     {
-      id: 'q16.1.11',
+      id: 'q18.1.11',
       kind: 'choice',
       prompt: '„CTE czy podzapytanie?” — która odpowiedź jest najlepsza?',
       options: [
@@ -190,7 +190,7 @@ export const lesson161: Lesson = {
       explanation: 'Na rozmowie dobrze brzmi kryterium („czytelność, reużycie, rekurencja”), a nie dogmat.',
     },
     {
-      id: 'q16.1.12',
+      id: 'q18.1.12',
       kind: 'bug',
       prompt: 'Miało wyjść: wszyscy użytkownicy i liczba ich aktywacji w czerwcu (także 0). Wychodzą tylko aktywni. Gdzie błąd?',
       fragments: ['SELECT u.customer_id, COUNT(a.activation_id) AS june_activations', '\nFROM app_users AS u\nLEFT JOIN coupon_activations AS a ON a.customer_id = u.customer_id', "\nWHERE a.activated_at >= '2026-06-01'", '\nGROUP BY u.customer_id;'],
@@ -200,7 +200,7 @@ export const lesson161: Lesson = {
       explanation: 'Warunek na prawą tabelę w WHERE wyrzuca wiersze z NULL-em, czyli zamienia LEFT JOIN w INNER JOIN. Taki warunek przenosi się do ON.',
     },
     {
-      id: 'q16.1.13',
+      id: 'q18.1.13',
       kind: 'choice',
       prompt: 'Odsetek realizacji kuponów liczony jako `COUNT(redeemed_receipt_id) / COUNT(*)` wychodzi 0. Dlaczego?',
       options: [
@@ -211,7 +211,7 @@ export const lesson161: Lesson = {
       explanation: 'W PostgreSQL `integer / integer` daje integer. W BigQuery `/` zawsze daje FLOAT64, a dzielenie całkowite to `DIV()` — warto o tym wspomnieć.',
     },
     {
-      id: 'q16.1.14',
+      id: 'q18.1.14',
       kind: 'choice',
       prompt: 'Suma wartości bonów wyszła trzy razy za duża. Zapytanie łączy `loyalty_cards` z `vouchers` i z `receipts` (paragony tej karty), a potem robi `SUM(v.value)`. Co się stało?',
       options: [
@@ -222,7 +222,7 @@ export const lesson161: Lesson = {
       explanation: 'Rozwiązanie: zagregować każdą tabelę osobno (CTE) i dopiero potem złączyć wyniki po kluczu karty.',
     },
     {
-      id: 'q16.1.15',
+      id: 'q18.1.15',
       kind: 'choice',
       prompt: 'Czym różnią się DELETE, TRUNCATE i DROP?',
       options: [
@@ -233,7 +233,7 @@ export const lesson161: Lesson = {
       explanation: 'W PostgreSQL wszystkie trzy da się wycofać w transakcji. W wielu innych bazach TRUNCATE i DROP zatwierdzają się od razu.',
     },
     {
-      id: 'q16.1.16',
+      id: 'q18.1.16',
       kind: 'choice',
       prompt: 'Kiedy indeks na `app_sessions(customer_id, started_at)` **nie** pomoże?',
       options: [
@@ -244,7 +244,7 @@ export const lesson161: Lesson = {
       explanation: 'Kolejność kolumn w indeksie złożonym ma znaczenie: najpierw kolumna z warunkiem równości, potem zakres.',
     },
     {
-      id: 'q16.1.17',
+      id: 'q18.1.17',
       kind: 'choice',
       prompt: '`SUM(x) OVER (ORDER BY day)` — dwa wiersze mają ten sam `day`. Co pokaże suma narastająca w obu?',
       options: [
@@ -255,7 +255,7 @@ export const lesson161: Lesson = {
       explanation: 'Chcesz rosnąco wiersz po wierszu — dodaj unikalny klucz do ORDER BY albo napisz `ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW`.',
     },
     {
-      id: 'q16.1.18',
+      id: 'q18.1.18',
       kind: 'bug',
       prompt: 'Zapytanie kończy się błędem „column must appear in the GROUP BY clause”. Który fragment trzeba poprawić?',
       fragments: ['SELECT u.platform, u.channel, COUNT(*) AS users', '\nFROM app_users AS u', '\nGROUP BY u.platform;'],
@@ -266,7 +266,7 @@ export const lesson161: Lesson = {
     },
     // ---------- metryki produktu
     {
-      id: 'q16.1.19',
+      id: 'q18.1.19',
       kind: 'choice',
       prompt: 'DAU/MAU w czerwcu wynosi 0,30. Co to znaczy?',
       options: [
@@ -277,7 +277,7 @@ export const lesson161: Lesson = {
       explanation: 'DAU/MAU (stickiness) to częste pytanie w Meta. Dla aplikacji zakupowej 0,2–0,3 to dobry wynik, bo zakupów nie robi się codziennie.',
     },
     {
-      id: 'q16.1.20',
+      id: 'q18.1.20',
       kind: 'choice',
       prompt: 'Jak zdefiniować retencję D7 tak, żeby nikt nie miał wątpliwości?',
       options: [
@@ -288,7 +288,7 @@ export const lesson161: Lesson = {
       explanation: 'Istnieją dwie wersje: „dokładnie w dniu 7” i „w dniach 1–7”. Na rozmowie powiedz, którą wybierasz, i dlaczego. Ta jasność jest oceniana.',
     },
     {
-      id: 'q16.1.21',
+      id: 'q18.1.21',
       kind: 'choice',
       prompt: 'W teście A/B grupa A ma 5000 użytkowników, a grupa B 4400, choć losowanie miało być 50/50. Co robisz najpierw?',
       options: [
@@ -299,7 +299,7 @@ export const lesson161: Lesson = {
       explanation: 'Sample Ratio Mismatch to klasyk w rozmowach o eksperymentach. Kontrolę jakości robi się przed czytaniem wyniku.',
     },
     {
-      id: 'q16.1.22',
+      id: 'q18.1.22',
       kind: 'choice',
       prompt: 'Czas sesji w aplikacji: średnia 218 s, mediana 105 s. Którą liczbę pokażesz menedżerowi jako „typową sesję”?',
       options: [
@@ -310,7 +310,7 @@ export const lesson161: Lesson = {
       explanation: 'W SQL: `PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_sec)`. W BigQuery: `APPROX_QUANTILES(x, 2)[OFFSET(1)]`.',
     },
     {
-      id: 'q16.1.23',
+      id: 'q18.1.23',
       kind: 'choice',
       prompt: 'Aplikacja czasem wysyła tę samą sesję dwa razy (ten sam klient, ten sam czas). Jak to obsłużysz w SQL?',
       options: [
@@ -321,7 +321,7 @@ export const lesson161: Lesson = {
       explanation: 'Deduplikacja zdarzeń to codzienność w danych z aplikacji. Najpierw ustal klucz biznesowy duplikatu, potem wybierz jeden wiersz.',
     },
     {
-      id: 'q16.1.24',
+      id: 'q18.1.24',
       kind: 'choice',
       prompt: 'Gracze „Potrząśnij truskawką” mają w czerwcu 14,5 aktywnego dnia, a pozostali 2,5. Menedżer: „Gra zwiększa aktywność sześciokrotnie!”. Co odpowiadasz?',
       options: [
@@ -332,7 +332,7 @@ export const lesson161: Lesson = {
       explanation: 'Pytanie „korelacja czy przyczyna?” pada w rundach produktowych prawie zawsze. Dobra odpowiedź proponuje, jak sprawdzić przyczynowość.',
     },
     {
-      id: 'q16.1.25',
+      id: 'q18.1.25',
       kind: 'choice',
       prompt: 'Czym jest „ziarno” (grain) tabeli `leaflet_views`?',
       options: [
@@ -343,7 +343,7 @@ export const lesson161: Lesson = {
       explanation: 'Przed każdym zapytaniem na rozmowie warto powiedzieć głośno ziarno tabel — to od razu chroni przed fan-outem.',
     },
     {
-      id: 'q16.1.26',
+      id: 'q18.1.26',
       kind: 'choice',
       prompt: 'Co gwarantuje transakcja w bazie (ACID) przy wymianie punktów na bon?',
       options: [
@@ -355,7 +355,7 @@ export const lesson161: Lesson = {
     },
     // ---------- praca z ludźmi
     {
-      id: 'q16.1.27',
+      id: 'q18.1.27',
       kind: 'choice',
       prompt: '„Opowiedz o sytuacji, w której znalazłaś błąd w danych.” Która struktura odpowiedzi jest najlepsza?',
       options: [
@@ -366,7 +366,7 @@ export const lesson161: Lesson = {
       explanation: 'Przykład: „Raport pokazywał 2× więcej sesji niż Google Analytics (S). Miałam wyjaśnić różnicę (T). Znalazłam zdublowane zdarzenia i dodałam deduplikację (A). Różnica spadła do 3%, a raport przestał wprowadzać w błąd (R).”',
     },
     {
-      id: 'q16.1.28',
+      id: 'q18.1.28',
       kind: 'choice',
       prompt: 'Jest 17:00. Kierowniczka potrzebuje liczby na jutrzejszy zarząd, a Ty widzisz, że część danych z ostatniego tygodnia jeszcze nie spłynęła. Co robisz?',
       options: [
@@ -377,7 +377,7 @@ export const lesson161: Lesson = {
       explanation: 'Takie pytania sprawdzają, czy umiesz pogodzić tempo z jakością i jasno mówić o niepewności.',
     },
     {
-      id: 'q16.1.29',
+      id: 'q18.1.29',
       kind: 'choice',
       prompt: 'Jak wytłumaczysz prezesowi, czym jest retencja D7?',
       options: [
@@ -388,7 +388,7 @@ export const lesson161: Lesson = {
       explanation: 'Umiejętność tłumaczenia metryk na język biznesu oceniana jest w każdej rundzie, nie tylko u HR.',
     },
     {
-      id: 'q16.1.30',
+      id: 'q18.1.30',
       kind: 'choice',
       prompt: 'Zadanie na rozmowie jest niejasne: „policz aktywnych użytkowników”. Co robisz najpierw?',
       options: [
@@ -401,7 +401,7 @@ export const lesson161: Lesson = {
   ],
   problems: [
     {
-      id: 'p16.1.1',
+      id: 'p18.1.1',
       title: 'Kanały pozyskania',
       difficulty: 1,
       story: 'Malinki chcą zobaczyć, czy umiesz policzyć udział procentowy bez ręcznego dzielenia przez sumę.',
@@ -415,7 +415,7 @@ export const lesson161: Lesson = {
       ],
     },
     {
-      id: 'p16.1.2',
+      id: 'p18.1.2',
       title: 'Gazetki specjalne',
       difficulty: 1,
       story: 'Marketing pyta, kiedy wychodziły gazetki inne niż tygodniowe i ile miały stron.',
@@ -429,7 +429,7 @@ export const lesson161: Lesson = {
       ],
     },
     {
-      id: 'p16.1.3',
+      id: 'p18.1.3',
       title: 'Kto kogo polecił',
       difficulty: 2,
       story: 'Program poleceń ma dostać nagrody. HR prosi o listę par: polecony i osoba, która go poleciła.',

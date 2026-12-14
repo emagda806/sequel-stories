@@ -1,8 +1,8 @@
 import type { Path } from '../types';
-import { lesson161 } from './lesson-16-1';
-import { lesson162 } from './lesson-16-2';
-import { lesson163 } from './lesson-16-3';
-import { lesson164 } from './lesson-16-4';
+import { lesson181 } from './lesson-18-1';
+import { lesson182 } from './lesson-18-2';
+import { lesson183 } from './lesson-18-3';
+import { lesson184 } from './lesson-18-4';
 
 const BOSS_SOLUTION = `WITH w AS (
   SELECT u.customer_id, u.ab_group
@@ -46,17 +46,17 @@ const wrong = (from: string, to: string, all = false) => {
   return all ? BOSS_SOLUTION.replaceAll(from, to) : BOSS_SOLUTION.replace(from, to);
 };
 
-export const path16: Path = {
-  id: 16,
+export const path18: Path = {
+  id: 18,
   floor: 3,
   title: 'Rozmowa rekrutacyjna',
   subtitle: 'HR, screen techniczny na czas, rundy w stylu Meta, Spotify, Netflix, Amazon i Google, finał u prezesa',
   sprite: 'scroll',
-  badge: { name: 'Zatrudniona!', description: 'Ukończona ścieżka 16: przeszłaś całą rekrutację do zespołu danych Truskaweczki.' },
-  lessons: [lesson161, lesson162, lesson163, lesson164],
+  badge: { name: 'Zatrudniona!', description: 'Ukończona ścieżka 18: przeszłaś całą rekrutację do zespołu danych Truskaweczki.' },
+  lessons: [lesson181, lesson182, lesson183, lesson184],
   plannedLessons: ['Runda w stylu Meta', 'Runda w stylu Spotify', 'Runda w stylu Netflix', 'Runda w stylu Amazon i Google'],
   boss: {
-    id: 'boss-16',
+    id: 'boss-18',
     boss: true,
     title: 'Decyzja prezesa',
     difficulty: 3,
@@ -90,7 +90,7 @@ export const path16: Path = {
       wrong('ROUND(100.0 * AVG(opened_leaflet::int), 1) AS leaflet_pct', 'ROUND(100.0 * SUM(opened_leaflet::int) / 235, 1) AS leaflet_pct'),
     ],
     definition: {
-      id: 'boss-16.definition',
+      id: 'boss-18.definition',
       kind: 'choice',
       prompt: 'Najpierw definicja. Kto wchodzi do porównania grup?',
       options: [
@@ -101,7 +101,7 @@ export const path16: Path = {
       explanation: 'Populacja analizy to osoby wystawione na wariant. Filtrowanie po zachowaniu, na które wpływa test, psuje losowość.',
     },
     insight: {
-      id: 'boss-16.insight',
+      id: 'boss-18.insight',
       kind: 'choice',
       prompt: 'B: gazetka 95% (A: 79%), kliknięcia 2,64 (A: 1,20) na osobę, ale kupony 6,6% (A: 7,0%) i sesje 9,1 (A: 9,6). Co mówisz prezesowi?',
       options: [

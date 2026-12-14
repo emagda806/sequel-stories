@@ -72,8 +72,8 @@ GROUP BY customer_id
 HAVING MAX(streak) >= 15
 ORDER BY longest_streak DESC, customer_id;`;
 
-export const lesson162: Lesson = {
-  id: '16.2',
+export const lesson182: Lesson = {
+  id: '18.2',
   title: 'Screen techniczny: zestaw A',
   summary: 'Banan z IT daje 6 zadań na 60 minut: instalacje, DAU, top 3 w grupie, uśpieni użytkownicy, przewijanie gazetki i najdłuższa seria gry.',
   sprite: 'gear',
@@ -117,7 +117,7 @@ export const lesson162: Lesson = {
   },
   quiz: [
     {
-      id: 'q16.2.1',
+      id: 'q18.2.1',
       kind: 'choice',
       prompt: 'DAU na 1 czerwca to:',
       options: [
@@ -128,7 +128,7 @@ export const lesson162: Lesson = {
       explanation: 'Daily Active Users — liczba różnych osób aktywnych danego dnia.',
     },
     {
-      id: 'q16.2.2',
+      id: 'q18.2.2',
       kind: 'gap',
       prompt: 'Uzupełnij „top 3 w grupie” tak, żeby remisy na 3. miejscu weszły do wyniku.',
       template: 'WITH r AS (\n  SELECT *, {{0}}() OVER (PARTITION BY month ORDER BY clicks DESC) AS rk\n  FROM c\n)\nSELECT * FROM r WHERE rk {{1}} 3;',
@@ -139,7 +139,7 @@ export const lesson162: Lesson = {
       explanation: 'Przy rankingach zawsze powiedz głośno, jak traktujesz remisy — to częste pytanie dodatkowe.',
     },
     {
-      id: 'q16.2.3',
+      id: 'q18.2.3',
       kind: 'choice',
       prompt: 'Klient grał 3, 4, 4 (dwie gry), 5 i 7 czerwca. Co da `day - ROW_NUMBER()` bez `DISTINCT` na datach?',
       options: [
@@ -150,7 +150,7 @@ export const lesson162: Lesson = {
       explanation: 'Dlatego w zadaniu o seriach pierwszy krok to `SELECT DISTINCT customer_id, played_at::date`.',
     },
     {
-      id: 'q16.2.4',
+      id: 'q18.2.4',
       kind: 'bug',
       prompt: 'Średni odsetek przejrzanych stron wychodzi ponad 100% dla niektórych gazetek. Gdzie błąd?',
       fragments: ['SELECT l.title,', '\n       ROUND(AVG(v.pages_viewed * 100.0 / l.pages), 1)', '\nFROM leaflet_views AS v\nJOIN leaflets AS l USING (leaflet_id)', '\nGROUP BY l.title;'],
@@ -160,7 +160,7 @@ export const lesson162: Lesson = {
       explanation: 'Licznik stron liczy też powroty do strony, więc `pages_viewed` bywa większe niż `pages`. `LEAST` przycina wartość do długości gazetki.',
     },
     {
-      id: 'q16.2.5',
+      id: 'q18.2.5',
       kind: 'choice',
       prompt: '„Uśpieni”: aktywni w maju, nieaktywni w czerwcu. Która konstrukcja jest poprawna?',
       options: [
@@ -171,7 +171,7 @@ export const lesson162: Lesson = {
       explanation: 'Można też `EXCEPT`: klienci z maja minus klienci z czerwca.',
     },
     {
-      id: 'q16.2.6',
+      id: 'q18.2.6',
       kind: 'choice',
       prompt: 'Zadanie: „instalacje w 2026 według platformy”. Kolumna `installed_at` jest typu timestamp. Który warunek jest najlepszy?',
       options: [
@@ -184,7 +184,7 @@ export const lesson162: Lesson = {
   ],
   problems: [
     {
-      id: 'p16.2.1',
+      id: 'p18.2.1',
       title: 'Instalacje w 2026',
       difficulty: 1,
       story: 'Zespół mobilny chce wiedzieć, na którą platformę przychodzi najwięcej nowych użytkowników w tym roku.',
@@ -195,7 +195,7 @@ export const lesson162: Lesson = {
       wrongSolutions: [INSTALLS.replace("WHERE installed_at >= '2026-01-01'\n", ''), INSTALLS.replace("'2026-01-01'", "'2026-06-01'")],
     },
     {
-      id: 'p16.2.2',
+      id: 'p18.2.2',
       title: 'DAU w czerwcu',
       difficulty: 1,
       story: 'Dashboard aplikacji pokazuje DAU — liczbę osób aktywnych każdego dnia. Trzeba sprawdzić czerwiec.',
@@ -206,7 +206,7 @@ export const lesson162: Lesson = {
       wrongSolutions: [DAU.replace('COUNT(DISTINCT customer_id)', 'COUNT(*)'), DAU.replace('COUNT(DISTINCT customer_id)', 'COUNT(DISTINCT session_id)')],
     },
     {
-      id: 'p16.2.3',
+      id: 'p18.2.3',
       title: 'Najchętniej klikane oferty',
       difficulty: 2,
       story: 'Dział promocji chce wiedzieć, które oferty z gazetki przyciągały uwagę w II kwartale.',
@@ -221,7 +221,7 @@ export const lesson162: Lesson = {
       ],
     },
     {
-      id: 'p16.2.4',
+      id: 'p18.2.4',
       title: 'Uśpieni po maju',
       difficulty: 2,
       story: 'CRM chce wysłać powiadomienie do osób, które w maju korzystały z aplikacji, a w czerwcu już nie.',
@@ -235,7 +235,7 @@ export const lesson162: Lesson = {
       ],
     },
     {
-      id: 'p16.2.5',
+      id: 'p18.2.5',
       title: 'Jak daleko przewijamy gazetkę',
       difficulty: 2,
       story: 'Grafik pyta, czy gazetki świąteczne są przeglądane tak samo jak zwykłe. Jeśli nie, skróci je.',
@@ -249,7 +249,7 @@ export const lesson162: Lesson = {
       ],
     },
     {
-      id: 'p16.2.6',
+      id: 'p18.2.6',
       title: 'Najdłuższa seria gry',
       difficulty: 3,
       story: 'Gra „Potrząśnij truskawką” ma nagradzać serie. Zanim zespół wymyśli nagrody, chce wiedzieć, jak długie serie już się zdarzają.',

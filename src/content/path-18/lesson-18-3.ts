@@ -63,8 +63,8 @@ SELECT COUNT(*) AS zero_result_searches,
 FROM s
 WHERE results_count = 0;`;
 
-export const lesson163: Lesson = {
-  id: '16.3',
+export const lesson183: Lesson = {
+  id: '18.3',
   title: 'Screen techniczny: zestaw B',
   summary: 'Wyszukiwarka i oceny: puste wyniki, klikalność, mediana, deduplikacja ocen i poprawione zapytania — 6 zadań na 60 minut.',
   sprite: 'magnifier',
@@ -105,7 +105,7 @@ export const lesson163: Lesson = {
   },
   quiz: [
     {
-      id: 'q16.3.1',
+      id: 'q18.3.1',
       kind: 'choice',
       prompt: 'Zapytania `Mleko`, `mleko ` i `MLEKO` mają się liczyć razem. Co wstawić do GROUP BY?',
       options: [
@@ -116,7 +116,7 @@ export const lesson163: Lesson = {
       explanation: 'Normalizacja tekstu przed grupowaniem — obowiązkowy krok przy danych wpisywanych przez ludzi.',
     },
     {
-      id: 'q16.3.2',
+      id: 'q18.3.2',
       kind: 'gap',
       prompt: 'Uzupełnij medianę czasu sesji.',
       template: 'SELECT {{0}}(0.5) WITHIN GROUP (ORDER BY {{1}})\nFROM app_sessions;',
@@ -127,7 +127,7 @@ export const lesson163: Lesson = {
       explanation: 'Na rozmowie dobrze jest znać zapis z dwóch silników — PostgreSQL i BigQuery.',
     },
     {
-      id: 'q16.3.3',
+      id: 'q18.3.3',
       kind: 'choice',
       prompt: 'Klient ocenił ten sam produkt na 5, a po trzech dniach zmienił zdanie na 3. Którą ocenę liczyć do średniej produktu?',
       options: [
@@ -138,7 +138,7 @@ export const lesson163: Lesson = {
       explanation: 'W SQL: `ROW_NUMBER() OVER (PARTITION BY customer_id, product_id ORDER BY reviewed_at DESC, review_id DESC)` i `rn = 1`.',
     },
     {
-      id: 'q16.3.4',
+      id: 'q18.3.4',
       kind: 'bug',
       prompt: 'CTR wyszukiwarki wyszedł niższy niż na dashboardzie. Który fragment odbiega od definicji z karty?',
       fragments: ['SELECT ROUND(100.0 * COUNT(clicked_product_id)', ' / COUNT(*), 1) AS ctr_pct', '\nFROM search_events;'],
@@ -148,7 +148,7 @@ export const lesson163: Lesson = {
       explanation: 'Wyszukiwania bez wyników muszą wypaść z mianownika: `WHERE results_count > 0`.',
     },
     {
-      id: 'q16.3.5',
+      id: 'q18.3.5',
       kind: 'choice',
       prompt: 'Co zwróci `LEAD(searched_at) OVER (PARTITION BY session_id ORDER BY searched_at) - searched_at` dla ostatniego wyszukiwania w sesji?',
       options: [
@@ -159,7 +159,7 @@ export const lesson163: Lesson = {
       explanation: 'Warunek `gap <= INTERVAL …` na NULL daje NULL, więc taki wiersz nie zostanie policzony jako poprawione zapytanie — tak ma być.',
     },
     {
-      id: 'q16.3.6',
+      id: 'q18.3.6',
       kind: 'choice',
       prompt: 'Produkt A ma średnią 5,0 z 2 ocen, produkt B 4,6 z 40 ocen. Jak uczciwie zbudować ranking?',
       options: [
@@ -172,7 +172,7 @@ export const lesson163: Lesson = {
   ],
   problems: [
     {
-      id: 'p16.3.1',
+      id: 'p18.3.1',
       title: 'Puste wyniki',
       difficulty: 1,
       story: 'Zespół wyszukiwarki chce dodać listę synonimów i poprawek literówek. Najpierw musi wiedzieć, czego klienci szukają bez skutku.',
@@ -183,7 +183,7 @@ export const lesson163: Lesson = {
       wrongSolutions: [ZERO.replace('SELECT LOWER(TRIM(query)) AS query', 'SELECT query'), ZERO.replace('WHERE results_count = 0\n', ''), ZERO.replace('HAVING COUNT(*) >= 3', 'HAVING COUNT(*) > 3')],
     },
     {
-      id: 'p16.3.2',
+      id: 'p18.3.2',
       title: 'Oceny miesiąc po miesiącu',
       difficulty: 1,
       story: 'Kierownik jakości chce zobaczyć, czy średnia ocena produktów w 2026 spada.',
@@ -194,7 +194,7 @@ export const lesson163: Lesson = {
       wrongSolutions: [MONTHLY_RATING.replace("WHERE reviewed_at >= '2026-01-01'\n", ''), MONTHLY_RATING.replace('ROUND(AVG(rating), 2)', 'ROUND(AVG(rating))')],
     },
     {
-      id: 'p16.3.3',
+      id: 'p18.3.3',
       title: 'Klikalność wyszukiwarki',
       difficulty: 2,
       story: 'Na iOS wyniki wyświetlają się inaczej niż na Androidzie. Czy to zmienia klikalność?',
@@ -205,7 +205,7 @@ export const lesson163: Lesson = {
       wrongSolutions: [CTR.replace('WHERE s.results_count > 0\n', ''), CTR.replace('COUNT(s.clicked_product_id) AS clicks', 'COUNT(*) AS clicks')],
     },
     {
-      id: 'p16.3.4',
+      id: 'p18.3.4',
       title: 'Typowa sesja',
       difficulty: 2,
       story: 'Średni czas sesji na dashboardzie wygląda imponująco. Banan podejrzewa, że kilka bardzo długich sesji zawyża wynik.',
@@ -217,7 +217,7 @@ export const lesson163: Lesson = {
       solutionNote: 'Mediana jest wyraźnie niższa niż średnia: rozkład czasu sesji jest prawoskośny. Przy takich metrykach pokazuj medianę albo percentyle.',
     },
     {
-      id: 'p16.3.5',
+      id: 'p18.3.5',
       title: 'Ranking ocen bez podwójnych głosów',
       difficulty: 2,
       story: 'Aplikacja pokaże ranking najlepiej ocenianych produktów. Każdy klient ma mieć jeden głos — jego najnowszą ocenę.',
@@ -231,7 +231,7 @@ export const lesson163: Lesson = {
       ],
     },
     {
-      id: 'p16.3.6',
+      id: 'p18.3.6',
       title: 'Poprawione wyszukiwania',
       difficulty: 3,
       story: 'Po pustym wyniku część klientów od razu wpisuje zapytanie jeszcze raz, poprawnie. Zespół chce wiedzieć jak duża — to argument za autopoprawką literówek.',

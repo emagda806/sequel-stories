@@ -1,102 +1,102 @@
 import type { PathReview } from '../types';
 
-/** Powtórki ścieżki 16 (rozmowa rekrutacyjna): fiszki z wzorców, które padają na rozmowach, i pytania quizu. */
-export const review16: PathReview = {
-  pathId: 16,
-  quiz: ['q16.1.2', 'q16.1.6', 'q16.2.2', 'q16.2.4', 'q16.3.2', 'q16.3.4', 'q16.4.2', 'q16.4.4'],
+/** Powtórki ścieżki 18 (rozmowa rekrutacyjna): fiszki z wzorców, które padają na rozmowach, i pytania quizu. */
+export const review18: PathReview = {
+  pathId: 18,
+  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4'],
   flashcards: [
-    // 16.1 Rozmowa z HR
+    // 18.1 Rozmowa z HR
     {
-      id: 'f16.1.1',
-      lessonId: '16.1',
+      id: 'f18.1.1',
+      lessonId: '18.1',
       front: 'Udział każdego kanału (`channel`) w liczbie użytkowników aplikacji, w %, w jednym zapytaniu.',
       answer: 'SELECT channel,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM app_users\nGROUP BY channel;',
       why: '`SUM(COUNT(*)) OVER ()` sumuje wszystkie grupy obok każdej z nich — gotowy mianownik.',
       runnable: true,
     },
     {
-      id: 'f16.1.2',
-      lessonId: '16.1',
+      id: 'f18.1.2',
+      lessonId: '18.1',
       front: 'Klienci, których nikt nie polecił — bezpiecznie, mimo NULL-i w `referred_by`.',
       answer: 'SELECT c.customer_id\nFROM customers AS c\nWHERE NOT EXISTS (\n  SELECT 1 FROM app_users AS u WHERE u.referred_by = c.customer_id\n);',
       why: '`NOT IN` z NULL-em na liście zwraca zero wierszy; `NOT EXISTS` działa zawsze.',
       runnable: true,
     },
     {
-      id: 'f16.1.3',
-      lessonId: '16.1',
+      id: 'f18.1.3',
+      lessonId: '18.1',
       front: 'Wszyscy użytkownicy i liczba ich aktywacji kuponów w czerwcu, także z zerem.',
       answer: "SELECT u.customer_id, COUNT(a.activation_id) AS june_activations\nFROM app_users AS u\nLEFT JOIN coupon_activations AS a\n  ON a.customer_id = u.customer_id\n AND a.activated_at >= '2026-06-01'\nGROUP BY u.customer_id;",
       why: 'Warunek na prawą tabelę idzie do ON — w WHERE zamieniłby LEFT JOIN w INNER JOIN.',
       runnable: true,
     },
-    // 16.2 Zestaw A
+    // 18.2 Zestaw A
     {
-      id: 'f16.2.1',
-      lessonId: '16.2',
+      id: 'f18.2.1',
+      lessonId: '18.2',
       front: 'DAU (osoby, nie sesje) dla każdego dnia czerwca 2026.',
       answer: "SELECT started_at::date AS day, COUNT(DISTINCT customer_id) AS dau\nFROM app_sessions\nWHERE started_at >= '2026-06-01'\nGROUP BY 1\nORDER BY 1;",
       why: 'DAU liczy różne osoby — `COUNT(*)` liczyłoby też duplikaty i kolejne sesje.',
       runnable: true,
     },
     {
-      id: 'f16.2.2',
-      lessonId: '16.2',
+      id: 'f18.2.2',
+      lessonId: '18.2',
       front: 'Klucz „wyspy” dla serii kolejnych dni gry jednego klienta.',
       answer: 'day - (ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day))::int AS grp',
       why: 'Dni jednej serii dają tę samą różnicę; najpierw `DISTINCT` na datach.',
     },
     {
-      id: 'f16.2.3',
-      lessonId: '16.2',
+      id: 'f18.2.3',
+      lessonId: '18.2',
       front: 'Top 3 wyniki w grupie z remisami — szkielet.',
       answer: 'WITH r AS (\n  SELECT *, DENSE_RANK() OVER (PARTITION BY grupa ORDER BY miara DESC) AS rk\n  FROM t\n)\nSELECT * FROM r WHERE rk <= 3;',
       why: 'Funkcja okna liczy się po WHERE, więc filtr idzie piętro wyżej.',
     },
-    // 16.3 Zestaw B
+    // 18.3 Zestaw B
     {
-      id: 'f16.3.1',
-      lessonId: '16.3',
+      id: 'f18.3.1',
+      lessonId: '18.3',
       front: 'Mediana czasu sesji w aplikacji (PostgreSQL).',
       answer: 'SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_sec) AS median_sec\nFROM app_sessions;',
       why: 'W BigQuery: `APPROX_QUANTILES(duration_sec, 2)[OFFSET(1)]`.',
       runnable: true,
     },
     {
-      id: 'f16.3.2',
-      lessonId: '16.3',
+      id: 'f18.3.2',
+      lessonId: '18.3',
       front: 'Najnowsza ocena każdego klienta dla każdego produktu.',
       answer: 'SELECT *\nFROM (\n  SELECT r.*, ROW_NUMBER() OVER (PARTITION BY customer_id, product_id\n                                ORDER BY reviewed_at DESC, review_id DESC) AS rn\n  FROM product_reviews AS r\n) AS x\nWHERE rn = 1;',
       why: 'ROW_NUMBER z kluczem duplikatu w PARTITION BY zostawia dokładnie jeden wiersz.',
       runnable: true,
     },
     {
-      id: 'f16.3.3',
-      lessonId: '16.3',
+      id: 'f18.3.3',
+      lessonId: '18.3',
       front: 'CTR wyszukiwarki — poprawny mianownik.',
       answer: 'SELECT ROUND(100.0 * COUNT(clicked_product_id) / COUNT(*), 1) AS ctr_pct\nFROM search_events\nWHERE results_count > 0;',
       why: 'Wyszukiwania bez wyników nie mogły zostać kliknięte — nie należą do mianownika.',
       runnable: true,
     },
-    // 16.4 Zestaw C
+    // 18.4 Zestaw C
     {
-      id: 'f16.4.1',
-      lessonId: '16.4',
+      id: 'f18.4.1',
+      lessonId: '18.4',
       front: 'MAU i zmiana m/m w %.',
       answer: "WITH m AS (\n  SELECT DATE_TRUNC('month', started_at)::date AS month, COUNT(DISTINCT customer_id) AS mau\n  FROM app_sessions\n  GROUP BY 1\n)\nSELECT month, mau,\n       ROUND(100.0 * (mau - LAG(mau) OVER (ORDER BY month)) / LAG(mau) OVER (ORDER BY month), 1) AS mom_pct\nFROM m\nORDER BY month;",
       why: '`LAG` w oknie posortowanym po miesiącu daje poprzedni miesiąc.',
       runnable: true,
     },
     {
-      id: 'f16.4.2',
-      lessonId: '16.4',
+      id: 'f18.4.2',
+      lessonId: '18.4',
       front: 'Warunek „wrócił w dniach 1–7 po instalacji” (retencja D7).',
       answer: 'EXISTS (\n  SELECT 1 FROM act AS a\n  WHERE a.customer_id = u.customer_id\n    AND a.d BETWEEN u.d0 + 1 AND u.d0 + 7\n)',
       why: 'Dzień instalacji (d0) nie wchodzi do okna — wtedy każdy ma sesję.',
     },
     {
-      id: 'f16.4.3',
-      lessonId: '16.4',
+      id: 'f18.4.3',
+      lessonId: '18.4',
       front: 'Odsetek zrealizowanych aktywacji kuponów.',
       answer: 'SELECT ROUND(100.0 * COUNT(redeemed_receipt_id) / COUNT(*), 1) AS redeem_pct\nFROM coupon_activations;',
       why: '`COUNT(kolumna)` pomija NULL-e, czyli niezrealizowane kupony.',

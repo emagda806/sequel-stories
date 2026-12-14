@@ -82,8 +82,8 @@ FROM u
 GROUP BY u.channel
 ORDER BY d7_pct DESC;`;
 
-export const lesson164: Lesson = {
-  id: '16.4',
+export const lesson184: Lesson = {
+  id: '18.4',
   title: 'Screen techniczny: zestaw C',
   summary: 'Zaangażowanie i lojalność: nagrody w grze, realizacja kuponów, MAU, bony za punkty, gracze i retencja D7 — 6 zadań na 60 minut.',
   sprite: 'card',
@@ -121,7 +121,7 @@ export const lesson164: Lesson = {
   },
   quiz: [
     {
-      id: 'q16.4.1',
+      id: 'q18.4.1',
       kind: 'choice',
       prompt: 'Retencja D7 liczona z dniem instalacji włącznie wyszła prawie 100%. Dlaczego?',
       options: [
@@ -132,7 +132,7 @@ export const lesson164: Lesson = {
       explanation: 'Dobrze zdefiniowana retencja: kohorta, okno (dni 1–7), tylko pełne okna w mianowniku.',
     },
     {
-      id: 'q16.4.2',
+      id: 'q18.4.2',
       kind: 'gap',
       prompt: 'Uzupełnij zmianę miesiąc do miesiąca.',
       template: 'ROUND(100.0 * (mau - {{0}}(mau) OVER (ORDER BY {{1}})) / LAG(mau) OVER (ORDER BY month), 1)',
@@ -143,7 +143,7 @@ export const lesson164: Lesson = {
       explanation: 'Pierwszy miesiąc nie ma poprzednika — zmiana wychodzi NULL i tak ma zostać.',
     },
     {
-      id: 'q16.4.3',
+      id: 'q18.4.3',
       kind: 'choice',
       prompt: 'Bon wystawiony 1 maja, ważny do 31 maja, przyjęty na paragonie z 3 czerwca. Jaki ma status w zadaniu o bonach?',
       options: [
@@ -154,7 +154,7 @@ export const lesson164: Lesson = {
       explanation: 'W CASE kolejność warunków ma znaczenie: najpierw przypadki bez paragonu, potem z paragonem w terminie, na końcu reszta.',
     },
     {
-      id: 'q16.4.4',
+      id: 'q18.4.4',
       kind: 'bug',
       prompt: 'Zapytanie miało pokazać odsetek realizacji kuponów według rabatu. Wychodzi 100% wszędzie. Gdzie błąd?',
       fragments: ['SELECT o.discount_pct,', '\n       ROUND(100.0 * COUNT(*) / COUNT(*), 1) AS redeem_pct', '\nFROM coupon_activations AS a\nJOIN coupon_offers AS o USING (offer_id)', '\nGROUP BY o.discount_pct;'],
@@ -164,7 +164,7 @@ export const lesson164: Lesson = {
       explanation: 'Licznik musi liczyć tylko zrealizowane: `COUNT(redeemed_receipt_id)` pomija NULL-e.',
     },
     {
-      id: 'q16.4.5',
+      id: 'q18.4.5',
       kind: 'choice',
       prompt: 'Dlaczego w zadaniu o graczach liczymy **dni** aktywności (`COUNT(DISTINCT started_at::date)`), a nie sesje?',
       options: [
@@ -175,7 +175,7 @@ export const lesson164: Lesson = {
       explanation: 'Dobór jednostki (osoba, dzień, sesja) to połowa pracy przy metrykach zaangażowania.',
     },
     {
-      id: 'q16.4.6',
+      id: 'q18.4.6',
       kind: 'choice',
       prompt: 'Udział nagród w grze: `nic` 52,7%, `punkty` 37,3%, `kupon` 10%. Jak policzysz udział w jednym zapytaniu?',
       options: [
@@ -188,7 +188,7 @@ export const lesson164: Lesson = {
   ],
   problems: [
     {
-      id: 'p16.4.1',
+      id: 'p18.4.1',
       title: 'Nagrody w grze',
       difficulty: 1,
       story: 'Dział lojalności chce sprawdzić, czy losowanie nagród działa zgodnie z założeniami (ok. 50% „nic”).',
@@ -199,7 +199,7 @@ export const lesson164: Lesson = {
       wrongSolutions: [PRIZES.replace('SUM(COUNT(*)) OVER ()', 'COUNT(*)'), PRIZES.replace('SUM(prize_points) AS points', 'COUNT(prize_points) AS points')],
     },
     {
-      id: 'p16.4.2',
+      id: 'p18.4.2',
       title: 'Czy większy rabat działa',
       difficulty: 1,
       story: 'Marketing chce dawać tylko kupony -40%, „bo działają najlepiej”. Sprawdź to.',
@@ -210,7 +210,7 @@ export const lesson164: Lesson = {
       wrongSolutions: [COUPON_RATE.replace('COUNT(a.redeemed_receipt_id) AS redeemed', 'COUNT(*) AS redeemed'), COUPON_RATE.replace('ROUND(100.0 * COUNT(a.redeemed_receipt_id) / COUNT(*), 1)', 'ROUND(100 * COUNT(a.redeemed_receipt_id) / COUNT(*), 1)')],
     },
     {
-      id: 'p16.4.3',
+      id: 'p18.4.3',
       title: 'MAU i wzrost',
       difficulty: 2,
       story: 'Raport miesięczny aplikacji: ilu było aktywnych użytkowników i jak to się zmieniało.',
@@ -221,7 +221,7 @@ export const lesson164: Lesson = {
       wrongSolutions: [MAU.replace('COUNT(DISTINCT customer_id)', 'COUNT(*)'), MAU.replaceAll('LAG(mau)', 'LEAD(mau)')],
     },
     {
-      id: 'p16.4.4',
+      id: 'p18.4.4',
       title: 'Losy bonów',
       difficulty: 2,
       story: 'Księgowość pyta, ile bonów za punkty przepadło, a ile przyjęto po terminie — to drugie to błąd kas.',
@@ -235,7 +235,7 @@ export const lesson164: Lesson = {
       ],
     },
     {
-      id: 'p16.4.5',
+      id: 'p18.4.5',
       title: 'Gracze a reszta',
       difficulty: 2,
       story: 'Zespół gry chce pokazać zarządowi, że gracze są aktywniejsi. Przygotuj porównanie dla czerwca.',
@@ -248,7 +248,7 @@ export const lesson164: Lesson = {
         PLAYERS.replace("  FROM shake_plays\n  WHERE played_at >= '2026-06-01'", '  FROM shake_plays'),
       ],
       insight: {
-        id: 'p16.4.5.insight',
+        id: 'p18.4.5.insight',
         kind: 'choice',
         prompt: 'Gracze mają ok. 14,5 aktywnego dnia, pozostali ok. 2,5. Czy to dowód, że gra zwiększa aktywność?',
         options: [
@@ -260,7 +260,7 @@ export const lesson164: Lesson = {
       },
     },
     {
-      id: 'p16.4.6',
+      id: 'p18.4.6',
       title: 'Retencja D7 według kanału',
       difficulty: 3,
       story: 'Kampania w marcu przyniosła najwięcej instalacji. Dyrektorka marketingu chce ją powtórzyć. Banan prosi, żebyś najpierw sprawdziła jakość tych użytkowników.',
@@ -273,7 +273,7 @@ export const lesson164: Lesson = {
         D7.replace("  WHERE installed_at < '2026-06-23'\n", ''),
       ],
       definition: {
-        id: 'p16.4.6.definition',
+        id: 'p18.4.6.definition',
         kind: 'choice',
         prompt: 'Najpierw definicja. Kogo liczysz w mianowniku retencji D7?',
         options: [
@@ -284,7 +284,7 @@ export const lesson164: Lesson = {
         explanation: 'Retencja kohorty wymaga pełnego okna obserwacji dla każdej osoby w mianowniku.',
       },
       insight: {
-        id: 'p16.4.6.insight',
+        id: 'p18.4.6.insight',
         kind: 'choice',
         prompt: 'Kampania ma ok. 49% D7, pozostałe kanały ok. 78–83%. Co rekomendujesz?',
         options: [
