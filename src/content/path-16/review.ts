@@ -9,10 +9,15 @@ export const review16: PathReview = {
     {
       id: 'f16.1.1',
       lessonId: '16.1',
-      front: 'DAU: różni aktywni użytkownicy każdego dnia.',
-      answer: 'SELECT started_at::date AS day,\n       COUNT(DISTINCT customer_id) AS dau\nFROM app_sessions\nGROUP BY started_at::date\nORDER BY day;',
+      front: "{name}: różni aktywni użytkownicy (osoby z sesją) w każdym {label}; `period` to data początku, chronologicznie.",
+      answer: "SELECT DATE_TRUNC('{unit}', started_at)::date AS period,\n       COUNT(DISTINCT customer_id) AS {alias}\nFROM app_sessions\nGROUP BY 1\nORDER BY period;",
       why: 'Liczysz osoby, nie sesje. MAU to osobne `COUNT(DISTINCT …)` za miesiąc, a nie suma DAU.',
       runnable: true,
+      variants: [
+        { name: "DAU", label: "dniu", unit: "day", alias: "dau" },
+        { name: "WAU", label: "tygodniu", unit: "week", alias: "wau" },
+        { name: "MAU", label: "miesiącu", unit: "month", alias: "mau" },
+      ],
     },
     {
       id: 'f16.1.2',
@@ -46,10 +51,15 @@ export const review16: PathReview = {
     {
       id: 'f16.2.3',
       lessonId: '16.2',
-      front: 'Najdłuższa seria dni z sesją dla każdego użytkownika.',
-      answer: "WITH d AS (\n  SELECT DISTINCT customer_id, started_at::date AS day\n  FROM app_sessions\n),\ng AS (\n  SELECT customer_id, day - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day)::int AS grp\n  FROM d\n),\ns AS (\n  SELECT customer_id, COUNT(*) AS days\n  FROM g\n  GROUP BY customer_id, grp\n)\nSELECT customer_id, MAX(days) AS longest\nFROM s\nGROUP BY customer_id\nORDER BY longest DESC, customer_id;",
+      front: "Najdłuższa seria kolejnych dni z sesją dla każdego użytkownika, licząc sesje od {d}.",
+      answer: "WITH d AS (\n  SELECT DISTINCT customer_id, started_at::date AS day\n  FROM app_sessions\n  WHERE started_at >= '{d}'\n),\ng AS (\n  SELECT customer_id, day - ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY day)::int AS grp\n  FROM d\n),\ns AS (\n  SELECT customer_id, COUNT(*) AS days\n  FROM g\n  GROUP BY customer_id, grp\n)\nSELECT customer_id, MAX(days) AS longest\nFROM s\nGROUP BY customer_id\nORDER BY longest DESC, customer_id;",
       why: 'Serie to grupy (osoba, grp). Najdłuższa to MAX po osobie.',
       runnable: true,
+      variants: [
+        { d: "2025-09-01" },
+        { d: "2026-01-01" },
+        { d: "2026-06-01" },
+      ],
     },
     // 16.3 Retencja od instalacji
     {
@@ -106,10 +116,14 @@ export const review16: PathReview = {
     {
       id: 'f16.5.2',
       lessonId: '16.5',
-      front: 'Ostatnia ocena każdego klienta dla każdego produktu (po `reviewed_at`; przy remisie wyższy `review_id`).',
-      answer: 'SELECT product_id, customer_id, rating\nFROM (\n  SELECT product_id, customer_id, rating,\n         ROW_NUMBER() OVER (PARTITION BY product_id, customer_id ORDER BY reviewed_at DESC, review_id DESC) AS rn\n  FROM product_reviews\n) AS t\nWHERE rn = 1;',
+      front: "{which} ocena każdego klienta dla każdego produktu (po `reviewed_at`; przy remisie {tie} `review_id`).",
+      answer: "SELECT product_id, customer_id, rating\nFROM (\n  SELECT product_id, customer_id, rating,\n         ROW_NUMBER() OVER (PARTITION BY product_id, customer_id ORDER BY reviewed_at{dir}, review_id{dir}) AS rn\n  FROM product_reviews\n) AS t\nWHERE rn = 1;",
       why: 'Para produkt–klient w PARTITION BY. `review_id` rozstrzyga remis dat.',
       runnable: true,
+      variants: [
+        { which: "Ostatnia", tie: "wyższy", dir: " DESC" },
+        { which: "Pierwsza", tie: "niższy", dir: "" },
+      ],
     },
     {
       id: 'f16.5.3',

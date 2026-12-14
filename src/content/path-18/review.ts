@@ -9,10 +9,15 @@ export const review18: PathReview = {
     {
       id: 'f18.1.1',
       lessonId: '18.1',
-      front: 'Udział każdego kanału (`channel`) w liczbie użytkowników aplikacji, w %, w jednym zapytaniu.',
-      answer: 'SELECT channel,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM app_users\nGROUP BY channel;',
+      front: "Udział każdej wartości `{col}` ({label}) w liczbie użytkowników aplikacji, w %, 1 miejsce, w jednym zapytaniu.",
+      answer: "SELECT {col},\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM app_users\nGROUP BY {col};",
       why: '`SUM(COUNT(*)) OVER ()` sumuje wszystkie grupy obok każdej z nich — gotowy mianownik.',
       runnable: true,
+      variants: [
+        { col: "channel", label: "kanał pozyskania" },
+        { col: "platform", label: "system telefonu" },
+        { col: "ab_group", label: "grupa testu, także brak grupy" },
+      ],
     },
     {
       id: 'f18.1.2',
@@ -25,19 +30,29 @@ export const review18: PathReview = {
     {
       id: 'f18.1.3',
       lessonId: '18.1',
-      front: 'Wszyscy użytkownicy aplikacji i liczba ich aktywacji kuponów od 2026-06-01 (`june_activations`), także z zerem.',
-      answer: "SELECT u.customer_id, COUNT(a.activation_id) AS june_activations\nFROM app_users AS u\nLEFT JOIN coupon_activations AS a\n  ON a.customer_id = u.customer_id\n AND a.activated_at >= '2026-06-01'\nGROUP BY u.customer_id;",
+      front: "Wszyscy użytkownicy aplikacji i liczba ich aktywacji kuponów od {d} (`activations`), także z zerem.",
+      answer: "SELECT u.customer_id, COUNT(a.activation_id) AS activations\nFROM app_users AS u\nLEFT JOIN coupon_activations AS a\n  ON a.customer_id = u.customer_id\n AND a.activated_at >= '{d}'\nGROUP BY u.customer_id;",
       why: 'Warunek na prawą tabelę idzie do ON — w WHERE zamieniłby LEFT JOIN w INNER JOIN.',
       runnable: true,
+      variants: [
+        { d: "2026-06-01" },
+        { d: "2026-04-01" },
+        { d: "2026-01-01" },
+      ],
     },
     // 18.2 Zestaw A
     {
       id: 'f18.2.1',
       lessonId: '18.2',
-      front: 'DAU (osoby, nie sesje) dla każdego dnia czerwca 2026.',
-      answer: "SELECT started_at::date AS day, COUNT(DISTINCT customer_id) AS dau\nFROM app_sessions\nWHERE started_at >= '2026-06-01'\nGROUP BY 1\nORDER BY 1;",
+      front: "DAU (osoby, nie sesje) dla każdego dnia {label}.",
+      answer: "SELECT started_at::date AS day, COUNT(DISTINCT customer_id) AS dau\nFROM app_sessions\nWHERE started_at >= '{d1}'\n  AND started_at < '{d2}'\nGROUP BY 1\nORDER BY 1;",
       why: 'DAU liczy różne osoby — `COUNT(*)` liczyłoby też duplikaty i kolejne sesje.',
       runnable: true,
+      variants: [
+        { label: "czerwca 2026", d1: "2026-06-01", d2: "2026-07-01" },
+        { label: "maja 2026", d1: "2026-05-01", d2: "2026-06-01" },
+        { label: "grudnia 2025", d1: "2025-12-01", d2: "2026-01-01" },
+      ],
     },
     {
       id: 'f18.2.2',
@@ -57,10 +72,15 @@ export const review18: PathReview = {
     {
       id: 'f18.3.1',
       lessonId: '18.3',
-      front: 'Mediana czasu sesji w aplikacji (PostgreSQL).',
-      answer: 'SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY duration_sec) AS median_sec\nFROM app_sessions;',
-      why: 'W BigQuery: `APPROX_QUANTILES(duration_sec, 2)[OFFSET(1)]`.',
+      front: "{name} czasu sesji w aplikacji w sekundach (PostgreSQL, percentyl ciągły).",
+      answer: "SELECT PERCENTILE_CONT({p}) WITHIN GROUP (ORDER BY duration_sec) AS {alias}\nFROM app_sessions;",
+      why: "W BigQuery: `APPROX_QUANTILES(duration_sec, 100)[OFFSET(n)]` dla n-tego percentyla.",
       runnable: true,
+      variants: [
+        { name: "Mediana", p: "0.5", alias: "median_sec" },
+        { name: "90. percentyl", p: "0.9", alias: "p90_sec" },
+        { name: "25. percentyl", p: "0.25", alias: "p25_sec" },
+      ],
     },
     {
       id: 'f18.3.2',
@@ -73,19 +93,29 @@ export const review18: PathReview = {
     {
       id: 'f18.3.3',
       lessonId: '18.3',
-      front: 'CTR wyszukiwarki w %, 1 miejsce: wyszukiwania z kliknięciem (`clicked_product_id`) wśród wyszukiwań, które miały wyniki.',
-      answer: 'SELECT ROUND(100.0 * COUNT(clicked_product_id) / COUNT(*), 1) AS ctr_pct\nFROM search_events\nWHERE results_count > 0;',
+      front: "CTR wyszukiwarki {label} w %, 1 miejsce: wyszukiwania z kliknięciem (`clicked_product_id`) wśród wyszukiwań, które miały wyniki.",
+      answer: "SELECT ROUND(100.0 * COUNT(clicked_product_id) / COUNT(*), 1) AS ctr_pct\nFROM search_events\nWHERE results_count > 0\n  AND searched_at >= '{d}';",
       why: 'Wyszukiwania bez wyników nie mogły zostać kliknięte — nie należą do mianownika.',
       runnable: true,
+      variants: [
+        { label: "za cały okres", d: "2025-09-01" },
+        { label: "od początku 2026", d: "2026-01-01" },
+        { label: "w czerwcu 2026", d: "2026-06-01" },
+      ],
     },
     // 18.4 Zestaw C
     {
       id: 'f18.4.1',
       lessonId: '18.4',
-      front: 'MAU (różni użytkownicy z sesją w miesiącu) i zmiana m/m w % (`mom_pct`, 1 miejsce).',
-      answer: "WITH m AS (\n  SELECT DATE_TRUNC('month', started_at)::date AS month, COUNT(DISTINCT customer_id) AS mau\n  FROM app_sessions\n  GROUP BY 1\n)\nSELECT month, mau,\n       ROUND(100.0 * (mau - LAG(mau) OVER (ORDER BY month)) / LAG(mau) OVER (ORDER BY month), 1) AS mom_pct\nFROM m\nORDER BY month;",
-      why: '`LAG` w oknie posortowanym po miesiącu daje poprzedni miesiąc.',
+      front: "{name} (różni użytkownicy z sesją w {label}) i zmiana {chg} w % (`{pct}`, 1 miejsce).",
+      answer: "WITH m AS (\n  SELECT DATE_TRUNC('{unit}', started_at)::date AS period, COUNT(DISTINCT customer_id) AS {alias}\n  FROM app_sessions\n  GROUP BY 1\n)\nSELECT period, {alias},\n       ROUND(100.0 * ({alias} - LAG({alias}) OVER (ORDER BY period)) / LAG({alias}) OVER (ORDER BY period), 1) AS {pct}\nFROM m\nORDER BY period;",
+      why: "`LAG` w oknie posortowanym po okresie daje poprzedni okres.",
       runnable: true,
+      variants: [
+        { name: "MAU", label: "miesiącu", chg: "m/m", pct: "mom_pct", unit: "month", alias: "mau" },
+        { name: "WAU", label: "tygodniu", chg: "t/t", pct: "wow_pct", unit: "week", alias: "wau" },
+        { name: "QAU", label: "kwartale", chg: "k/k", pct: "qoq_pct", unit: "quarter", alias: "qau" },
+      ],
     },
     {
       id: 'f18.4.2',
@@ -97,10 +127,15 @@ export const review18: PathReview = {
     {
       id: 'f18.4.3',
       lessonId: '18.4',
-      front: 'Odsetek zrealizowanych aktywacji kuponów (z `redeemed_receipt_id`) w %, 1 miejsce.',
-      answer: 'SELECT ROUND(100.0 * COUNT(redeemed_receipt_id) / COUNT(*), 1) AS redeem_pct\nFROM coupon_activations;',
+      front: "Odsetek zrealizowanych aktywacji kuponów (z `redeemed_receipt_id`) {label}, w %, 1 miejsce.",
+      answer: "SELECT ROUND(100.0 * COUNT(redeemed_receipt_id) / COUNT(*), 1) AS redeem_pct\nFROM coupon_activations\nWHERE activated_at >= '{d}';",
       why: '`COUNT(kolumna)` pomija NULL-e, czyli niezrealizowane kupony.',
       runnable: true,
+      variants: [
+        { label: "za cały okres", d: "2025-09-01" },
+        { label: "wśród aktywacji od 2026-01-01", d: "2026-01-01" },
+        { label: "wśród aktywacji od 2026-04-01", d: "2026-04-01" },
+      ],
     },
     // 18.5 Runda w stylu Meta
     {

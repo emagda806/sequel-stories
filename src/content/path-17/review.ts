@@ -23,10 +23,15 @@ export const review17: PathReview = {
     {
       id: 'f17.1.3',
       lessonId: '17.1',
-      front: 'Uczestnicy testu ekranu głównego.',
-      answer: "SELECT u.customer_id, u.ab_group\nFROM app_users AS u\nWHERE u.ab_group IS NOT NULL\n  AND EXISTS (SELECT 1 FROM app_sessions AS s\n              WHERE s.customer_id = u.customer_id\n                AND s.started_at >= '2026-05-04' AND s.started_at < '2026-06-01');",
+      front: "Uczestnicy testu ekranu głównego z grupy {label} (`ab_group`): przydzieleni i z sesją w czasie testu (od 2026-05-04 do 2026-05-31).",
+      answer: "SELECT u.customer_id, u.ab_group\nFROM app_users AS u\nWHERE u.ab_group IN ({groups})\n  AND EXISTS (SELECT 1 FROM app_sessions AS s\n              WHERE s.customer_id = u.customer_id\n                AND s.started_at >= '2026-05-04' AND s.started_at < '2026-06-01');",
       why: 'Przydzieleni i aktywni w czasie testu — tylko oni mogli zobaczyć ekran.',
       runnable: true,
+      variants: [
+        { label: "A albo B", groups: "'A', 'B'" },
+        { label: "A", groups: "'A'" },
+        { label: "B", groups: "'B'" },
+      ],
     },
     // 17.2 Odczyt wyniku
     {
