@@ -187,12 +187,14 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
       <div className="task">
         <p className="task-label">Zadanie</p>
         <RichText text={problem.task} />
-        <p className="small muted">
-          {problemTables(problem).length > 1 ? 'Tabele' : 'Tabela'}:{' '}
-          {problemTables(problem).map((t, i) => (
-            <span key={t}>{i > 0 && ', '}<code className="inline-code" title={SCHEMA.find((s) => s.name === t)?.description}>{t}</code></span>
-          ))}
-        </p>
+        {problemTables(problem).length > 0 && (
+          <p className="small muted">
+            {problemTables(problem).length > 1 ? 'Tabele' : 'Tabela'}:{' '}
+            {problemTables(problem).map((t, i) => (
+              <span key={t}>{i > 0 && ', '}<code className="inline-code" title={SCHEMA.find((s) => s.name === t)?.description}>{t}</code></span>
+            ))}
+          </p>
+        )}
         {expectedCols && (
           <p className="small muted">
             Oczekiwane kolumny ({expectedCols.length}): {expectedCols.map((c, i) => <span key={i}>{i > 0 && ', '}<code className="inline-code">{c}</code></span>)}

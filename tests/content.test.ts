@@ -83,7 +83,8 @@ describe('tabele w zadaniach', () => {
     const names = new Set(SCHEMA.map((t) => t.name));
     for (const path of PATHS) for (const p of [...path.lessons.flatMap((l) => l.problems), ...(path.boss ? [path.boss] : [])]) {
       const t = problemTables(p);
-      expect(t.length, p.id).toBeGreaterThan(0);
+      // zadanie bez tabel jest dopuszczalne tylko wtedy, gdy dane generuje samo (np. kalendarz)
+      if (!/generate_series/i.test(p.solution)) expect(t.length, p.id).toBeGreaterThan(0);
       for (const name of t) expect(names.has(name), `${p.id}: ${name}`).toBe(true);
     }
   });
