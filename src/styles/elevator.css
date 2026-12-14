@@ -1,0 +1,170 @@
+/* Winda na piętro 3 i gabinet rekrutacji. */
+
+/* ---------- winda na planszy (reszta stylu jak .map-escalator) ---------- */
+.map-elevator .map-escalator-art svg { display: block; }
+
+/* ---------- gabinet: Malinki, Pomidor za biurkiem, Banan ---------- */
+.interview-panel { display: flex; align-items: flex-end; gap: calc(var(--px) * 4); }
+.interview-person { position: relative; display: flex; flex-direction: column; align-items: center; }
+.interview-person svg { display: block; filter: drop-shadow(calc(var(--px) * 0.75) calc(var(--px) * 0.75) 0 rgba(166, 139, 192, 0.45)); }
+.interview-name {
+  margin-top: 4px; padding: 1px 6px; font-size: 0.72rem; white-space: nowrap;
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 4px;
+}
+.interview-boss { position: relative; display: flex; flex-direction: column; align-items: center; padding-bottom: calc(var(--px) * 2); }
+.interview-boss .interview-person { margin-bottom: calc(var(--px) * -4); }
+.interview-boss .interview-name { position: absolute; bottom: calc(var(--px) * -9); z-index: 2; }
+/* biurko zasłania dół garnituru: prezes siedzi */
+.interview-desk {
+  position: relative; z-index: 1;
+  width: calc(var(--px) * 44); height: calc(var(--px) * 11);
+  background: linear-gradient(to bottom, #f2c29b 0 26%, #c98b66 26% 100%);
+  border: calc(var(--px) * 0.75) solid var(--ink); border-radius: 2px;
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.interview-desk > span {
+  margin-bottom: calc(var(--px) * 1.5); padding: 0 calc(var(--px) * 1.5);
+  font-size: calc(var(--px) * 2.4); letter-spacing: 1px; line-height: 1.5;
+  background: #ffe27a; border: 2px solid var(--ink); color: var(--ink);
+}
+.interview-person.speaking > svg { animation: lift-hop 0.45s ease-out; }
+@keyframes lift-hop { 40% { transform: translateY(calc(var(--px) * -2)); } }
+.interview-bubble {
+  position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%);
+  z-index: 3; margin: 0; padding: 6px 10px; width: max-content; max-width: 190px;
+  font-size: 0.85rem; text-align: center;
+  background: var(--paper); border: 3px solid var(--ink); border-radius: 8px;
+  animation: lift-pop 0.25s ease-out;
+}
+.interview-bubble::after {
+  content: ''; position: absolute; left: 50%; top: 100%; transform: translateX(-50%);
+  border: 8px solid transparent; border-top-color: var(--ink);
+}
+.interview-boss .interview-bubble { bottom: calc(100% + 6px); }
+@keyframes lift-pop { from { transform: translateX(-50%) scale(0.7); opacity: 0; } to { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+/* ---------- piętro 3 na mapie ---------- */
+.map-board.interview-board {
+  aspect-ratio: 2.3 / 1;
+  background-color: #fff6e0;
+  /* ściana gabinetu (kremowa z listwą) i miętowy dywan od połowy wysokości */
+  background-image:
+    linear-gradient(to bottom, #ffe27a 0 11%, #f5c04a 11% 12.5%, transparent 12.5% 56%, #c98b66 56% 57.5%, #b9f3e4 57.5%),
+    repeating-linear-gradient(to right, transparent 0 46px, #fdeccb 46px 50px),
+    repeating-linear-gradient(45deg, transparent 0 14px, rgba(142, 227, 200, 0.45) 14px 28px);
+  background-size: 100% 100%, 100% 56%, 100% 42.5%;
+  background-position: 0 0, 0 0, 0 100%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+}
+.interview-decor { transform: translate(-50%, -50%); }
+
+/* ---------- scena jazdy ---------- */
+.lift-scene {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: rgba(74, 59, 82, 0.78);
+  animation: esc-fade 0.25s ease-out;
+}
+.lift-stage {
+  position: relative; width: 560px; height: 360px; overflow: hidden;
+  border: 4px solid var(--ink); border-radius: 8px; background: #fff;
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.25);
+}
+/* budynek: piętro 3 u góry, strop, piętro 2 na dole; jazda w górę przesuwa go w dół */
+.lift-building {
+  position: absolute; left: 0; top: 0; width: 100%; height: 300%;
+  display: grid; grid-template-rows: 1fr 1fr 1fr;
+  transform: translateY(-66.667%);
+  transition: transform 1.6s cubic-bezier(0.55, 0, 0.35, 1);
+}
+.lift-stage.risen .lift-building { transform: translateY(0); }
+.lift-floor { position: relative; }
+.lift-floor::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20%; border-top: 4px solid var(--ink); }
+.lift-floor-2 { background: linear-gradient(to bottom, #ffc8dd 0 12%, #a68bc0 12% 14%, #ffe9f0 14%); }
+.lift-floor-2::after { background: repeating-linear-gradient(to right, #f2c29b 0 38px, #c98b66 38px 40px); }
+.lift-floor-3 { background: linear-gradient(to bottom, #ffe27a 0 12%, #f5c04a 12% 14%, #fff6e0 14%); }
+.lift-floor-3::after { background: repeating-linear-gradient(45deg, #b9f3e4 0 10px, #8ee3c8 10px 20px); }
+.lift-shaft {
+  background:
+    linear-gradient(to right, transparent 0 47%, #4a3b52 47% 48%, transparent 48% 52%, #4a3b52 52% 53%, transparent 53%),
+    repeating-linear-gradient(to bottom, #cdb4db 0 40px, #a68bc0 40px 44px);
+}
+.lift-floor-sign {
+  position: absolute; left: 14px; top: 22%; padding: 2px 8px; font-size: 0.8rem;
+  background: var(--paper); border: 2px solid var(--ink); border-radius: 4px;
+}
+
+/* kabina stoi w miejscu, świat jedzie */
+.lift-car {
+  position: absolute; left: 50%; bottom: 20%; width: 150px; height: 196px;
+  transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center;
+}
+.lift-stage.riding .lift-car { animation: lift-shake 0.18s steps(2) infinite; }
+@keyframes lift-shake { 50% { transform: translate(calc(-50% + 1px), -1px); } }
+.lift-display {
+  width: 64px; height: 26px; margin-bottom: 6px;
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-weight: bold; color: #ffe27a; background: #5b6b5f;
+  border: 3px solid var(--ink); border-radius: 4px;
+}
+.lift-stage.ding .lift-display { color: #fff; background: #4fb796; animation: lift-pop-plain 0.3s ease-out; }
+@keyframes lift-pop-plain { 50% { transform: scale(1.15); } }
+.lift-arrow { animation: lift-blink 0.4s steps(2) infinite; }
+@keyframes lift-blink { 50% { opacity: 0.2; } }
+.lift-doorway {
+  position: relative; flex: 1; width: 100%; overflow: hidden;
+  border: 6px solid #a68bc0; outline: 3px solid var(--ink); border-bottom: 0;
+}
+.lift-cabin {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, #f1e8f7 0 62%, #cdb4db 62% 64%, #f1e8f7 64% 82%, #a68bc0 82%);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.lift-tosia-in { display: block; margin-bottom: 2px; }
+.lift-tosia-in svg, .lift-walker svg, .lift-office-tosia svg { display: block; }
+.lift-door {
+  position: absolute; top: 0; bottom: 0; width: 50%;
+  background: linear-gradient(to right, #bde0fe 0 12%, #ffffff 12% 18%, #bde0fe 18% 80%, #86bff0 80%);
+  border: 2px solid var(--ink);
+  transition: transform 0.6s ease-in-out;
+}
+.lift-door-l { left: 0; }
+.lift-door-r { right: 0; }
+.lift-stage.doors-open .lift-door-l { transform: translateX(-100%); }
+.lift-stage.doors-open .lift-door-r { transform: translateX(100%); }
+
+/* Tosia na korytarzu podchodzi do windy */
+.lift-walker {
+  position: absolute; bottom: 20%; left: 82%; transform: translateX(-50%);
+  transition: left 0.8s linear;
+}
+.lift-stage.walking .lift-walker { left: 50%; animation: lift-step 0.2s steps(2) infinite; }
+@keyframes lift-step { 50% { transform: translate(-50%, -3px); } }
+
+/* gabinet po otwarciu drzwi na piętrze 3 */
+.lift-office {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none;
+  background:
+    linear-gradient(to bottom, #ffe27a 0 9%, #f5c04a 9% 10.5%, #fff6e0 10.5% 70%, #b9f3e4 70%);
+  transform: scale(1.25);
+  transition: opacity 0.5s ease-out, transform 0.7s ease-out;
+}
+.lift-stage.office-on .lift-office { opacity: 1; transform: scale(1); }
+.lift-office .interview-panel { position: absolute; left: 50%; bottom: 31%; transform: translateX(-50%); }
+/* Tosia na dywanie przed biurkiem, bliżej widza */
+.lift-office-tosia { position: absolute; left: 50%; bottom: 4px; transform: translateX(-50%); }
+
+.lift-caption {
+  margin: 0; padding: 8px 14px; white-space: nowrap;
+  background: #fff; border: 3px solid var(--ink); border-radius: 6px;
+  animation: lift-pop-plain 0.3s ease-out;
+}
+.lift-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+@media (max-width: 900px) {
+  .interview-decor { display: none; }
+}
+@media (max-width: 600px) {
+  .lift-stage { transform: scale(0.62); margin: -68px -106px; }
+}

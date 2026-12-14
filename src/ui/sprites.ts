@@ -32,6 +32,8 @@ export const PALETTE: Record<string, string> = {
   s: '#e6dcef', // jasna szarość lawendowa
   S: '#a68bc0', // ciemna szarość lawendowa
   n: '#5b6b5f', // nori
+  T: '#ff7a6e', // pomidor
+  D: '#e0574f', // ciemny pomidor (cień)
 };
 
 /** Nazwy sprite'ów 16×16. */

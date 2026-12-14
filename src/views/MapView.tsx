@@ -2,6 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { PATHS } from '../content/paths';
 import type { Path } from '../content/types';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
+import { ElevatorScene, InterviewPanel, MapElevator } from '../ui/Elevator';
 import { EscalatorScene, MapEscalator } from '../ui/Escalator';
 import { useLocalState } from '../ui/hooks';
 import { MapCart } from '../ui/MapCart';
@@ -27,6 +28,12 @@ const ESCALATOR_UP: Pt = [7, 50];
 const ESCALATOR_DOWN: Pt = [7, 58];
 /** Pętla jak na parterze: górny rząd 11–14 pod ścianą, dolny rząd 15–17 od prawej do lewej, biurka pośrodku. */
 const NODES2: Pt[] = [[24, 32], [43, 29], [62, 32], [81, 29], [84, 76], [63, 79], [42, 76]];
+/** Winda na piętro 3: na końcu dolnego rzędu, za alejką 17. */
+const ELEVATOR_UP: Pt = [21, 72];
+
+/** Piętro 3 (rekrutacja): winda w dół z lewej, gabinet pośrodku, ścieżka 18 przed biurkiem. */
+const ELEVATOR_DOWN3: Pt = [9, 58];
+const NODES3: Pt[] = [[84, 66]];
 
 type DecorSprite = 'cart' | 'crate' | 'receipt' | 'coin' | 'sparkle';
 type Decor = { sprite: DecorSprite; x: number; y: number; size: number; twinkle?: boolean };
@@ -42,16 +49,17 @@ const DECOR: Decor[] = [
 /** Piętro 1: ścieżki składni (plansza z alejkami). Piętro 2: analizy biznesowe. */
 const FLOOR1 = PATHS.filter((p) => (p.floor ?? 1) === 1);
 const FLOOR2 = PATHS.filter((p) => p.floor === 2);
+const FLOOR3 = PATHS.filter((p) => p.floor === 3);
 
 /** Plansza piętra: droga, dekoracje, wózek i węzły ścieżek; `extra` — elementy dodatkowe (schody). */
-function Board({ paths, nodes, road, decor, extra, withProps, office }: { paths: Path[]; nodes: Pt[]; road: Pt[]; decor: Decor[]; extra: ReactNode; withProps?: boolean; office?: boolean }) {
+function Board({ paths, nodes, road, decor, extra, withProps, office, interview }: { paths: Path[]; nodes: Pt[]; road: Pt[]; decor: Decor[]; extra: ReactNode; withProps?: boolean; office?: boolean; interview?: boolean }) {
   const progress = useProgress();
   const firstOpen = paths.findIndex((p) => p.lessons.length > 0 && !pathComplete(p, progress));
   // wózek stoi przy alejce, którą teraz przerabiasz (gdy wszystko ukończone — przy ostatniej dostępnej)
   const cartIndex = firstOpen >= 0 ? firstOpen : Math.max(0, paths.map((p) => p.lessons.length > 0).lastIndexOf(true));
   const points = road.map(([x, y]) => `${x},${y}`).join(' ');
   return (
-    <div className={`map-board ${office ? 'office-board' : ''}`} role="list">
+    <div className={`map-board ${office ? 'office-board' : ''} ${interview ? 'interview-board' : ''}`} role="list">
       <svg className="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         <polyline className="road-edge" points={points} />
         <polyline className="road" points={points} />
@@ -63,6 +71,11 @@ function Board({ paths, nodes, road, decor, extra, withProps, office }: { paths:
       ))}
       {withProps && <MapProps />}
       {office && <OfficeProps />}
+      {interview && (
+        <div className="map-decor interview-decor" style={{ left: '47%', top: '50%' }} aria-hidden>
+          <InterviewPanel scale={5} />
+        </div>
+      )}
       <MapCart nodes={nodes} index={cartIndex} />
       {extra}
       {paths.map((p, i) => {
@@ -105,18 +118,22 @@ function Board({ paths, nodes, road, decor, extra, withProps, office }: { paths:
 
 export function MapView() {
   const [floorRaw, setFloor] = useLocalState('sequel-stories:floor', '1');
-  const floor = FLOOR2.length > 0 && floorRaw === '2' ? 2 : 1;
+  const floor = FLOOR3.length > 0 && floorRaw === '3' ? 3 : FLOOR2.length > 0 && floorRaw === '2' ? 2 : 1;
   const [riding, setRiding] = useState(false);
+  const [lifting, setLifting] = useState(false);
   const arrive = useCallback(() => { setRiding(false); setFloor('2'); window.scrollTo(0, 0); }, [setFloor]);
-  const goDown = () => { setFloor('1'); window.scrollTo(0, 0); };
+  const arriveTop = useCallback(() => { setLifting(false); setFloor('3'); window.scrollTo(0, 0); }, [setFloor]);
+  const goTo = (f: '1' | '2') => { setFloor(f); window.scrollTo(0, 0); };
   // droga parteru kończy się przy alejce 10 i skręca do schodów (podstawa schodów nieco poniżej środka)
   const road1: Pt[] = FLOOR2.length > 0 ? [...NODES, [ESCALATOR_UP[0], ESCALATOR_UP[1] + 9]] : NODES;
-  const road2: Pt[] = [[ESCALATOR_DOWN[0], ESCALATOR_DOWN[1] + 9], ...NODES2.slice(0, FLOOR2.length)];
+  const road2: Pt[] = [[ESCALATOR_DOWN[0], ESCALATOR_DOWN[1] + 9], ...NODES2.slice(0, FLOOR2.length), ...(FLOOR3.length > 0 ? [[ELEVATOR_UP[0], ELEVATOR_UP[1] + 8] as Pt] : [])];
+  const road3: Pt[] = [[ELEVATOR_DOWN3[0], ELEVATOR_DOWN3[1] + 8], [ELEVATOR_DOWN3[0] + 6, 84], [NODES3[0][0] - 14, 84], NODES3[0]];
 
   return (
     <div className="map-view">
-      <h1 className="pixel-title">{floor === 1 ? 'Mapa ścieżek' : 'Piętro 2: Analityczka w akcji'}</h1>
+      <h1 className="pixel-title">{floor === 1 ? 'Mapa ścieżek' : floor === 2 ? 'Piętro 2: Analityczka w akcji' : 'Piętro 3: Rekrutacja'}</h1>
       {riding && <EscalatorScene onDone={arrive} />}
+      {lifting && <ElevatorScene onDone={arriveTop} />}
       {floor === 1 ? (
         <>
           <div className="map-hello">
@@ -141,7 +158,7 @@ export function MapView() {
             extra={FLOOR2.length > 0 && <MapEscalator direction="up" x={ESCALATOR_UP[0]} y={ESCALATOR_UP[1]} onClick={() => setRiding(true)} />}
           />
         </>
-      ) : (
+      ) : floor === 2 ? (
         <>
           <div className="map-hello">
             <Mascot mood="cheer">
@@ -159,7 +176,33 @@ export function MapView() {
             road={road2}
             decor={[]}
             office
-            extra={<MapEscalator direction="down" x={ESCALATOR_DOWN[0]} y={ESCALATOR_DOWN[1]} onClick={goDown} />}
+            extra={
+              <>
+                <MapEscalator direction="down" x={ESCALATOR_DOWN[0]} y={ESCALATOR_DOWN[1]} onClick={() => goTo('1')} />
+                {FLOOR3.length > 0 && <MapElevator direction="up" x={ELEVATOR_UP[0]} y={ELEVATOR_UP[1]} onClick={() => setLifting(true)} />}
+              </>
+            }
+          />
+        </>
+      ) : (
+        <>
+          <div className="map-hello">
+            <Mascot mood="think">
+              <p>
+                Ostatnie piętro: <strong>rozmowa rekrutacyjna</strong>. W gabinecie czekają Malinki z HR, Banan z IT i prezes Pomidor.
+              </p>
+              <p>
+                Najpierw rozmowa z HR, potem zadania na czas i rundy tematyczne. Na końcu prezes podejmuje decyzję na podstawie Twojej analizy.
+              </p>
+            </Mascot>
+          </div>
+          <Board
+            paths={FLOOR3}
+            nodes={NODES3}
+            road={road3}
+            decor={[]}
+            interview
+            extra={<MapElevator direction="down" x={ELEVATOR_DOWN3[0]} y={ELEVATOR_DOWN3[1]} onClick={() => goTo('2')} />}
           />
         </>
       )}
