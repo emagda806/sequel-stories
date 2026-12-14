@@ -2,7 +2,7 @@ import { useCallback, useState, type ReactNode } from 'react';
 import { PATHS } from '../content/paths';
 import type { Path } from '../content/types';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
-import { ElevatorScene, InterviewPanel, MapElevator } from '../ui/Elevator';
+import { ElevatorScene, InterviewPanel, MapElevator, OfficeDecor } from '../ui/Elevator';
 import { EscalatorScene, MapEscalator } from '../ui/Escalator';
 import { useLocalState } from '../ui/hooks';
 import { MapCart } from '../ui/MapCart';
@@ -71,6 +71,7 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
       ))}
       {withProps && <MapProps />}
       {office && <OfficeProps />}
+      {interview && <OfficeDecor scale={3} />}
       {interview && (
         <div className="map-decor interview-decor" style={{ left: '47%', top: '50%' }} aria-hidden>
           <InterviewPanel scale={5} />

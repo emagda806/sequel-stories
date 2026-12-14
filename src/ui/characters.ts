@@ -2,6 +2,7 @@
  * Postacie rekrutacji (piętro 3) i winda. Same siatki, bez Reacta; znaki z PALETTE (sprites.ts).
  * Rysowane kształtami (elipsy, prostokąty), obrys `k` dokładany automatycznie wokół wypełnienia.
  */
+import { SPRITES } from './sprites';
 
 type Canvas = string[][];
 const canvas = (w: number, h: number): Canvas => Array.from({ length: h }, () => Array(w).fill('.'));
@@ -149,3 +150,91 @@ export const POMIDOR_GRID = pomidor();
 export const MALINKI_GRID = malinki();
 export const BANAN_GRID = banan();
 export const ELEVATOR_GRID = elevator();
+
+// ---------------------------------------------------------- wystrój gabinetu prezesa
+
+/** Gruszka do portretu. 16×16 */
+function pear(): string[] {
+  const c = canvas(16, 16);
+  ellipse(c, 8, 11, 5.2, 4.2, 'g');
+  ellipse(c, 8, 6.5, 3, 3.2, 'g');
+  ellipse(c, 9.6, 12, 3, 2.6, 'G');
+  ellipse(c, 8, 11, 4.4, 3.6, 'g');
+  set(c, 6, 9, 'w'); set(c, 6, 10, 'w');
+  rect(c, 8, 1, 1, 3, 'B'); set(c, 9, 2, 'M'); set(c, 10, 2, 'M');
+  set(c, 6, 11, 'k'); set(c, 10, 11, 'k'); set(c, 8, 12, 'k');
+  set(c, 5, 12, 'h'); set(c, 11, 12, 'h');
+  return outline(c);
+}
+
+/** Dwie wisienki na ogonkach. 16×16 */
+function cherries(): string[] {
+  const c = canvas(16, 16);
+  for (const [x0, y0, x1, y1] of [[5, 10, 9, 2], [11, 10, 9, 2]]) {
+    const n = 8;
+    for (let i = 0; i <= n; i++) set(c, Math.round(x0 + ((x1 - x0) * i) / n), Math.round(y0 + ((y1 - y0) * i) / n), 'G');
+  }
+  ellipse(c, 11, 3, 2.4, 1.2, 'M');
+  ellipse(c, 5, 11.5, 3.4, 3.2, 'r');
+  ellipse(c, 11, 11.5, 3.4, 3.2, 'R');
+  set(c, 3, 10, 'w'); set(c, 9, 10, 'w');
+  set(c, 4, 12, 'k'); set(c, 6, 12, 'k'); set(c, 10, 12, 'k'); set(c, 12, 12, 'k');
+  return outline(c);
+}
+
+/** Obraz w złotej ramie: postać 16×16 na kremowym tle. 22×22 */
+function framed(art: string[], bg = 'c'): string[] {
+  const c = canvas(22, 22);
+  rect(c, 0, 0, 22, 22, 'k');
+  rect(c, 1, 1, 20, 20, 'Y');
+  rect(c, 2, 2, 18, 18, 'y');
+  rect(c, 3, 3, 16, 16, bg);
+  art.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') set(c, x + 3, y + 3, ch); }));
+  set(c, 1, 1, 'w'); set(c, 2, 1, 'w'); set(c, 1, 2, 'w');
+  return c.map((r) => r.join(''));
+}
+
+/** Złota figurka pomidorka na cokole z tabliczką. 16×20 */
+function goldenTomato(): string[] {
+  const c = canvas(16, 20);
+  ellipse(c, 8, 8.5, 6.2, 5.4, 'Y');
+  ellipse(c, 8, 8, 5.6, 4.8, 'y');
+  set(c, 4, 6, 'w'); set(c, 5, 5, 'w'); set(c, 4, 7, 'w');
+  ellipse(c, 5.5, 3.6, 2.2, 0.9, 'Y'); ellipse(c, 10.5, 3.6, 2.2, 0.9, 'Y');
+  rect(c, 7, 1, 2, 3, 'Y');
+  set(c, 6, 8, 'k'); set(c, 10, 8, 'k'); rect(c, 7, 10, 3, 1, 'Y');
+  rect(c, 3, 14, 10, 5, 'B');
+  rect(c, 3, 14, 10, 1, 'b');
+  rect(c, 5, 16, 6, 2, 'y');
+  return outline(c);
+}
+
+/** Gablotka: szklane półki z pucharem, medalem i złotymi gwiazdkami. 24×32 */
+function cabinet(): string[] {
+  const c = canvas(24, 32);
+  rect(c, 1, 1, 22, 27, 'B');
+  rect(c, 3, 3, 18, 23, 'u');
+  for (const y of [10, 18]) rect(c, 3, y, 18, 1, 'B');
+  rect(c, 4, 4, 1, 22, 'w'); rect(c, 6, 4, 1, 6, 'w');
+  // puchar
+  rect(c, 9, 4, 6, 3, 'y'); rect(c, 8, 4, 1, 2, 'Y'); rect(c, 15, 4, 1, 2, 'Y');
+  rect(c, 11, 7, 2, 1, 'Y'); rect(c, 10, 8, 4, 2, 'Y');
+  // medal na wstążce
+  set(c, 7, 12, 'r'); set(c, 8, 13, 'r'); set(c, 10, 12, 'U'); set(c, 9, 13, 'U');
+  rect(c, 7, 14, 4, 3, 'y'); set(c, 8, 15, 'Y'); set(c, 9, 15, 'Y');
+  // segregator i dyplom
+  rect(c, 14, 12, 2, 6, 'r'); rect(c, 16, 13, 2, 5, 'l'); rect(c, 18, 11, 2, 7, 'g');
+  // dolna półka: złote gwiazdki i mała skrzyneczka
+  for (const x of [6, 11]) { set(c, x + 1, 20, 'y'); rect(c, x, 21, 3, 1, 'y'); set(c, x + 1, 22, 'Y'); set(c, x, 23, 'Y'); set(c, x + 2, 23, 'Y'); }
+  rect(c, 15, 21, 5, 4, 'b'); rect(c, 15, 21, 5, 1, 'B'); set(c, 17, 23, 'Y');
+  // nóżki
+  rect(c, 2, 28, 2, 3, 'B'); rect(c, 20, 28, 2, 3, 'B');
+  return outline(c);
+}
+
+export const APPLE_FRAME_GRID = framed(SPRITES.apple, 'u');
+export const LEMON_FRAME_GRID = framed(SPRITES.lemon, 'l');
+export const PEAR_FRAME_GRID = framed(pear(), 'p');
+export const CHERRY_FRAME_GRID = framed(cherries(), 'm');
+export const GOLD_TOMATO_GRID = goldenTomato();
+export const CABINET_GRID = cabinet();

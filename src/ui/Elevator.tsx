@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 import '../styles/elevator.css';
-import { BANAN_GRID, ELEVATOR_GRID, MALINKI_GRID, POMIDOR_GRID } from './characters';
+import {
+  APPLE_FRAME_GRID, BANAN_GRID, CABINET_GRID, CHERRY_FRAME_GRID, ELEVATOR_GRID, GOLD_TOMATO_GRID,
+  LEMON_FRAME_GRID, MALINKI_GRID, PEAR_FRAME_GRID, POMIDOR_GRID,
+} from './characters';
 import { tosiaGrid } from './Escalator';
 import { gridRects } from './Sprite';
 import type { MascotMood } from './sprites';
@@ -42,12 +45,42 @@ export function InterviewPanel({ scale, speaker, say }: { scale: number; speaker
       {who('malinki', MALINKI_GRID, 'Malinki, HR')}
       <div className="interview-boss">
         {who('pomidor', POMIDOR_GRID, 'Pomidor, prezes')}
-        <div className="interview-desk" aria-hidden><span>PREZES</span></div>
+        <div className="interview-desk" aria-hidden>
+          <span className="interview-plate">PREZES</span>
+          <span className="interview-statuette"><PixelFigure grid={GOLD_TOMATO_GRID} size={16 * scale * 0.6} /></span>
+        </div>
       </div>
       {who('banan', BANAN_GRID, 'Banan, IT')}
     </div>
   );
 }
+
+/** Wystrój gabinetu: obrazy z owocami w złotych ramach i gablotka z trofeami. Pozycje w % rodzica. */
+export const OFFICE_DECOR: { id: string; grid: string[]; x: number; y: number; zoom?: number }[] = [
+  { id: 'apple', grid: APPLE_FRAME_GRID, x: 18, y: 28 },
+  { id: 'lemon', grid: LEMON_FRAME_GRID, x: 31, y: 24 },
+  { id: 'cherry', grid: CHERRY_FRAME_GRID, x: 48, y: 21 },
+  { id: 'pear', grid: PEAR_FRAME_GRID, x: 65, y: 24 },
+  { id: 'cabinet', grid: CABINET_GRID, x: 75, y: 38, zoom: 1.4 },
+];
+
+export function OfficeDecor({ scale, items = OFFICE_DECOR }: { scale: number; items?: typeof OFFICE_DECOR }) {
+  return (
+    <>
+      {items.map((d) => (
+        <div key={d.id} className={`map-decor office-decor office-decor-${d.id}`} style={{ left: `${d.x}%`, top: `${d.y}%` }} aria-hidden>
+          <PixelFigure grid={d.grid} size={d.grid[0].length * scale * (d.zoom ?? 1)} />
+        </div>
+      ))}
+    </>
+  );
+}
+
+/** Scena: obrazy po bokach gabinetu (pośrodku stoją postacie). */
+const SCENE_DECOR: typeof OFFICE_DECOR = [
+  { id: 'lemon', grid: LEMON_FRAME_GRID, x: 8, y: 30 },
+  { id: 'cherry', grid: CHERRY_FRAME_GRID, x: 92, y: 30 },
+];
 
 /** Winda jako element planszy mapy: (x, y) to środek w % planszy. */
 export function MapElevator({ direction, x, y, onClick }: { direction: 'up' | 'down'; x: number; y: number; onClick: () => void }) {
@@ -131,6 +164,7 @@ export function ElevatorScene({ onDone }: { onDone: () => void }) {
           <div className="lift-walker" aria-hidden><Tosia mood="happy" size={84} /></div>
         )}
         <div className="lift-office" aria-hidden={!at('office')}>
+          <OfficeDecor scale={3} items={SCENE_DECOR} />
           <InterviewPanel scale={4} speaker={step.speaker} say={step.say} />
           <span className="lift-office-tosia"><Tosia mood="think" size={80} /></span>
         </div>

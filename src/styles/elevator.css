@@ -22,7 +22,7 @@
   border: calc(var(--px) * 0.75) solid var(--ink); border-radius: 2px;
   display: flex; align-items: flex-end; justify-content: center;
 }
-.interview-desk > span {
+.interview-plate {
   margin-bottom: calc(var(--px) * 1.5); padding: 0 calc(var(--px) * 1.5);
   font-size: calc(var(--px) * 2.4); letter-spacing: 1px; line-height: 1.5;
   background: #ffe27a; border: 2px solid var(--ink); color: var(--ink);
@@ -57,6 +57,13 @@
   background-repeat: no-repeat, no-repeat, no-repeat;
 }
 .interview-decor { transform: translate(-50%, -50%); }
+.office-decor svg { display: block; }
+.office-decor-cabinet svg { filter: drop-shadow(3px 3px 0 rgba(166, 139, 192, 0.45)); }
+/* złota figurka pomidorka na biurku prezesa, z błyskiem */
+.interview-statuette { position: absolute; right: calc(var(--px) * 2); bottom: 100%; margin-bottom: calc(var(--px) * -0.75); }
+.interview-statuette svg { display: block; animation: lift-shine 2.4s ease-in-out infinite; }
+@keyframes lift-shine { 0%, 80%, 100% { filter: none; } 90% { filter: brightness(1.25) drop-shadow(0 0 3px #ffe27a); } }
+.lift-office .office-decor { position: absolute; transform: translate(-50%, -50%); }
 
 /* ---------- scena jazdy ---------- */
 .lift-scene {
