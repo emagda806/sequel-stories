@@ -4,6 +4,7 @@ import { PATHS } from '../content/paths';
 import { evaluatePath, formatDate, LEVEL_FRAME_LABEL, LEVEL_LABEL, pct, skillsMarkdown, type MasteryLevel } from '../engine/mastery';
 import { exportProgressJson, importProgress, parseProgressJson, repeatPath, today, useProgress } from '../state/progress';
 import { Mascot } from '../ui/Mascot';
+import { loadTimerRecord, mmss } from '../ui/LessonTimer';
 import { BADGE_ART, ProductBadge } from '../ui/ProductBadge';
 import { href } from '../ui/router';
 import { Window } from '../ui/Window';
@@ -192,8 +193,44 @@ export function GablotaView() {
         {earned === 0 && <p className="small muted">Ukończ pierwszą ścieżkę, a pojawi się tu wiersz do skopiowania.</p>}
       </Window>
 
+      <TimedRoundsWindow />
+
       <BackupWindow />
     </div>
+  );
+}
+
+// ------------------------------------------------------------------ rundy na czas
+/** Najlepszy i ostatni czas każdej lekcji z limitem czasu (screen techniczny, test online, zadanie domowe). */
+function TimedRoundsWindow() {
+  const timed = PATHS.flatMap((p) => p.lessons.filter((l) => l.timeLimitMin).map((l) => ({ lesson: l, record: loadTimerRecord(l.id) })));
+  if (timed.length === 0) return null;
+  const done = timed.filter((t) => t.record).length;
+  return (
+    <Window title="Rundy na czas" icon="star">
+      <p className="small">Najlepszy i ostatni czas rund z zegarem. Zegar staje sam, gdy rozwiążesz wszystkie zadania. Ukończone: {done}/{timed.length}.</p>
+      <table className="result-table timed-table">
+        <thead>
+          <tr><th>Runda</th><th>Limit</th><th>Najlepszy</th><th>Ostatni</th><th>Próby</th></tr>
+        </thead>
+        <tbody>
+          {timed.map(({ lesson, record }) => {
+            const limit = (lesson.timeLimitMin ?? 0) * 60_000;
+            const tone = (ms: number) => (ms <= limit ? 'timed-ok' : 'timed-over');
+            return (
+              <tr key={lesson.id}>
+                <td><a href={href({ name: 'lesson', lessonId: lesson.id, tab: 'zadania' })}>{lesson.id} {lesson.title}</a></td>
+                <td>{lesson.timeLimitMin} min</td>
+                <td className={record ? tone(record.best) : 'muted'}>{record ? mmss(record.best) : '—'}</td>
+                <td className={record ? tone(record.last) : 'muted'}>{record ? `${mmss(record.last)} · ${formatDate(record.date)}` : '—'}</td>
+                <td>{record?.runs ?? 0}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+      <p className="small muted">Zielony czas zmieścił się w limicie, czerwony go przekroczył. Czasy są zapisane w tej przeglądarce, poza kopią zapasową postępu.</p>
+    </Window>
   );
 }
 

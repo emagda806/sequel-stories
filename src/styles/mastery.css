@@ -43,3 +43,11 @@ a.shelf-item:hover .product-badge, a.shelf-item:focus-visible .product-badge { t
 @media (max-width: 720px) {
   .shelf-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
+
+/* Rundy na czas w Gablocie */
+.timed-table { margin: 8px 0; }
+.timed-table .timed-ok { color: var(--ok); font-weight: bold; }
+.timed-table .timed-over { color: var(--bad); font-weight: bold; }
+.timed-table { border-collapse: collapse; }
+.timed-table th, .timed-table td { padding: 4px 14px 4px 4px; text-align: left; }
+.timed-table tbody tr { border-top: 2px dashed var(--lavender); }
