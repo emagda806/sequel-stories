@@ -10,6 +10,7 @@ import { Window } from '../ui/Window';
 import { CardView } from './CardView';
 import { ProblemSolver } from './ProblemSolver';
 import { QuizView } from './QuizView';
+import { InterviewTag } from '../ui/InterviewTag';
 
 export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab: 'karta' | 'quiz' | 'zadania'; problemId?: string }) {
   const progress = useProgress();
@@ -115,7 +116,7 @@ export function LessonView({ lessonId, tab, problemId }: { lessonId: string; tab
                   <li key={p.id}>
                     <a className={`problem-link ${p === currentProblem && !showDone ? 'active' : ''} ${st?.solved ? 'solved' : ''}`} href={href({ name: 'lesson', lessonId: lesson.id, tab: 'zadania', problemId: p.id })}>
                       <span className="pl-check">{st?.solved ? '✔' : '·'}</span>
-                      <span className="pl-title">{p.title}</span>
+                      <span className="pl-title">{p.title}<InterviewTag id={p.id} compact /></span>
                       <span className="stars small">{'★'.repeat(p.difficulty)}</span>
                     </a>
                   </li>

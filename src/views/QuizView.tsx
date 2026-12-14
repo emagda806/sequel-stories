@@ -7,6 +7,7 @@ import { RichText } from '../ui/RichText';
 import { navigate } from '../ui/router';
 import { Burst } from '../ui/Burst';
 import { Mascot } from '../ui/Mascot';
+import { InterviewTag } from '../ui/InterviewTag';
 
 export const KIND_LABEL: Record<Question['kind'], string> = {
   choice: 'Wybór',
@@ -278,6 +279,7 @@ export function QuizView({ lesson }: { lesson: Lesson }) {
 
       <div className="question">
         <p className="q-kind">{KIND_LABEL[q.kind]} · pytanie {index + 1}/{lesson.quiz.length}</p>
+        <InterviewTag id={q.id} />
         <div className="q-prompt"><RichText text={q.prompt} /></div>
         {q.sql && <pre className="code-block">{q.sql}</pre>}
 

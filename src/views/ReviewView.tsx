@@ -21,6 +21,7 @@ import { Window } from '../ui/Window';
 import { expectedFor, VerdictView, verdictComment, type Verdict } from './ProblemSolver';
 import { BugInput, ChoiceInput, emptyDraft, GapInput, KIND_LABEL as QUIZ_KIND_LABEL, OrderInput, toAnswer, type Draft } from './QuizView';
 import '../styles/review.css';
+import { InterviewTag } from '../ui/InterviewTag';
 
 const CATALOG = reviewCatalog(PATHS, REVIEWS);
 const BY_ID = new Map(CATALOG.map((e) => [e.id, e]));
@@ -80,6 +81,7 @@ function QuizItem({ q, onGrade, graded }: { q: Question; onGrade: (g: ReviewGrad
   return (
     <div className="review-card question">
       <p className="q-kind">{QUIZ_KIND_LABEL[q.kind]}</p>
+      <InterviewTag id={q.id} />
       <div className="q-prompt"><RichText text={q.prompt} /></div>
       {q.sql && <pre className="code-block">{q.sql}</pre>}
       {q.kind === 'choice' && <ChoiceInput q={q} answer={draft.choice} setAnswer={(choice) => setDraft({ ...draft, choice })} revealed={revealed} reshuffle={reshuffle} />}
@@ -134,6 +136,7 @@ function ProblemItem({ problem, onGrade, graded }: { problem: Problem; onGrade: 
   return (
     <div className="review-card">
       <h3 className="review-problem-title">{problem.title}</h3>
+      <InterviewTag id={problem.id} />
       <div className="story"><RichText text={problem.story} /></div>
       <div className="task">
         <p className="task-label">Zadanie</p>

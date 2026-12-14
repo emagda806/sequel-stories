@@ -1,0 +1,4 @@
+.interview-tag { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 4px 0 10px; font-size: 0.9em; }
+.interview-pill { display: inline-block; padding: 1px 8px; background: var(--paper); box-shadow: var(--frame); color: var(--ink); white-space: nowrap; font-size: 0.85em; }
+.interview-pill-small { margin-left: 6px; padding: 0 5px; font-size: 0.75em; vertical-align: middle; }
+.interview-note { color: var(--muted, inherit); }

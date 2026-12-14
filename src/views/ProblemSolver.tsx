@@ -17,6 +17,7 @@ import { Mascot, MascotSprite, type MascotMood } from '../ui/Mascot';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
 import { DaxNoteView, ProblemChoice, useProblemAnswer } from './ProblemQuestions';
+import { InterviewTag } from '../ui/InterviewTag';
 
 /** Po tylu nieudanych sprawdzeniach można odsłonić rozwiązanie. */
 export const ATTEMPTS_FOR_SOLUTION = 3;
@@ -175,6 +176,7 @@ export function ProblemSolver({ problem, nextHref }: { problem: Problem; nextHre
           <h2 className="pixel-title">
             {problem.title} {solved && <Sprite name="star" size={20} title="rozwiązane" />}
           </h2>
+          <InterviewTag id={problem.id} />
           <p className="muted small">
             Trudność: <span className="stars">{'★'.repeat(problem.difficulty)}{'☆'.repeat(3 - problem.difficulty)}</span> · {baseXp} XP ·
             kolejność wierszy: <strong>{problem.ordered ? 'ma znaczenie' : 'dowolna'}</strong>
