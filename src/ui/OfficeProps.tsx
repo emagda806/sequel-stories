@@ -139,20 +139,23 @@ export const OFFICE_PROPS = {
 export type OfficePropId = keyof typeof OFFICE_PROPS;
 
 /** Rozstawienie biura: (x, y) w % planszy, `scale` = rozmiar piksela. */
-export const OFFICE_LAYOUT: { id: OfficePropId; x: number; y: number; scale: number }[] = [
-  { id: 'shelf', x: 15, y: 8, scale: 3 },
-  { id: 'whiteboard', x: 36, y: 7, scale: 3 },
-  { id: 'clock', x: 51, y: 5, scale: 3 },
-  { id: 'door', x: 62, y: 9, scale: 3 },
-  { id: 'shelf', x: 86, y: 8, scale: 3 },
-  { id: 'cooler', x: 96, y: 22, scale: 3 },
-  // rząd biurek pośrodku, między górnym i dolnym rzędem alejek
-  { id: 'desk', x: 34, y: 53, scale: 3 },
-  { id: 'desk', x: 49, y: 53, scale: 3 },
-  { id: 'desk', x: 64, y: 53, scale: 3 },
-  { id: 'bin', x: 72, y: 56, scale: 3 },
-  { id: 'bin', x: 22, y: 90, scale: 3 },
-  { id: 'plant', x: 96, y: 90, scale: 3 },
+export const OFFICE_LAYOUT: { id: OfficePropId; x: number; y: number; scale: number; floor?: boolean }[] = [
+  // na ścianie: tablica i zegar
+  { id: 'whiteboard', x: 33, y: 5.5, scale: 3 },
+  { id: 'clock', x: 52, y: 5, scale: 3 },
+  // przy ścianie, na podłodze (y = dolna krawędź, tuż pod listwą)
+  { id: 'shelf', x: 8, y: 15, scale: 3, floor: true },
+  { id: 'door', x: 71, y: 13.5, scale: 3, floor: true },
+  { id: 'shelf', x: 92, y: 15, scale: 3, floor: true },
+  { id: 'cooler', x: 97, y: 15.5, scale: 3, floor: true },
+  // rząd biurek pośrodku, między górnym i dolnym rzędem alejek; kosze przy biurkach
+  { id: 'desk', x: 34, y: 56, scale: 3 },
+  { id: 'desk', x: 49, y: 56, scale: 3 },
+  { id: 'desk', x: 64, y: 56, scale: 3 },
+  { id: 'bin', x: 27.5, y: 60, scale: 3 },
+  { id: 'bin', x: 71, y: 60, scale: 3 },
+  { id: 'plant', x: 96, y: 92, scale: 3, floor: true },
+  { id: 'plant', x: 4, y: 92, scale: 3, floor: true },
 ];
 
 export const OfficeProp = memo(function OfficeProp({ id, scale }: { id: OfficePropId; scale: number }) {
@@ -170,7 +173,7 @@ export function OfficeProps() {
   return (
     <>
       {OFFICE_LAYOUT.map((p, i) => (
-        <div key={i} className={`map-decor office-prop office-${p.id}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden>
+        <div key={i} className={`map-decor office-prop office-${p.id} ${p.floor ? 'office-floor' : ''}`} style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden>
           <OfficeProp id={p.id} scale={p.scale} />
         </div>
       ))}

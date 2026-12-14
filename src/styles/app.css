@@ -270,6 +270,9 @@ code, pre, .mono, .cm-editor { font-family: var(--font-mono); font-variant-ligat
 .map-hello-shop { flex: none; margin-bottom: 18px; }
 .map-hello .mascot { flex: 1; margin: 0 0 24px -10px; position: relative; }
 /* plansza = alejka sklepu: podłoga z pastelowych płytek */
+/* ramka planszy: margines i miejsce na przeskalowaną planszę (MapView, useBoardScale) */
+.map-board-frame { margin: var(--px); }
+.map-board-frame > .map-board { margin: 0; }
 .map-board {
   position: relative; width: 100%; aspect-ratio: 2.2 / 1; min-height: 480px;
   margin: var(--px);

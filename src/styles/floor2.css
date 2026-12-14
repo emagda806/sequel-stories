@@ -6,7 +6,7 @@
   aspect-ratio: 1.75 / 1; /* wyższa plansza: dwa rzędy alejek i rząd biurek między nimi */
   background-color: #ffe9f0;
   background-image:
-    linear-gradient(to bottom, #ffc8dd 0 15%, #a68bc0 15% 16.2%, #cdb4db 16.2% 17.5%, transparent 17.5%),
+    linear-gradient(to bottom, #ffc8dd 0 10.5%, #a68bc0 10.5% 11.7%, #cdb4db 11.7% 13%, transparent 13%),
     repeating-linear-gradient(to bottom, transparent 0 22px, #ffd3e2 22px 24px),
     repeating-linear-gradient(to right, transparent 0 90px, #ffd3e2 90px 92px);
   background-size: 100% 100%, 100% 100%, 100% 100%;
@@ -20,3 +20,7 @@
 .dax-note > summary { cursor: pointer; font-weight: bold; }
 .dax-note .dax-model { margin: 12px 0 4px; font-size: 0.85em; opacity: 0.8; }
 .dax-note .dax-base { font-size: 0.85em; }
+
+/* meble przy ścianie stoją na podłodze: y w układzie to dolna krawędź */
+.office-prop.office-floor { transform: translate(-50%, -100%); }
+@media (max-width: 900px) { .interview-rug { display: none; } }

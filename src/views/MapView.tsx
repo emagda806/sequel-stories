@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PATHS } from '../content/paths';
 import type { Path } from '../content/types';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
@@ -27,7 +27,7 @@ const ESCALATOR_UP: Pt = [7, 50];
 /** Piętro 2 (biuro analityków): schody w dół na początku drogi, dalej alejki 11–15. */
 const ESCALATOR_DOWN: Pt = [7, 58];
 /** Pętla jak na parterze: górny rząd 11–14 pod ścianą, dolny rząd 15–17 od prawej do lewej, biurka pośrodku. */
-const NODES2: Pt[] = [[24, 32], [43, 29], [62, 32], [81, 29], [84, 76], [63, 79], [42, 76]];
+const NODES2: Pt[] = [[24, 36], [43, 33], [62, 36], [81, 33], [84, 79], [63, 82], [42, 79]];
 /** Winda na piętro 3: na końcu dolnego rzędu, za alejką 17. */
 const ELEVATOR_UP: Pt = [21, 72];
 
@@ -51,6 +51,36 @@ const FLOOR1 = PATHS.filter((p) => (p.floor ?? 1) === 1);
 const FLOOR2 = PATHS.filter((p) => p.floor === 2);
 const FLOOR3 = PATHS.filter((p) => p.floor === 3);
 
+/** Szerokość, w której projektujemy plansze (pełna szerokość kolumny treści). */
+const BOARD_W = 1140;
+
+/**
+ * Plansza ma stały układ w szerokości BOARD_W i jest skalowana jako całość do dostępnego miejsca,
+ * więc rekwizyty, postacie i węzły nie nachodzą na siebie na węższym ekranie.
+ * Na wąskim ekranie (lista alejek, max-width 900px) skalowania nie ma.
+ */
+function useBoardScale() {
+  const frame = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState<{ scale: number; height: number } | null>(null);
+  useLayoutEffect(() => {
+    const f = frame.current, b = board.current;
+    if (!f || !b) return;
+    const narrow = window.matchMedia('(max-width: 900px)');
+    const measure = () => {
+      if (narrow.matches) { setFit(null); return; }
+      const scale = Math.min(1, f.clientWidth / BOARD_W);
+      setFit({ scale, height: b.offsetHeight * scale });
+    };
+    const ro = new ResizeObserver(measure);
+    ro.observe(f);
+    narrow.addEventListener('change', measure);
+    measure();
+    return () => { ro.disconnect(); narrow.removeEventListener('change', measure); };
+  }, []);
+  return { frame, board, fit };
+}
+
 /** Plansza piętra: droga, dekoracje, wózek i węzły ścieżek; `extra` — elementy dodatkowe (schody). */
 function Board({ paths, nodes, road, decor, extra, withProps, office, interview }: { paths: Path[]; nodes: Pt[]; road: Pt[]; decor: Decor[]; extra: ReactNode; withProps?: boolean; office?: boolean; interview?: boolean }) {
   const progress = useProgress();
@@ -58,8 +88,16 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
   // wózek stoi przy alejce, którą teraz przerabiasz (gdy wszystko ukończone — przy ostatniej dostępnej)
   const cartIndex = firstOpen >= 0 ? firstOpen : Math.max(0, paths.map((p) => p.lessons.length > 0).lastIndexOf(true));
   const points = road.map(([x, y]) => `${x},${y}`).join(' ');
+  const { frame, board, fit } = useBoardScale();
   return (
-    <div className={`map-board ${office ? 'office-board' : ''} ${interview ? 'interview-board' : ''}`} role="list">
+    <div ref={frame} className="map-board-frame" style={fit ? { height: fit.height } : undefined}>
+    <div
+      ref={board}
+      className={`map-board ${office ? 'office-board' : ''} ${interview ? 'interview-board' : ''}`}
+      role="list"
+      style={fit ? { width: BOARD_W, transform: `scale(${fit.scale})`, transformOrigin: '0 0' } : undefined}
+    >
+      {interview && <div className="interview-rug map-decor-rug" aria-hidden />}
       <svg className="map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
         <polyline className="road-edge" points={points} />
         <polyline className="road" points={points} />
@@ -77,7 +115,7 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
           <InterviewPanel scale={5} />
         </div>
       )}
-      <MapCart nodes={nodes} index={cartIndex} />
+      <MapCart nodes={nodes} index={cartIndex} first={interview ? [-12, 13] : undefined} />
       {extra}
       {paths.map((p, i) => {
         const [x, y] = nodes[i];
@@ -113,6 +151,7 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
           </div>
         );
       })}
+    </div>
     </div>
   );
 }

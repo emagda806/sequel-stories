@@ -5,6 +5,7 @@ import {
   LEMON_FRAME_GRID, MALINKI_GRID, PEAR_FRAME_GRID, POMIDOR_GRID,
 } from './characters';
 import { tosiaGrid } from './Escalator';
+import { SKYLINE_WINDOW_GRID } from './skyline';
 import { gridRects } from './Sprite';
 import type { MascotMood } from './sprites';
 
@@ -56,19 +57,21 @@ export function InterviewPanel({ scale, speaker, say }: { scale: number; speaker
 }
 
 /** Wystrój gabinetu: obrazy z owocami w złotych ramach i gablotka z trofeami. Pozycje w % rodzica. */
-export const OFFICE_DECOR: { id: string; grid: string[]; x: number; y: number; zoom?: number }[] = [
-  { id: 'apple', grid: APPLE_FRAME_GRID, x: 18, y: 28 },
-  { id: 'lemon', grid: LEMON_FRAME_GRID, x: 31, y: 24 },
+export const OFFICE_DECOR: { id: string; grid: string[]; x: number; y: number; zoom?: number; floor?: boolean }[] = [
+  { id: 'window', grid: SKYLINE_WINDOW_GRID, x: 20, y: 28, zoom: 1.15 },
+  { id: 'lemon', grid: LEMON_FRAME_GRID, x: 35, y: 24 },
   { id: 'cherry', grid: CHERRY_FRAME_GRID, x: 48, y: 21 },
-  { id: 'pear', grid: PEAR_FRAME_GRID, x: 65, y: 24 },
-  { id: 'cabinet', grid: CABINET_GRID, x: 75, y: 38, zoom: 1.4 },
+  { id: 'pear', grid: PEAR_FRAME_GRID, x: 62, y: 24 },
+  { id: 'apple', grid: APPLE_FRAME_GRID, x: 90, y: 26 },
+  // meble stoją na podłodze przy ścianie: y to dolna krawędź (klasa office-decor-floor)
+  { id: 'cabinet', grid: CABINET_GRID, x: 75, y: 59, zoom: 1.4, floor: true },
 ];
 
 export function OfficeDecor({ scale, items = OFFICE_DECOR }: { scale: number; items?: typeof OFFICE_DECOR }) {
   return (
     <>
       {items.map((d) => (
-        <div key={d.id} className={`map-decor office-decor office-decor-${d.id}`} style={{ left: `${d.x}%`, top: `${d.y}%` }} aria-hidden>
+        <div key={d.id} className={`map-decor office-decor office-decor-${d.id} ${d.floor ? 'office-decor-floor' : ''}`} style={{ left: `${d.x}%`, top: `${d.y}%` }} aria-hidden>
           <PixelFigure grid={d.grid} size={d.grid[0].length * scale * (d.zoom ?? 1)} />
         </div>
       ))}

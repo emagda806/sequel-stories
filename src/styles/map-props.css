@@ -35,4 +35,4 @@
   .map-cart { transition: none; }
   .map-cart.is-moving .sprite { animation: none; }
 }
-@media (max-width: 720px) { .map-cart { display: none; } }
+@media (max-width: 900px) { .map-cart { display: none; } } /* przy liście alejek wózek nie ma drogi */

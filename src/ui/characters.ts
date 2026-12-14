@@ -54,7 +54,10 @@ function pomidor(): string[] {
   rect(c, 7, 10, 3, 1, 'k'); rect(c, 16, 10, 3, 1, 'k');
   set(c, 8, 12, 'k'); set(c, 9, 12, 'k'); set(c, 8, 13, 'k'); set(c, 9, 13, 'w');
   set(c, 16, 12, 'k'); set(c, 17, 12, 'k'); set(c, 16, 13, 'k'); set(c, 17, 13, 'w');
-  rect(c, 11, 14, 4, 1, 'B'); rect(c, 9, 15, 8, 1, 'B'); set(c, 9, 16, 'B'); set(c, 16, 16, 'B');
+  // gęste, ciemne wąsy z podkręconymi końcami
+  rect(c, 10, 14, 6, 1, 'k'); rect(c, 8, 15, 10, 2, 'k');
+  set(c, 7, 15, 'k'); set(c, 6, 14, 'k'); set(c, 18, 15, 'k'); set(c, 19, 14, 'k');
+  set(c, 10, 15, 'n'); set(c, 15, 15, 'n');
   rect(c, 4, 14, 2, 1, 'h'); rect(c, 20, 14, 2, 1, 'h');
   return outline(c);
 }
