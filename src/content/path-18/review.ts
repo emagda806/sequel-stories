@@ -3,7 +3,7 @@ import type { PathReview } from '../types';
 /** Powtórki ścieżki 18 (rozmowa rekrutacyjna): fiszki z wzorców, które padają na rozmowach, i pytania quizu. */
 export const review18: PathReview = {
   pathId: 18,
-  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4'],
+  quiz: ['q18.1.2', 'q18.1.6', 'q18.2.2', 'q18.2.4', 'q18.3.2', 'q18.3.4', 'q18.4.2', 'q18.4.4', 'q18.5.4', 'q18.5.5'],
   flashcards: [
     // 18.1 Rozmowa z HR
     {
@@ -100,6 +100,30 @@ export const review18: PathReview = {
       front: 'Odsetek zrealizowanych aktywacji kuponów (z `redeemed_receipt_id`) w %, 1 miejsce.',
       answer: 'SELECT ROUND(100.0 * COUNT(redeemed_receipt_id) / COUNT(*), 1) AS redeem_pct\nFROM coupon_activations;',
       why: '`COUNT(kolumna)` pomija NULL-e, czyli niezrealizowane kupony.',
+      runnable: true,
+    },
+    // 18.5 Runda w stylu Meta
+    {
+      id: 'f18.5.1',
+      lessonId: '18.5',
+      front: 'Średni łączny czas w aplikacji na aktywny dzień użytkownika w czerwcu 2026, w minutach, 1 miejsce, bez zdublowanych sesji (ten sam klient, `started_at` i czas trwania).',
+      answer: "WITH s AS (\n  SELECT DISTINCT customer_id, started_at, duration_sec\n  FROM app_sessions\n  WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01'\n),\nd AS (\n  SELECT customer_id, started_at::date AS day, SUM(duration_sec) AS sec\n  FROM s\n  GROUP BY customer_id, started_at::date\n)\nSELECT ROUND(AVG(sec) / 60.0, 1) AS minutes_per_day\nFROM d;",
+      why: 'Najpierw suma w dniu użytkownika, potem średnia. Średnia z sesji dałaby czas jednej wizyty.',
+      runnable: true,
+    },
+    {
+      id: 'f18.5.2',
+      lessonId: '18.5',
+      front: 'Rozbicie MAU: jak zmiana MAU między miesiącami rozkłada się na składniki?',
+      answer: 'MAU(m) = MAU(m − 1) + nowi + powracający po przerwie − odchodzący\n\nnowi: pierwszy aktywny miesiąc\nutrzymani: aktywni też w m − 1\npowracający: aktywni kiedyś, ale nie w m − 1\nodchodzący: aktywni w m − 1, a w m nie',
+      why: 'Pokazuje, czy wzrost robią nowi, czy to, że ludzie zostają. `LAG(month)` po kliencie rozróżnia nowych, utrzymanych i powracających.',
+    },
+    {
+      id: 'f18.5.3',
+      lessonId: '18.5',
+      front: 'Krzywa aktywności czerwca 2026: dla każdej liczby dni z sesją (`active_days`) liczba użytkowników (`users`). Sortuj po liczbie dni.',
+      answer: "WITH d AS (\n  SELECT customer_id, COUNT(DISTINCT started_at::date) AS active_days\n  FROM app_sessions\n  WHERE started_at >= '2026-06-01' AND started_at < '2026-07-01'\n  GROUP BY customer_id\n)\nSELECT active_days, COUNT(*) AS users\nFROM d\nGROUP BY active_days\nORDER BY active_days;",
+      why: 'Histogram dni aktywności pokazuje, czy są stali bywalcy. Średnia liczba dni by to ukryła.',
       runnable: true,
     },
   ],
