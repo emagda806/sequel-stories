@@ -57,6 +57,7 @@
   background-repeat: no-repeat, no-repeat, no-repeat;
 }
 .interview-decor { transform: translate(-50%, -50%); }
+.interview-warning { padding: 6px 10px; background: var(--butter-light); border: 2px dashed var(--butter-deep); border-radius: 4px; }
 .office-decor svg { display: block; }
 .office-decor-cabinet svg { filter: drop-shadow(3px 3px 0 rgba(166, 139, 192, 0.45)); }
 /* złota figurka pomidorka na biurku prezesa, z błyskiem */

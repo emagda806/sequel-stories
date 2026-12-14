@@ -119,6 +119,10 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
 
 export function MapView() {
   const [floorRaw, setFloor] = useLocalState('sequel-stories:floor', '1');
+  const progress = useProgress();
+  // finał sprawdza wszystko z pięter 1–2: liczymy ukończone ścieżki, żeby uprzedzić przed tematami, których jeszcze nie było
+  const before = PATHS.filter((p) => (p.floor ?? 1) < 3);
+  const doneBefore = before.filter((p) => pathComplete(p, progress)).length;
   const floor = FLOOR3.length > 0 && floorRaw === '3' ? 3 : FLOOR2.length > 0 && floorRaw === '2' ? 2 : 1;
   const [riding, setRiding] = useState(false);
   const [lifting, setLifting] = useState(false);
@@ -195,6 +199,12 @@ export function MapView() {
               <p>
                 Najpierw rozmowa z HR, potem zadania na czas i rundy tematyczne. Na końcu prezes podejmuje decyzję na podstawie Twojej analizy.
               </p>
+              {doneBefore < before.length && (
+                <p className="interview-warning">
+                  Rozmowa sprawdza wszystko ze ścieżek 1–{before.length}, a masz ukończone <strong>{doneBefore} z {before.length}</strong>.
+                  Możesz się rozejrzeć, ale trafisz na tematy, których jeszcze nie było. Najlepiej wrócić tu na końcu.
+                </p>
+              )}
             </Mascot>
           </div>
           <Board
