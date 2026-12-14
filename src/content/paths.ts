@@ -15,6 +15,7 @@ import { path13 } from './path-13';
 import { path14 } from './path-14';
 import { path15 } from './path-15';
 import { path16 } from './path-16';
+import { path17 } from './path-17';
 import { path18 } from './path-18';
 
 export const PATHS: Path[] = [
@@ -34,6 +35,7 @@ export const PATHS: Path[] = [
   path14,
   path15,
   path16,
+  path17,
   path18,
 ];
 
