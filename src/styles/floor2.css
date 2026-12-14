@@ -3,6 +3,7 @@
 
 /* Biuro: różowa ściana z listwą u góry, podłoga z desek poniżej */
 .map-board.office-board {
+  aspect-ratio: 1.75 / 1; /* wyższa plansza: dwa rzędy alejek i rząd biurek między nimi */
   background-color: #ffe9f0;
   background-image:
     linear-gradient(to bottom, #ffc8dd 0 15%, #a68bc0 15% 16.2%, #cdb4db 16.2% 17.5%, transparent 17.5%),

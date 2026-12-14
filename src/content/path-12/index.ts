@@ -31,7 +31,7 @@ export const path12: Path = {
   floor: 2,
   title: 'Klienci',
   subtitle: 'Kohorty i retencja, RFM, aktywni i utraceni, lejek, wartość klienta',
-  sprite: 'heart',
+  sprite: 'person',
   badge: { name: 'Znawczyni Klientów', description: 'Ukończona ścieżka 12: Klienci.' },
   lessons: [lesson121, lesson122, lesson123, lesson124],
   plannedLessons: [],

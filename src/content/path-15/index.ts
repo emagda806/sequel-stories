@@ -46,7 +46,7 @@ export const path15: Path = {
   floor: 2,
   title: 'SQL pod Power BI',
   subtitle: 'Model gwiazdy, tabela kalendarza, widoki pod raport, SQL a DAX',
-  sprite: 'star',
+  sprite: 'chart',
   badge: { name: 'Architektka Raportów', description: 'Ukończona ścieżka 15: SQL pod Power BI.' },
   lessons: [lesson151, lesson152, lesson153, lesson154],
   plannedLessons: [],

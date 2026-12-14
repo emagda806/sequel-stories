@@ -146,13 +146,13 @@ export const OFFICE_LAYOUT: { id: OfficePropId; x: number; y: number; scale: num
   { id: 'door', x: 62, y: 9, scale: 3 },
   { id: 'shelf', x: 86, y: 8, scale: 3 },
   { id: 'cooler', x: 96, y: 22, scale: 3 },
-  { id: 'desk', x: 38, y: 62, scale: 3 },
-  { id: 'desk', x: 56, y: 62, scale: 3 },
-  { id: 'desk', x: 38, y: 86, scale: 3 },
-  { id: 'desk', x: 56, y: 86, scale: 3 },
-  { id: 'bin', x: 66, y: 66, scale: 3 },
-  { id: 'bin', x: 25, y: 90, scale: 3 },
-  { id: 'plant', x: 95, y: 88, scale: 3 },
+  // rząd biurek pośrodku, między górnym i dolnym rzędem alejek
+  { id: 'desk', x: 34, y: 53, scale: 3 },
+  { id: 'desk', x: 49, y: 53, scale: 3 },
+  { id: 'desk', x: 64, y: 53, scale: 3 },
+  { id: 'bin', x: 72, y: 56, scale: 3 },
+  { id: 'bin', x: 22, y: 90, scale: 3 },
+  { id: 'plant', x: 96, y: 90, scale: 3 },
 ];
 
 export const OfficeProp = memo(function OfficeProp({ id, scale }: { id: OfficePropId; scale: number }) {

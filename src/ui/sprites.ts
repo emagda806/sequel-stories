@@ -38,6 +38,8 @@ export const PALETTE: Record<string, string> = {
 export const SPRITE_NAMES = [
   // ikony
   'cart', 'crate', 'truck', 'card', 'dragon', 'scroll', 'coin', 'lock', 'star', 'magnifier', 'gear', 'flag', 'receipt',
+  // ikony piętra 2
+  'phone', 'person', 'chart',
   // produkty kawaii
   'apple', 'lemon', 'cheese', 'toast', 'onigiri', 'milk', 'dango', 'egg', 'carrot', 'cupcake',
   // ozdoby
@@ -48,6 +50,60 @@ export const SPRITE_NAMES = [
 export type SpriteId = (typeof SPRITE_NAMES)[number];
 
 export const SPRITES: Record<SpriteId, string[]> = {
+  phone: [
+    '................',
+    '....kkkkkkkk....',
+    '...kwlllllllk...',
+    '...klllkklllk...',
+    '...kluuuuuulk...',
+    '...kluuuurulk...',
+    '...kluuruRulk...',
+    '...kluurururk...',
+    '...klrururulk...',
+    '...klrururulk...',
+    '...kluuuuuulk...',
+    '...kllllllllk...',
+    '...klllkklllk...',
+    '...kllllllllk...',
+    '....kkkkkkkk....',
+    '................',
+  ],
+  person: [
+    '................',
+    '.....kkkkkk.....',
+    '....kBBBBBBk....',
+    '...kBBBBBBBBk...',
+    '...kBooooooBk...',
+    '...kookookook...',
+    '...khoooooohk...',
+    '....kookkook....',
+    '.....kkkkkk.....',
+    '....krrrrrrk....',
+    '...krrrwwrrrk...',
+    '...krkrrrrkrk...',
+    '...kokrrrrkok...',
+    '....kkllllkk....',
+    '.....klkklk.....',
+    '.....kk..kk.....',
+  ],
+  chart: [
+    '................',
+    '...........kkkk.',
+    '...........kwyk.',
+    '...........kyyk.',
+    '......kkkk.kyyk.',
+    '......kwrk.kyyk.',
+    '......krrk.kyyk.',
+    '......krrk.kyyk.',
+    '.kkkk.krrk.kyyk.',
+    '.kwgk.krrk.kyyk.',
+    '.kggk.krrk.kyyk.',
+    '.kggk.krrk.kyyk.',
+    '.kggk.krrk.kyyk.',
+    'kkkkkkkkkkkkkkkk',
+    '................',
+    '................',
+  ],
   cart: [
     '................',
     'kk..............',

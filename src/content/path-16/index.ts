@@ -67,7 +67,7 @@ export const path16: Path = {
   floor: 2,
   title: 'Aplikacja: analityka produktu',
   subtitle: 'Aktywni użytkownicy, sesje i serie, retencja od instalacji, lejek, wyszukiwarka i oceny',
-  sprite: 'sparkle',
+  sprite: 'phone',
   badge: { name: 'Analityczka Produktu', description: 'Ukończona ścieżka 16: Aplikacja: analityka produktu.' },
   lessons: [lesson161, lesson162, lesson163, lesson164, lesson165],
   plannedLessons: [],
