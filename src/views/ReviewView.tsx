@@ -2,12 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { PATHS } from '../content/paths';
 import { REVIEWS } from '../content/review';
 import type { Flashcard, Problem, Question } from '../content/types';
+import { cardVariant } from '../engine/cardVariant';
 import { compareResults } from '../engine/compare';
 import { formatDate } from '../engine/mastery';
 import { problemTables } from '../engine/problemTables';
 import { checkAnswer } from '../engine/quiz';
 import { GRADE_LABEL, KIND_LABEL, nextDue, reviewCatalog, sessionSummary, type CatalogEntry, type ReviewGrade } from '../engine/review';
-import type { RunResponse } from '../engine/types';
+import type { QueryResult, RunResponse } from '../engine/types';
 import { ensureReviewSession, gradeReview, today, useProgress } from '../state/progress';
 import { Mascot } from '../ui/Mascot';
 import { RichText } from '../ui/RichText';
@@ -16,7 +17,8 @@ import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
 import { SqlEditor } from '../ui/SqlEditor';
 import { useRunner } from '../ui/hooks';
-import { problemMode } from '../engine/runPlan';
+import { problemMode, sqlMode } from '../engine/runPlan';
+import { db } from '../db/client';
 import { Window } from '../ui/Window';
 import { expectedFor, VerdictView, verdictComment, type Verdict } from './ProblemSolver';
 import { BugInput, ChoiceInput, emptyDraft, GapInput, KIND_LABEL as QUIZ_KIND_LABEL, OrderInput, toAnswer, type Draft } from './QuizView';
@@ -34,18 +36,77 @@ const SELF_GRADES: { grade: ReviewGrade; label: string; cls: string }[] = [
 ];
 
 // ------------------------------------------------------------------ fiszka
+/** Wynik wzorcowej odpowiedzi fiszki uruchamialnej (liczony raz na sesję). */
+const cardExpected = new Map<string, QueryResult>();
+async function expectedForCard(card: Flashcard): Promise<QueryResult | null> {
+  const cached = cardExpected.get(card.answer);
+  if (cached) return cached;
+  const r = await db.run(card.answer, sqlMode(card.answer));
+  if (!r.ok || !r.result) return null;
+  cardExpected.set(card.answer, r.result);
+  return r.result;
+}
+
+/**
+ * Fiszka. Uruchamialna (pełne zapytanie) jest sprawdzana jak zadanie: wynik porównujemy z wynikiem wzorca
+ * i poprawna odpowiedź sama daje „Umiałam”. Fragment składni albo definicja — samoocena po odkryciu odpowiedzi.
+ */
 function CardItem({ card, onGrade, graded }: { card: Flashcard; onGrade: (g: ReviewGrade) => void; graded: ReviewGrade | null }) {
   const [sql, setSql] = useState('');
   const [shown, setShown] = useState(false);
+  const [attempts, setAttempts] = useState(0);
+  const [verdict, setVerdict] = useState<Verdict | null>(null);
+  const [runOut, setRunOut] = useState<RunResponse | null>(null);
+  const mode = sqlMode(card.answer);
+  const { run, running } = useRunner(mode);
+  const solved = !!verdict?.outcome?.ok;
+  const [expectedCols, setExpectedCols] = useState<string[] | null>(null);
+  useEffect(() => {
+    if (!card.runnable) return;
+    let cancelled = false;
+    expectedForCard(card).then((r) => { if (!cancelled) setExpectedCols(r ? r.columns.map((c) => c.name) : null); });
+    return () => { cancelled = true; };
+  }, [card]);
+
+  const exec = async () => { setVerdict(null); setRunOut(await run(sql)); };
+  const check = async () => {
+    setRunOut(null);
+    const response = await run(sql);
+    const expected = await expectedForCard(card);
+    const outcome = response.ok && expected ? compareResults(expected, response.result, { ordered: false }) : null;
+    setVerdict({ response, outcome, expected });
+    if (outcome?.ok) { if (!graded && !shown) onGrade('good'); setShown(true); }
+    else setAttempts((a) => a + 1);
+  };
+  const comment = verdict && !solved ? verdictComment(verdict) : null;
+
   return (
     <div className="review-card">
       <div className="review-front"><RichText text={card.front} /></div>
-      <SqlEditor value={sql} onChange={setSql} minHeight={110} placeholder="Napisz składnię z pamięci…" ariaLabel="Twoja odpowiedź" />
-      {!shown ? (
+      {expectedCols && (
+        <p className="small muted">
+          Oczekiwane kolumny ({expectedCols.length}): {expectedCols.map((c, i) => <span key={i}>{i > 0 && ', '}<code className="inline-code">{c}</code></span>)}
+          {' · '}kolejność wierszy: <strong>dowolna</strong>
+        </p>
+      )}
+      <SqlEditor value={sql} onChange={setSql} onRun={card.runnable ? exec : undefined} minHeight={110} placeholder={card.runnable ? 'Napisz zapytanie z pamięci…' : 'Napisz składnię z pamięci…'} ariaLabel="Twoja odpowiedź" />
+      {card.runnable && !solved && (
+        <div className="row solver-actions">
+          <button className="btn" onClick={exec} disabled={running || !sql.trim()}>Uruchom</button>
+          <button className="btn btn-accent" onClick={check} disabled={running || !sql.trim()}>{running ? 'Sprawdzam…' : 'Sprawdź'}</button>
+          {!shown && <button className="btn" onClick={() => setShown(true)}>Odkryj odpowiedź</button>}
+        </div>
+      )}
+      {!card.runnable && !shown && (
         <div className="row">
           <button className="btn btn-accent" onClick={() => setShown(true)}>Odkryj odpowiedź</button>
         </div>
-      ) : (
+      )}
+      {solved && <div className="verdict verdict-ok" role="status"><p className="verdict-title">Wynik zgadza się z odpowiedzią wzorcową.</p></div>}
+      {comment && <Mascot key={attempts} mood={comment.mood} size={56} live>{comment.text}</Mascot>}
+      {verdict && !solved && <VerdictView v={verdict} sql={sql} />}
+      {runOut && <RunOutput response={runOut} sql={sql} />}
+      {shown && (
         <>
           <div className="review-compare">
             <div>
@@ -71,7 +132,6 @@ function CardItem({ card, onGrade, graded }: { card: Flashcard; onGrade: (g: Rev
   );
 }
 
-// ------------------------------------------------------------------ pytanie z quizu
 function QuizItem({ q, onGrade, graded }: { q: Question; onGrade: (g: ReviewGrade) => void; graded: ReviewGrade | null }) {
   const [draft, setDraft] = useState<Draft>(emptyDraft);
   const revealed = graded !== null;
@@ -177,8 +237,13 @@ function ProblemItem({ problem, onGrade, graded }: { problem: Problem; onGrade: 
 
 // ------------------------------------------------------------------ ekran sesji
 function ReviewEntry({ entry, onGrade, graded }: { entry: CatalogEntry; onGrade: (g: ReviewGrade) => void; graded: ReviewGrade | null }) {
+  const progress = useProgress();
+  const day = today();
+  // wariant fiszki: według liczby wcześniejszych powtórek (dzisiejsza ocena nie zmienia wariantu w trakcie)
+  const reviewsBefore = progress.review?.items[entry.id]?.history.filter((h) => h.date < day).length ?? 0;
+  const card = useMemo(() => (entry.kind === 'card' ? cardVariant(entry.card, reviewsBefore) : null), [entry, reviewsBefore]);
   switch (entry.kind) {
-    case 'card': return <CardItem card={entry.card} onGrade={onGrade} graded={graded} />;
+    case 'card': return <CardItem key={card!.front} card={card!} onGrade={onGrade} graded={graded} />;
     case 'quiz': return <QuizItem q={entry.question} onGrade={onGrade} graded={graded} />;
     case 'problem': return <ProblemItem problem={entry.problem} onGrade={onGrade} graded={graded} />;
   }

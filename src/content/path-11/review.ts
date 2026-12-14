@@ -9,7 +9,7 @@ export const review11: PathReview = {
     {
       id: 'f11.1.1',
       lessonId: '11.1',
-      front: 'Obrót miesięczny sieci ze zmianą m/m w %.',
+      front: 'Obrót miesięczny sieci i zmiana m/m w % (`mom_pct` = (obrót / obrót poprzedniego miesiąca − 1) × 100, 1 miejsce).',
       answer: "WITH m AS (\n  SELECT DATE_TRUNC('month', issued_at)::date AS month, SUM(total_amount) AS revenue\n  FROM receipts GROUP BY 1\n)\nSELECT month, revenue,\n       ROUND(100 * (revenue / LAG(revenue) OVER (ORDER BY month) - 1), 1) AS mom_pct\nFROM m ORDER BY month;",
       why: 'Najpierw ziarno (miesiąc) w CTE, potem porównanie wierszy oknem.',
       runnable: true,
@@ -46,7 +46,7 @@ export const review11: PathReview = {
     {
       id: 'f11.2.2',
       lessonId: '11.2',
-      front: 'Paragony na dzień otwarcia dla każdego dnia tygodnia.',
+      front: 'Średnia liczba paragonów na dzień ze sprzedażą dla każdego dnia tygodnia (ISODOW: poniedziałek = 1), zaokrąglona do 1 miejsca.',
       answer: "WITH d AS (SELECT issued_at::date AS day, COUNT(*) AS receipts FROM receipts GROUP BY 1)\nSELECT EXTRACT(ISODOW FROM day) AS isodow,\n       ROUND(SUM(receipts)::numeric / COUNT(*), 1) AS per_day\nFROM d GROUP BY 1 ORDER BY 1;",
       why: 'Mianownik = dni, w które sklep był otwarty (niedziele handlowe, święta).',
       runnable: true,

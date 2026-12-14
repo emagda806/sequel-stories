@@ -9,10 +9,15 @@ export const review12: PathReview = {
     {
       id: 'f12.1.1',
       lessonId: '12.1',
-      front: 'Kohorta klienta: kwartał jego pierwszego zakupu.',
-      answer: "SELECT lc.customer_id,\n       DATE_TRUNC('quarter', MIN(r.issued_at))::date AS cohort\nFROM receipts AS r\nJOIN loyalty_cards AS lc ON lc.card_id = r.card_id\nGROUP BY lc.customer_id;",
+      front: "Kohorta klienta (`customer_id` z `loyalty_cards`): pierwszy dzień {label}, w którym kupił pierwszy raz.",
+      answer: "SELECT lc.customer_id,\n       DATE_TRUNC('{unit}', MIN(r.issued_at))::date AS cohort\nFROM receipts AS r\nJOIN loyalty_cards AS lc ON lc.card_id = r.card_id\nGROUP BY lc.customer_id;",
       why: 'Klient to `customer_id`, nie karta — po wymianie karty to wciąż ta sama osoba.',
       runnable: true,
+      variants: [
+        { label: "kwartału", unit: "quarter" },
+        { label: "miesiąca", unit: "month" },
+        { label: "tygodnia", unit: "week" },
+      ],
     },
     {
       id: 'f12.1.2',
@@ -39,10 +44,15 @@ export const review12: PathReview = {
     {
       id: 'f12.2.1',
       lessonId: '12.2',
-      front: 'Miary RFM klienta za 12 miesięcy do 2026-06-30.',
-      answer: "SELECT lc.customer_id,\n       DATE '2026-06-30' - MAX(r.issued_at)::date AS recency_days,\n       COUNT(*) AS frequency,\n       SUM(r.total_amount) AS monetary\nFROM receipts AS r\nJOIN loyalty_cards AS lc ON lc.card_id = r.card_id\nWHERE r.issued_at >= '2025-07-01'\nGROUP BY lc.customer_id;",
+      front: "Miary RFM klienta (`customer_id` przez kartę) z zakupów od {d}: `recency_days` — dni od ostatniego zakupu do 2026-06-30, `frequency` — liczba paragonów, `monetary` — ich suma.",
+      answer: "SELECT lc.customer_id,\n       DATE '2026-06-30' - MAX(r.issued_at)::date AS recency_days,\n       COUNT(*) AS frequency,\n       SUM(r.total_amount) AS monetary\nFROM receipts AS r\nJOIN loyalty_cards AS lc ON lc.card_id = r.card_id\nWHERE r.issued_at >= '{d}'\nGROUP BY lc.customer_id;",
       why: 'Stała data raportu zamiast `CURRENT_DATE` — raport jest powtarzalny.',
       runnable: true,
+      variants: [
+        { d: "2025-07-01" },
+        { d: "2026-01-01" },
+        { d: "2026-04-01" },
+      ],
     },
     {
       id: 'f12.2.2',
@@ -69,7 +79,7 @@ export const review12: PathReview = {
     {
       id: 'f12.3.1',
       lessonId: '12.3',
-      front: 'Liczba klientów w statusach na kilka dat naraz.',
+      front: 'Liczba klientów w statusach na 2025-12-31 i 2026-06-30. Dni od ostatniego zakupu do tej daty: do 30 — „aktywny”, do 90 — „uśpiony”, więcej — „utracony”. Liczą się klienci z zakupem do tej daty włącznie.',
       answer: "WITH d(as_of) AS (VALUES (DATE '2025-12-31'), (DATE '2026-06-30')),\nlast AS (\n  SELECT d.as_of, lc.customer_id,\n         d.as_of - MAX(r.issued_at)::date AS days\n  FROM d\n  JOIN receipts AS r ON r.issued_at < d.as_of + 1\n  JOIN loyalty_cards AS lc ON lc.card_id = r.card_id\n  GROUP BY d.as_of, lc.customer_id\n)\nSELECT as_of,\n       CASE WHEN days <= 30 THEN 'aktywny' WHEN days <= 90 THEN 'uśpiony' ELSE 'utracony' END AS status,\n       COUNT(*) AS customers\nFROM last\nGROUP BY 1, 2\nORDER BY 1, MIN(days);",
       why: 'Złączenie z nierównością bierze tylko zakupy do dnia as_of włącznie.',
       runnable: true,
@@ -99,7 +109,7 @@ export const review12: PathReview = {
     {
       id: 'f12.4.1',
       lessonId: '12.4',
-      front: 'Tabela „na klienta” do lejka: wszyscy zarejestrowani, liczba kart i paragonów.',
+      front: 'Każdy zarejestrowany klient z liczbą różnych kart (`cards`) i liczbą paragonów zapłaconych tymi kartami (`receipts`); 0, gdy brak.',
       answer: 'SELECT c.customer_id,\n       COUNT(DISTINCT lc.card_id) AS cards,\n       COUNT(r.receipt_id) AS receipts\nFROM customers AS c\nLEFT JOIN loyalty_cards AS lc ON lc.customer_id = c.customer_id\nLEFT JOIN receipts AS r ON r.card_id = lc.card_id\nGROUP BY c.customer_id;',
       why: 'Oba złączenia LEFT, a `COUNT(kolumna)` zamiast `COUNT(*)` — inaczej znikną albo zawyżą się ci, którzy odpadli.',
       runnable: true,

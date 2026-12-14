@@ -105,7 +105,7 @@ export const review10: PathReview = {
     {
       id: 'f10.4.3',
       lessonId: '10.4',
-      front: 'Rozmiar wartości STRING w BigQuery dla `payment_method` — w bajtach.',
+      front: 'Rozmiar wartości STRING w BigQuery dla każdej metody płatności (`payment_method`, każda raz): 2 bajty + długość tekstu w bajtach UTF-8.',
       answer: 'SELECT payment_method,\n       2 + OCTET_LENGTH(payment_method) AS bajty\nFROM receipts\nGROUP BY payment_method;',
       why: 'STRING = 2 B + bajty UTF-8; polskie litery zajmują po 2.',
       runnable: true,

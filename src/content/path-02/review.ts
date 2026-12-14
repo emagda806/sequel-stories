@@ -9,10 +9,15 @@ export const review02: PathReview = {
     {
       id: 'f2.1.1',
       lessonId: '2.1',
-      front: 'Podziel produkty na progi cenowe `price_band` według `list_price`: poniżej 5 zł „tani”, poniżej 20 zł „średni”, reszta „drogi”.',
-      answer: "SELECT name,\n       CASE WHEN list_price < 5  THEN 'tani'\n            WHEN list_price < 20 THEN 'średni'\n            ELSE 'drogi'\n       END AS price_band\nFROM products;",
+      front: "Podziel produkty na progi cenowe `price_band` według `list_price`: poniżej {a} zł „tani”, poniżej {b} zł „średni”, reszta „drogi”.",
+      answer: "SELECT name,\n       CASE WHEN list_price < {a} THEN 'tani'\n            WHEN list_price < {b} THEN 'średni'\n            ELSE 'drogi'\n       END AS price_band\nFROM products;",
       why: 'CASE sprawdza gałęzie po kolei i bierze pierwszą prawdziwą.',
       runnable: true,
+      variants: [
+        { a: "5", b: "20" },
+        { a: "10", b: "30" },
+        { a: "3", b: "15" },
+      ],
     },
     {
       id: 'f2.1.2',
@@ -59,7 +64,7 @@ export const review02: PathReview = {
     {
       id: 'f2.2.3',
       lessonId: '2.2',
-      front: 'Procent odrzuconych sztuk dostawy `reject_pct` (`qty_rejected` / `qty_delivered`), bez błędu dzielenia przez zero.',
+      front: 'Procent odrzuconych sztuk dostawy `reject_pct` = 100 × `qty_rejected` / `qty_delivered`, zaokrąglony do 2 miejsc. Gdy dostarczono 0 sztuk — NULL zamiast błędu dzielenia przez zero.',
       answer: 'SELECT delivery_id,\n       ROUND(100.0 * qty_rejected / NULLIF(qty_delivered, 0), 2) AS reject_pct\nFROM deliveries;',
       why: '`NULLIF(x, 0)` zamienia zero na NULL, a dzielenie przez NULL daje NULL zamiast błędu.',
       runnable: true,
@@ -142,26 +147,41 @@ export const review02: PathReview = {
     {
       id: 'f2.4.3',
       lessonId: '2.4',
-      front: 'Ile dni klient jest w programie (`days_in_program`) na dzień 2026-06-30?',
-      answer: "SELECT customer_id,\n       DATE '2026-06-30' - registered_at AS days_in_program\nFROM customers;",
+      front: "Ile dni klient jest w programie (`days_in_program`) na dzień {d}?",
+      answer: "SELECT customer_id,\n       DATE '{d}' - registered_at AS days_in_program\nFROM customers;",
       why: 'Data minus data daje liczbę dni (integer).',
       runnable: true,
+      variants: [
+        { d: "2026-06-30" },
+        { d: "2025-12-31" },
+        { d: "2026-03-31" },
+      ],
     },
     {
       id: 'f2.4.4',
       lessonId: '2.4',
-      front: 'Wiek klienta w pełnych latach (`age`) na dzień 2026-06-30 (`birth_date`).',
-      answer: "SELECT customer_id,\n       EXTRACT(YEAR FROM AGE(DATE '2026-06-30', birth_date)) AS age\nFROM customers;",
+      front: "Wiek klienta w pełnych latach (`age`) na dzień {d} (`birth_date`).",
+      answer: "SELECT customer_id,\n       EXTRACT(YEAR FROM AGE(DATE '{d}', birth_date)) AS age\nFROM customers;",
       why: '`AGE` uwzględnia miesiące i dni; samo odejmowanie lat myli się przed urodzinami.',
       runnable: true,
+      variants: [
+        { d: "2026-06-30" },
+        { d: "2025-01-01" },
+        { d: "2026-12-31" },
+      ],
     },
     {
       id: 'f2.4.5',
       lessonId: '2.4',
-      front: 'Kontrakty, które wygasły (`valid_to`) w ciągu ostatnich 90 dni przed 2026-06-30.',
-      answer: "SELECT contract_id, valid_to\nFROM contracts\nWHERE valid_to < DATE '2026-06-30'\n  AND valid_to >= DATE '2026-06-30' - INTERVAL '90 days';",
+      front: "Umowy (`contract_id`, `valid_to`), które wygasły w ciągu ostatnich {n} dni przed {d}.",
+      answer: "SELECT contract_id, valid_to\nFROM contracts\nWHERE valid_to < DATE '{d}'\n  AND valid_to >= DATE '{d}' - INTERVAL '{n} days';",
       why: '`INTERVAL` przesuwa datę; oba końce zakresu trzeba podać.',
       runnable: true,
+      variants: [
+        { n: "90", d: "2025-08-01" },
+        { n: "30", d: "2026-01-15" },
+        { n: "400", d: "2026-03-31" },
+      ],
     },
 
     // 2.5 Rzutowanie typów
@@ -176,7 +196,7 @@ export const review02: PathReview = {
     {
       id: 'f2.5.2',
       lessonId: '2.5',
-      front: 'Udział odrzuconych sztuk dostawy jako ułamek 0–1 (`qty_rejected` / `qty_delivered`, obie kolumny całkowite).',
+      front: 'Udział odrzuconych sztuk dostawy jako ułamek 0–1 (`qty_rejected` / `qty_delivered`, obie kolumny całkowite), bez zaokrąglania; pomiń dostawy z 0 dostarczonych sztuk.',
       answer: 'SELECT delivery_id,\n       qty_rejected::numeric / qty_delivered AS reject_share\nFROM deliveries\nWHERE qty_delivered > 0;',
       why: 'Liczba całkowita dzielona przez całkowitą obcina wynik do 0; jedna strona musi być `numeric`.',
       runnable: true,
@@ -210,7 +230,7 @@ export const review02: PathReview = {
     {
       id: 'f2.6.2',
       lessonId: '2.6',
-      front: 'Data urodzenia pracownika z PESEL-u (`birth_date`); miesiąc ponad 20 oznacza lata 2000.',
+      front: 'Data urodzenia pracownika z PESEL-u (`birth_date`): cyfry 1–2 to rok, 3–4 miesiąc, 5–6 dzień. Miesiąc ponad 20 oznacza lata 2000 — wtedy prawdziwy miesiąc to miesiąc − 20.',
       answer: "SELECT pesel,\n       MAKE_DATE(\n         CASE WHEN SUBSTRING(pesel FROM 3 FOR 2)::int > 20 THEN 2000 ELSE 1900 END\n           + SUBSTRING(pesel FROM 1 FOR 2)::int,\n         SUBSTRING(pesel FROM 3 FOR 2)::int % 20,\n         SUBSTRING(pesel FROM 5 FOR 2)::int) AS birth_date\nFROM employees;",
       why: '`% 20` zdejmuje poprawkę stulecia z miesiąca, a `MAKE_DATE` składa datę z trzech liczb.',
       runnable: true,
@@ -218,7 +238,7 @@ export const review02: PathReview = {
     {
       id: 'f2.6.3',
       lessonId: '2.6',
-      front: 'Płeć pracownika z PESEL-u (`gender`): „K” albo „M”.',
+      front: 'Płeć pracownika z PESEL-u (`gender`): 10. cyfra parzysta — „K”, nieparzysta — „M”.',
       answer: "SELECT pesel,\n       CASE WHEN SUBSTRING(pesel FROM 10 FOR 1)::int % 2 = 0 THEN 'K' ELSE 'M' END AS gender\nFROM employees;",
       why: 'Dziesiąta cyfra: parzysta u kobiet, nieparzysta u mężczyzn.',
       runnable: true,

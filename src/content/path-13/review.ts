@@ -9,10 +9,15 @@ export const review13: PathReview = {
     {
       id: 'f13.1.1',
       lessonId: '13.1',
-      front: 'Obrót produktów za 12 miesięcy z pozycji paragonów.',
-      answer: "SELECT i.product_id,\n       SUM(i.quantity * i.unit_price - i.discount_amount) AS revenue\nFROM receipt_items AS i\nJOIN receipts AS r ON r.receipt_id = i.receipt_id\nWHERE r.issued_at >= '2025-07-01'\nGROUP BY i.product_id\nORDER BY revenue DESC;",
+      front: "Obrót produktów od {d} z pozycji paragonów (ilość × cena − rabat), tylko produkty sprzedane.",
+      answer: "SELECT i.product_id,\n       SUM(i.quantity * i.unit_price - i.discount_amount) AS revenue\nFROM receipt_items AS i\nJOIN receipts AS r ON r.receipt_id = i.receipt_id\nWHERE r.issued_at >= '{d}'\nGROUP BY i.product_id\nORDER BY revenue DESC;",
       why: 'Cena z paragonu i rabat z `discount_amount` — nie cena katalogowa.',
       runnable: true,
+      variants: [
+        { d: "2025-07-01" },
+        { d: "2026-01-01" },
+        { d: "2026-06-01" },
+      ],
     },
     {
       id: 'f13.1.2',
@@ -39,7 +44,7 @@ export const review13: PathReview = {
     {
       id: 'f13.2.1',
       lessonId: '13.2',
-      front: 'Pary produktów z jednego paragonu, każda raz.',
+      front: 'Pary produktów z jednego paragonu i liczba paragonów z parą (`together`): każda para raz (mniejszy `product_id` pierwszy), produkt liczony raz na paragon.',
       answer: 'WITH rp AS (SELECT DISTINCT receipt_id, product_id FROM receipt_items)\nSELECT a.product_id, b.product_id, COUNT(*) AS together\nFROM rp AS a\nJOIN rp AS b ON b.receipt_id = a.receipt_id\n            AND b.product_id > a.product_id\nGROUP BY 1, 2;',
       why: 'DISTINCT usuwa zdublowane pozycje, `>` — odwrócone pary i pary (X, X).',
       runnable: true,
@@ -98,7 +103,7 @@ export const review13: PathReview = {
     {
       id: 'f13.4.2',
       lessonId: '13.4',
-      front: 'Koszt produktu z umowy ważnej w dniu raportu — jeden wiersz na produkt.',
+      front: 'Koszt produktu (`unit_cost`) z umów ważnych 2026-06-30; gdy ważnych umów jest kilka — najniższa cena. Jeden wiersz na produkt.',
       answer: "SELECT product_id, MIN(unit_price) AS unit_cost\nFROM contracts\nWHERE DATE '2026-06-30' BETWEEN valid_from AND valid_to\nGROUP BY product_id;",
       why: 'Kilka umów naraz zdublowałoby produkty w złączeniu.',
       runnable: true,

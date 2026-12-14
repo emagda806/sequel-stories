@@ -106,7 +106,7 @@ export const review16: PathReview = {
     {
       id: 'f16.5.2',
       lessonId: '16.5',
-      front: 'Ostatnia ocena każdego klienta dla każdego produktu.',
+      front: 'Ostatnia ocena każdego klienta dla każdego produktu (po `reviewed_at`; przy remisie wyższy `review_id`).',
       answer: 'SELECT product_id, customer_id, rating\nFROM (\n  SELECT product_id, customer_id, rating,\n         ROW_NUMBER() OVER (PARTITION BY product_id, customer_id ORDER BY reviewed_at DESC, review_id DESC) AS rn\n  FROM product_reviews\n) AS t\nWHERE rn = 1;',
       why: 'Para produkt–klient w PARTITION BY. `review_id` rozstrzyga remis dat.',
       runnable: true,

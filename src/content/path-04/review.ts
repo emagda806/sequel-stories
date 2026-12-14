@@ -25,10 +25,15 @@ export const review04: PathReview = {
     {
       id: 'f4.1.3',
       lessonId: '4.1',
-      front: 'Obrót 2026 według nazwy poziomu karty (`loyalty_tiers.name`): paragon → karta → poziom.',
-      answer: "SELECT t.name AS tier, SUM(r.total_amount) AS revenue\nFROM receipts AS r\nJOIN loyalty_cards AS l ON l.card_id = r.card_id\nJOIN loyalty_tiers AS t ON t.tier_id = l.tier_id\nWHERE r.issued_at >= '2026-01-01'\nGROUP BY t.name;",
+      front: "Obrót {label} według nazwy poziomu karty (`loyalty_tiers.name` jako `tier`): paragon → karta → poziom.",
+      answer: "SELECT t.name AS tier, SUM(r.total_amount) AS revenue\nFROM receipts AS r\nJOIN loyalty_cards AS l ON l.card_id = r.card_id\nJOIN loyalty_tiers AS t ON t.tier_id = l.tier_id\nWHERE r.issued_at >= '{d1}'\n  AND r.issued_at < '{d2}'\nGROUP BY t.name;",
       why: 'Każdy kolejny `JOIN` dokleja następną tabelę po jej kluczu.',
       runnable: true,
+      variants: [
+        { label: "2026 roku", d1: "2026-01-01", d2: "2027-01-01" },
+        { label: "2025 roku", d1: "2025-01-01", d2: "2026-01-01" },
+        { label: "z czerwca 2026", d1: "2026-06-01", d2: "2026-07-01" },
+      ],
     },
     {
       id: 'f4.1.4',
@@ -51,10 +56,15 @@ export const review04: PathReview = {
     {
       id: 'f4.2.2',
       lessonId: '4.2',
-      front: 'Każdy sklep z liczbą paragonów z I kwartału 2025 — sklep bez paragonów ma mieć 0.',
-      answer: "SELECT s.store_id, COUNT(r.receipt_id) AS receipts\nFROM stores AS s\nLEFT JOIN receipts AS r\n  ON r.store_id = s.store_id\n AND r.issued_at < '2025-04-01'\nGROUP BY s.store_id;",
+      front: "Każdy sklep z liczbą paragonów z {label} — sklep bez paragonów ma mieć 0.",
+      answer: "SELECT s.store_id, COUNT(r.receipt_id) AS receipts\nFROM stores AS s\nLEFT JOIN receipts AS r\n  ON r.store_id = s.store_id\n AND r.issued_at >= '{d1}'\n AND r.issued_at < '{d2}'\nGROUP BY s.store_id;",
       why: 'Warunek na prawą tabelę w `ON` (nie w WHERE), a `COUNT(r.kolumna)` daje 0 tam, gdzie brak dopasowań.',
       runnable: true,
+      variants: [
+        { label: "I kwartału 2025", d1: "2025-01-01", d2: "2025-04-01" },
+        { label: "lutego 2026", d1: "2026-02-01", d2: "2026-03-01" },
+        { label: "sierpnia 2025", d1: "2025-08-01", d2: "2025-09-01" },
+      ],
     },
     {
       id: 'f4.2.3',
@@ -67,10 +77,14 @@ export const review04: PathReview = {
     {
       id: 'f4.2.4',
       lessonId: '4.2',
-      front: 'Wszyscy klienci i **tylko aktywne** karty (`status = \'aktywna\'`); klient bez aktywnej karty zostaje z NULL-ami.',
-      answer: "SELECT c.customer_id, l.card_id\nFROM customers AS c\nLEFT JOIN loyalty_cards AS l\n  ON l.customer_id = c.customer_id\n AND l.status = 'aktywna';",
+      front: "Wszyscy klienci (`customer_id`) i **tylko** karty o statusie „{status}” (`card_id`); klient bez takiej karty zostaje z NULL-em.",
+      answer: "SELECT c.customer_id, l.card_id\nFROM customers AS c\nLEFT JOIN loyalty_cards AS l\n  ON l.customer_id = c.customer_id\n AND l.status = '{status}';",
       why: 'Ten sam warunek w WHERE zamieniłby LEFT JOIN w INNER JOIN.',
       runnable: true,
+      variants: [
+        { status: "aktywna" },
+        { status: "zablokowana" },
+      ],
     },
     {
       id: 'f4.2.5',
@@ -135,10 +149,15 @@ export const review04: PathReview = {
     {
       id: 'f4.4.3',
       lessonId: '4.4',
-      front: 'Karty (`card_id`), którymi w 2026 nie zapłacono ani razu.',
-      answer: "SELECT l.card_id\nFROM loyalty_cards AS l\nLEFT JOIN receipts AS r\n  ON r.card_id = l.card_id\n AND r.issued_at >= '2026-01-01'\nWHERE r.receipt_id IS NULL;",
-      why: 'Warunek na datę w `ON`: w WHERE odrzuciłby karty, które płaciły tylko w 2025.',
+      front: "Karty (`card_id`), którymi od {d} nie zapłacono ani razu.",
+      answer: "SELECT l.card_id\nFROM loyalty_cards AS l\nLEFT JOIN receipts AS r\n  ON r.card_id = l.card_id\n AND r.issued_at >= '{d}'\nWHERE r.receipt_id IS NULL;",
+      why: "Warunek na datę w `ON`: w WHERE odrzuciłby karty, które płaciły tylko wcześniej.",
       runnable: true,
+      variants: [
+        { d: "2026-01-01" },
+        { d: "2026-04-01" },
+        { d: "2025-10-01" },
+      ],
     },
     {
       id: 'f4.4.4',

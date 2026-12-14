@@ -17,7 +17,7 @@ export const review06: PathReview = {
     {
       id: 'f6.1.2',
       lessonId: '6.1',
-      front: 'Obrót sklepów i ich udział (`share_pct`) w całości — bez podzapytania.',
+      front: 'Obrót sklepów (`revenue`) i ich udział w całości w % (`share_pct`, bez zaokrąglania) — bez podzapytania.',
       answer: 'SELECT store_id,\n       SUM(total_amount) AS revenue,\n       100 * SUM(total_amount) / SUM(SUM(total_amount)) OVER () AS share_pct\nFROM receipts\nGROUP BY store_id;',
       why: 'Okno działa na wyniku GROUP BY: zewnętrzny SUM sumuje obroty sklepów.',
       runnable: true,
@@ -42,7 +42,7 @@ export const review06: PathReview = {
     {
       id: 'f6.2.2',
       lessonId: '6.2',
-      front: 'Najnowsza karta każdego klienta — dokładnie jeden wiersz na klienta.',
+      front: 'Najnowsza karta każdego klienta (po `issued_at`; przy tej samej dacie wyższy `card_id`) — dokładnie jeden wiersz na klienta.',
       answer: 'WITH r AS (\n  SELECT customer_id, card_id,\n         ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY issued_at DESC, card_id DESC) AS rn\n  FROM loyalty_cards\n)\nSELECT customer_id, card_id FROM r WHERE rn = 1;',
       why: 'ROW_NUMBER z rozstrzygnięciem remisu; filtr rn = 1 piętro wyżej.',
       runnable: true,
@@ -81,7 +81,7 @@ export const review06: PathReview = {
     {
       id: 'f6.3.3',
       lessonId: '6.3',
-      front: 'Dni do następnego zakupu karty; dla ostatniego zakupu — do 30 czerwca 2026.',
+      front: 'Dla każdego zakupu kartą: liczba dni (`gap`) od daty zakupu do daty następnego zakupu tą samą kartą; dla ostatniego zakupu — do 2026-06-30.',
       answer: "SELECT card_id, issued_at,\n       LEAD(issued_at::date, 1, DATE '2026-06-30') OVER (PARTITION BY card_id ORDER BY issued_at)\n         - issued_at::date AS gap\nFROM receipts\nWHERE card_id IS NOT NULL;",
       why: 'Trzeci argument LEAD to wartość, gdy następnego wiersza nie ma.',
       runnable: true,
@@ -90,10 +90,16 @@ export const review06: PathReview = {
     {
       id: 'f6.4.1',
       lessonId: '6.4',
-      front: 'Saldo punktów karty 289 po każdej transakcji (`balance`), odporne na transakcje z tym samym czasem.',
-      answer: 'SELECT txn_id, created_at, points,\n       SUM(points) OVER (ORDER BY created_at, txn_id) AS balance\nFROM points_transactions\nWHERE card_id = 289;',
+      front: "Saldo punktów karty {card} po każdej transakcji (`balance`), odporne na transakcje z tym samym czasem.",
+      answer: "SELECT txn_id, created_at, points,\n       SUM(points) OVER (ORDER BY created_at, txn_id) AS balance\nFROM points_transactions\nWHERE card_id = {card};",
       why: 'Kolumna rozstrzygająca w ORDER BY nie pozwala zsumować remisów razem.',
       runnable: true,
+      variants: [
+        { card: "289" },
+        { card: "383" },
+        { card: "238" },
+        { card: "97" },
+      ],
     },
     {
       id: 'f6.4.2',
@@ -113,7 +119,7 @@ export const review06: PathReview = {
     {
       id: 'f6.5.1',
       lessonId: '6.5',
-      front: 'Przy każdym produkcie nazwa najtańszego produktu w jego kategorii (`cheapest`).',
+      front: 'Przy każdym produkcie nazwa najtańszego produktu w jego kategorii (`cheapest`); przy równej cenie wygrywa niższy `product_id`.',
       answer: 'SELECT product_id, name,\n       FIRST_VALUE(name) OVER (PARTITION BY category_id ORDER BY list_price, product_id) AS cheapest\nFROM products;',
       why: 'FIRST_VALUE bierze kolumnę z pierwszego wiersza okna.',
       runnable: true,
@@ -128,10 +134,15 @@ export const review06: PathReview = {
     {
       id: 'f6.5.3',
       lessonId: '6.5',
-      front: 'Podział produktów na 4 równoliczne grupy po cenie, od najdroższych (`quartile`).',
-      answer: 'SELECT product_id, list_price,\n       NTILE(4) OVER (ORDER BY list_price DESC, product_id) AS quartile\nFROM products;',
+      front: "Podział produktów na {n} równoliczne grupy po cenie, od najdroższych (`bucket`); przy równej cenie po `product_id`.",
+      answer: "SELECT product_id, list_price,\n       NTILE({n}) OVER (ORDER BY list_price DESC, product_id) AS bucket\nFROM products;",
       why: 'NTILE dzieli liczbę wierszy, nie zakres wartości.',
       runnable: true,
+      variants: [
+        { n: "4" },
+        { n: "3" },
+        { n: "5" },
+      ],
     },
   ],
 };

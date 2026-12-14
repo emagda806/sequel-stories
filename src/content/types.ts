@@ -164,6 +164,11 @@ export interface Flashcard {
   why: RichText;
   /** `answer` to pełne zapytanie — test sprawdza, że wykonuje się na bazie sklepu. */
   runnable?: boolean;
+  /**
+   * Zestawy parametrów: `{klucz}` w `front`, `answer` i `why` dostaje wartości kolejnego zestawu
+   * przy każdej powtórce (inny sklep, miesiąc, próg…). Test sprawdza, że każdy wariant daje niepusty wynik.
+   */
+  variants?: Record<string, string>[];
 }
 
 /** Elementy ścieżki w powtórkach: wszystkie fiszki, wybrane pytania quizu (ok. 2 na lekcję). Zadania lekcji i boss — wszystkie. */

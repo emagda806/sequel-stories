@@ -25,7 +25,7 @@ export const review18: PathReview = {
     {
       id: 'f18.1.3',
       lessonId: '18.1',
-      front: 'Wszyscy użytkownicy i liczba ich aktywacji kuponów w czerwcu, także z zerem.',
+      front: 'Wszyscy użytkownicy aplikacji i liczba ich aktywacji kuponów od 2026-06-01 (`june_activations`), także z zerem.',
       answer: "SELECT u.customer_id, COUNT(a.activation_id) AS june_activations\nFROM app_users AS u\nLEFT JOIN coupon_activations AS a\n  ON a.customer_id = u.customer_id\n AND a.activated_at >= '2026-06-01'\nGROUP BY u.customer_id;",
       why: 'Warunek na prawą tabelę idzie do ON — w WHERE zamieniłby LEFT JOIN w INNER JOIN.',
       runnable: true,
@@ -73,7 +73,7 @@ export const review18: PathReview = {
     {
       id: 'f18.3.3',
       lessonId: '18.3',
-      front: 'CTR wyszukiwarki — poprawny mianownik.',
+      front: 'CTR wyszukiwarki w %, 1 miejsce: wyszukiwania z kliknięciem (`clicked_product_id`) wśród wyszukiwań, które miały wyniki.',
       answer: 'SELECT ROUND(100.0 * COUNT(clicked_product_id) / COUNT(*), 1) AS ctr_pct\nFROM search_events\nWHERE results_count > 0;',
       why: 'Wyszukiwania bez wyników nie mogły zostać kliknięte — nie należą do mianownika.',
       runnable: true,
@@ -82,7 +82,7 @@ export const review18: PathReview = {
     {
       id: 'f18.4.1',
       lessonId: '18.4',
-      front: 'MAU i zmiana m/m w %.',
+      front: 'MAU (różni użytkownicy z sesją w miesiącu) i zmiana m/m w % (`mom_pct`, 1 miejsce).',
       answer: "WITH m AS (\n  SELECT DATE_TRUNC('month', started_at)::date AS month, COUNT(DISTINCT customer_id) AS mau\n  FROM app_sessions\n  GROUP BY 1\n)\nSELECT month, mau,\n       ROUND(100.0 * (mau - LAG(mau) OVER (ORDER BY month)) / LAG(mau) OVER (ORDER BY month), 1) AS mom_pct\nFROM m\nORDER BY month;",
       why: '`LAG` w oknie posortowanym po miesiącu daje poprzedni miesiąc.',
       runnable: true,
@@ -97,7 +97,7 @@ export const review18: PathReview = {
     {
       id: 'f18.4.3',
       lessonId: '18.4',
-      front: 'Odsetek zrealizowanych aktywacji kuponów.',
+      front: 'Odsetek zrealizowanych aktywacji kuponów (z `redeemed_receipt_id`) w %, 1 miejsce.',
       answer: 'SELECT ROUND(100.0 * COUNT(redeemed_receipt_id) / COUNT(*), 1) AS redeem_pct\nFROM coupon_activations;',
       why: '`COUNT(kolumna)` pomija NULL-e, czyli niezrealizowane kupony.',
       runnable: true,

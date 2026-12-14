@@ -17,7 +17,7 @@ export const review07: PathReview = {
     {
       id: 'f7.1.2',
       lessonId: '7.1',
-      front: 'Jedna lista e-maili klientów i dostawców z kolumną `source`, bez gubienia powtórzeń.',
+      front: 'Jedna lista e-maili klientów i dostawców z kolumną `source` („klient” albo „dostawca”), bez pustych e-maili i bez gubienia powtórzeń.',
       answer: "SELECT 'klient' AS source, email FROM customers WHERE email IS NOT NULL\nUNION ALL\nSELECT 'dostawca', email FROM suppliers WHERE email IS NOT NULL;",
       why: 'UNION ALL skleja bez porównywania; nazwy kolumn z pierwszego zapytania.',
       runnable: true,
@@ -49,10 +49,14 @@ export const review07: PathReview = {
     {
       id: 'f7.2.2',
       lessonId: '7.2',
-      front: 'Miasta klientów (znane), w których nie ma sklepu.',
-      answer: 'SELECT city FROM customers WHERE city IS NOT NULL\nEXCEPT\nSELECT city FROM stores;',
+      front: "Miasta {a_label} (znane), w których nie ma {b_label}.",
+      answer: "SELECT city FROM {a} WHERE city IS NOT NULL\nEXCEPT\nSELECT city FROM {b};",
       why: 'EXCEPT traktuje NULL jak wartość — trzeba go odfiltrować.',
       runnable: true,
+      variants: [
+        { a_label: "klientów", a: "customers", b_label: "sklepu", b: "stores" },
+        { a_label: "dostawców", a: "suppliers", b_label: "sklepu", b: "stores" },
+      ],
     },
     {
       id: 'f7.2.3',

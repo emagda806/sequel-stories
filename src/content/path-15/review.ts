@@ -16,7 +16,7 @@ export const review15: PathReview = {
     {
       id: 'f15.1.2',
       lessonId: '15.1',
-      front: 'Sprawdź, czy (receipt_id, product_id) jest kluczem pozycji paragonu.',
+      front: 'Ziarno pozycji paragonu: policz wiersze `receipt_items`, różne pary (`receipt_id`, `line_no`) i różne pary (`receipt_id`, `product_id`).',
       answer: 'SELECT COUNT(*) AS row_count,\n       COUNT(DISTINCT (receipt_id, line_no)) AS by_line,\n       COUNT(DISTINCT (receipt_id, product_id)) AS by_product\nFROM receipt_items;',
       why: 'Mniej par niż wierszy = ten sam produkt bywa na paragonie dwa razy; kluczem jest line_no.',
       runnable: true,
@@ -32,7 +32,7 @@ export const review15: PathReview = {
     {
       id: 'f15.2.1',
       lessonId: '15.2',
-      front: 'Kalendarz dzień po dniu za cały okres danych.',
+      front: 'Kalendarz dzień po dniu od 2025-01-01 do 2026-06-30 z numerem dnia tygodnia ISODOW jako liczbą całkowitą.',
       answer: "SELECT g::date AS date,\n       EXTRACT(ISODOW FROM g)::int AS isodow\nFROM generate_series(DATE '2025-01-01', DATE '2026-06-30', INTERVAL '1 day') AS g;",
       why: 'Kalendarz ma też dni bez sprzedaży — dzięki niemu luki są widoczne.',
       runnable: true,

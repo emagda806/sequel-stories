@@ -51,10 +51,16 @@ export const review03: PathReview = {
     {
       id: 'f3.2.2',
       lessonId: '3.2',
-      front: 'Liczba paragonów w każdym miesiącu (`month` jako data), chronologicznie.',
-      answer: "SELECT DATE_TRUNC('month', issued_at)::date AS month,\n       COUNT(*) AS receipts\nFROM receipts\nGROUP BY DATE_TRUNC('month', issued_at)::date\nORDER BY month;",
-      why: 'Grupujesz po wyrażeniu, a nie po `EXTRACT(MONTH …)` — inaczej zlejesz te same miesiące z różnych lat.',
+      front: "Liczba paragonów w każdym {label} (`period` — data początku), chronologicznie.",
+      answer: "SELECT DATE_TRUNC('{unit}', issued_at)::date AS period,\n       COUNT(*) AS receipts\nFROM receipts\nGROUP BY DATE_TRUNC('{unit}', issued_at)::date\nORDER BY period;",
+      why: "Grupujesz po wyrażeniu z pełną datą, a nie po `EXTRACT(…)` — inaczej zlejesz te same okresy z różnych lat.",
       runnable: true,
+      variants: [
+        { label: "miesiącu", unit: "month" },
+        { label: "kwartale", unit: "quarter" },
+        { label: "tygodniu", unit: "week" },
+        { label: "roku", unit: "year" },
+      ],
     },
     {
       id: 'f3.2.3',
@@ -67,28 +73,44 @@ export const review03: PathReview = {
     {
       id: 'f3.2.4',
       lessonId: '3.2',
-      front: 'Obrót każdego sklepu w 2026 roku, od największego.',
-      answer: "SELECT store_id, SUM(total_amount) AS revenue\nFROM receipts\nWHERE issued_at >= '2026-01-01'\nGROUP BY store_id\nORDER BY revenue DESC;",
+      front: "Obrót (`revenue`) każdego sklepu w {label}, od największego.",
+      answer: "SELECT store_id, SUM(total_amount) AS revenue\nFROM receipts\nWHERE issued_at >= '{d1}'\n  AND issued_at < '{d2}'\nGROUP BY store_id\nORDER BY revenue DESC;",
       why: '`WHERE` filtruje wiersze przed grupowaniem, a `ORDER BY` może użyć aliasu z SELECT.',
       runnable: true,
+      variants: [
+        { label: "2026 roku", d1: "2026-01-01", d2: "2027-01-01" },
+        { label: "2025 roku", d1: "2025-01-01", d2: "2026-01-01" },
+        { label: "I kwartale 2026", d1: "2026-01-01", d2: "2026-04-01" },
+        { label: "grudniu 2025", d1: "2025-12-01", d2: "2026-01-01" },
+      ],
     },
 
     // 3.3 HAVING
     {
       id: 'f3.3.1',
       lessonId: '3.3',
-      front: 'Kategorie (`category_id`) z ponad 10 produktami.',
-      answer: 'SELECT category_id, COUNT(*) AS products\nFROM products\nGROUP BY category_id\nHAVING COUNT(*) > 10;',
+      front: "Kategorie (`category_id`) z ponad {n} produktami i liczba produktów.",
+      answer: "SELECT category_id, COUNT(*) AS products\nFROM products\nGROUP BY category_id\nHAVING COUNT(*) > {n};",
       why: '`HAVING` filtruje grupy po agregacji; agregatu nie wolno użyć w `WHERE`.',
       runnable: true,
+      variants: [
+        { n: "10" },
+        { n: "12" },
+        { n: "8" },
+      ],
     },
     {
       id: 'f3.3.2',
       lessonId: '3.3',
-      front: 'Karty (`card_id`), którymi w 2026 zapłacono co najmniej 15 razy.',
-      answer: "SELECT card_id, COUNT(*) AS receipts\nFROM receipts\nWHERE issued_at >= '2026-01-01'\n  AND card_id IS NOT NULL\nGROUP BY card_id\nHAVING COUNT(*) >= 15;",
+      front: "Karty (`card_id`), którymi w 2026 zapłacono co najmniej {n} razy, z liczbą paragonów.",
+      answer: "SELECT card_id, COUNT(*) AS receipts\nFROM receipts\nWHERE issued_at >= '2026-01-01'\n  AND card_id IS NOT NULL\nGROUP BY card_id\nHAVING COUNT(*) >= {n};",
       why: 'Warunki na wiersze idą do `WHERE`, warunek na liczbę w grupie do `HAVING`.',
       runnable: true,
+      variants: [
+        { n: "15" },
+        { n: "12" },
+        { n: "17" },
+      ],
     },
     {
       id: 'f3.3.3',
@@ -110,10 +132,15 @@ export const review03: PathReview = {
     {
       id: 'f3.4.1',
       lessonId: '3.4',
-      front: 'Dla każdego sklepu: wszystkie paragony, paragony za gotówkę (`cash`) i BLIK-iem (`blik`) — w jednym zapytaniu, zapisem Postgresa.',
-      answer: "SELECT store_id,\n       COUNT(*)                                          AS all_receipts,\n       COUNT(*) FILTER (WHERE payment_method = 'gotówka') AS cash,\n       COUNT(*) FILTER (WHERE payment_method = 'BLIK')    AS blik\nFROM receipts\nGROUP BY store_id;",
+      front: "Dla każdego sklepu: wszystkie paragony, paragony metodą „{m1}” (`{c1}`) i „{m2}” (`{c2}`) — w jednym zapytaniu, zapisem Postgresa.",
+      answer: "SELECT store_id,\n       COUNT(*) AS all_receipts,\n       COUNT(*) FILTER (WHERE payment_method = '{m1}') AS {c1},\n       COUNT(*) FILTER (WHERE payment_method = '{m2}') AS {c2}\nFROM receipts\nGROUP BY store_id;",
       why: '`FILTER (WHERE …)` zawęża jeden agregat, nie całe zapytanie.',
       runnable: true,
+      variants: [
+        { m1: "gotówka", c1: "cash", m2: "BLIK", c2: "blik" },
+        { m1: "karta", c1: "card", m2: "BLIK", c2: "blik" },
+        { m1: "karta", c1: "card", m2: "gotówka", c2: "cash" },
+      ],
     },
     {
       id: 'f3.4.2',

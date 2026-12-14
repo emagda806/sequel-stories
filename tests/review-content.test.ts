@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { allCardVariants } from '../src/engine/cardVariant';
 import type { PGlite } from '@electric-sql/pglite';
 import { createSeededDb } from './helpers/db';
 import { runQuery } from '../src/db/runner';
@@ -51,9 +52,36 @@ describe('fiszki z pełnym zapytaniem działają na bazie', () => {
   beforeAll(async () => { db = await createSeededDb(); });
   afterAll(async () => { await db.close(); });
 
-  it.each(cards.filter((c) => c.runnable).map((c) => [c.id, c.answer] as const))('%s', async (_, sql) => {
+  it.each(cards.filter((c) => c.runnable).map((c) => [c.id, allCardVariants(c)[0].answer] as const))('%s', async (_, sql) => {
     const r = await runQuery(db, sql, sqlMode(sql));
     if (!r.ok) throw new Error(`${r.error.message}\n${sql}`);
     expect(r.result?.columns.length ?? 0).toBeGreaterThan(0);
+  });
+});
+
+describe('warianty fiszek', () => {
+  let db: PGlite;
+  beforeAll(async () => { db = await createSeededDb(); });
+  afterAll(async () => { await db.close(); });
+  const withVariants = cards.filter((c) => c.variants?.length);
+
+  it.each(withVariants.map((c) => [c.id, c] as const))('%s: każdy wariant ma wszystkie pola i nie zostawia {klucza}', (_, c) => {
+    expect(c.variants!.length).toBeGreaterThanOrEqual(2);
+    const keys = Object.keys(c.variants![0]).sort();
+    for (const v of c.variants!) expect(Object.keys(v).sort()).toEqual(keys);
+    for (const k of keys) expect(c.front.includes(`{${k}}`) || c.answer.includes(`{${k}}`), `${c.id}: {${k}} nieużyty`).toBe(true);
+    for (const cv of allCardVariants(c)) for (const t of [cv.front, cv.answer, cv.why]) expect(t, c.id).not.toMatch(/\{[a-z_]+\}/);
+    expect(new Set(allCardVariants(c).map((cv) => cv.front)).size).toBe(c.variants!.length);
+  });
+
+  it.each(withVariants.filter((c) => c.runnable).map((c) => [c.id, c] as const))('%s: każdy wariant daje niepusty i inny wynik', async (_, c) => {
+    const seen = new Set<string>();
+    for (const cv of allCardVariants(c)) {
+      const r = await runQuery(db, cv.answer, sqlMode(cv.answer));
+      if (!r.ok) throw new Error(`${r.error.message}\n${cv.answer}`);
+      expect(r.result!.rows.length, `${c.id}: pusty wynik\n${cv.answer}`).toBeGreaterThan(0);
+      seen.add(JSON.stringify(r.result!.rows));
+    }
+    expect(seen.size, `${c.id}: warianty dają ten sam wynik`).toBe(c.variants!.length);
   });
 });

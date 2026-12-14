@@ -9,7 +9,7 @@ export const review14: PathReview = {
     {
       id: 'f14.1.1',
       lessonId: '14.1',
-      front: 'Zamówienie z kilkoma dostawami → jeden wiersz z ostatnią dostawą i przyjętymi sztukami.',
+      front: 'Zamówienia o statusie „zrealizowane” albo „częściowo”: ilość i termin, ostatnia dostawa i przyjęte sztuki (dostarczone − odrzucone; 0, gdy nie było dostaw).',
       answer: "SELECT o.po_id, o.qty_ordered, o.expected_date,\n       MAX(d.delivered_at) AS last_delivery,\n       COALESCE(SUM(d.qty_delivered - d.qty_rejected), 0) AS qty_good\nFROM purchase_orders AS o\nLEFT JOIN deliveries AS d ON d.po_id = o.po_id\nWHERE o.status IN ('zrealizowane', 'częściowo')\nGROUP BY o.po_id, o.qty_ordered, o.expected_date;",
       why: 'Najpierw ziarno „zamówienie”, dopiero potem odsetki.',
       runnable: true,
@@ -39,7 +39,7 @@ export const review14: PathReview = {
     {
       id: 'f14.2.2',
       lessonId: '14.2',
-      front: 'Średni stan produktu w sieci z sześciu zdjęć stanu.',
+      front: 'Średni stan produktu w sieci: najpierw suma `qty_on_hand` ze wszystkich sklepów dla każdej daty zdjęcia stanu, potem średnia z tych sum (bez zaokrąglania).',
       answer: 'SELECT product_id, AVG(units) AS avg_stock\nFROM (SELECT product_id, snapshot_date, SUM(qty_on_hand) AS units\n      FROM inventory_snapshots GROUP BY 1, 2) AS s\nGROUP BY product_id;',
       why: 'Stany sumuje się po sklepach w jednym dniu, ale nie po dniach — po dniach się je uśrednia.',
       runnable: true,
