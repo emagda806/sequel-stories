@@ -10,7 +10,12 @@ const TABLE_NAMES = new Set(SCHEMA.map((t) => t.name));
  */
 export function problemTables(p: Problem): string[] {
   if (p.tables?.length) return p.tables;
-  const sql = stripLiteralsAndComments(p.solution + '\n' + (p.check ?? '')).toLowerCase();
+  return sqlTables(p.solution + '\n' + (p.check ?? ''));
+}
+
+/** Tabele bazy użyte w zapytaniu (w kolejności pojawienia się), bez nazw CTE i aliasów. */
+export function sqlTables(sqlText: string): string[] {
+  const sql = stripLiteralsAndComments(sqlText).toLowerCase();
   const found: string[] = [];
   // nazwa tuż po FROM / JOIN oraz kolejne po przecinku (FROM a x, b y)
   for (const m of sql.matchAll(/\b(?:from|join|into|update|references|table|on)\s+([a-z_][a-z0-9_]*(?:\s+(?:as\s+)?[a-z_][a-z0-9_]*)?(?:\s*,\s*[a-z_][a-z0-9_]*(?:\s+(?:as\s+)?[a-z_][a-z0-9_]*)?)*)/g)) {

@@ -5,7 +5,7 @@ import type { Flashcard, Problem, Question } from '../content/types';
 import { cardVariant } from '../engine/cardVariant';
 import { compareResults } from '../engine/compare';
 import { formatDate } from '../engine/mastery';
-import { problemTables } from '../engine/problemTables';
+import { problemTables, sqlTables } from '../engine/problemTables';
 import { checkAnswer } from '../engine/quiz';
 import { GRADE_LABEL, KIND_LABEL, nextDue, reviewCatalog, sessionSummary, type CatalogEntry, type ReviewGrade } from '../engine/review';
 import type { QueryResult, RunResponse } from '../engine/types';
@@ -79,10 +79,18 @@ function CardItem({ card, onGrade, graded }: { card: Flashcard; onGrade: (g: Rev
     else setAttempts((a) => a + 1);
   };
   const comment = verdict && !solved ? verdictComment(verdict) : null;
+  // jak w zadaniach: tabele wyczytane z odpowiedzi, żeby treść fiszki nie musiała ich wymieniać
+  const tables = useMemo(() => sqlTables(card.answer), [card.answer]);
 
   return (
     <div className="review-card">
       <div className="review-front"><RichText text={card.front} /></div>
+      {tables.length > 0 && (
+        <p className="small muted">
+          {tables.length > 1 ? 'Tabele' : 'Tabela'}:{' '}
+          {tables.map((t, i) => <span key={t}>{i > 0 && ', '}<code className="inline-code">{t}</code></span>)}
+        </p>
+      )}
       {expectedCols && (
         <p className="small muted">
           Oczekiwane kolumny ({expectedCols.length}): {expectedCols.map((c, i) => <span key={i}>{i > 0 && ', '}<code className="inline-code">{c}</code></span>)}
