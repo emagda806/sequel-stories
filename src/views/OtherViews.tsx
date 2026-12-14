@@ -74,8 +74,8 @@ export function BadgesView() {
       <h1 className="pixel-title">Odznaki i statystyki</h1>
       <Mascot mood={earnedCount > 0 ? 'cheer' : 'happy'} size={56}>
         {earnedCount > 0
-          ? `Masz już ${earnedCount} ${earnedCount === 1 ? 'odznakę' : earnedCount < 5 ? 'odznaki' : 'odznak'}! Ramki są brzoskwiniowe, lawendowe i masłowe — im dalsza ścieżka, tym cenniejsza.`
-          : 'Tu trzymamy gablotę z odznakami. Za każdą ukończoną ścieżkę dostajesz jedną — ramki są brzoskwiniowe, lawendowe i masłowe.'}
+          ? `Masz już ${earnedCount} ${earnedCount === 1 ? 'odznakę' : earnedCount < 5 ? 'odznaki' : 'odznak'}! Ramki są owocowe: od truskawkowej przez miętową, jagodową, śliwkową i brzoskwiniową aż do złotej za finał.`
+          : 'Tu trzymamy gablotę z odznakami. Za każdą ukończoną ścieżkę dostajesz jedną — ramki są owocowe, od truskawkowej do złotej za finał.'}
       </Mascot>
       <div className="stats">
         <div className="stat stat-pink"><Sprite name="star" size={32} /><span className="stat-num">{lvl.level}</span><span>poziom · {lvl.title}</span></div>
