@@ -10,8 +10,11 @@ npm install
 npm run dev      # serwer deweloperski Vite (domyślnie http://localhost:5173)
 npm test         # Vitest: sprawdzanie, treści, rozwiązania wzorcowe i pułapki na bazie seed
 npm run seed     # regeneruje src/db/seed.sql (deterministycznie)
-npm run build    # tsc -b + vite build
+npm run build    # tsc -b + vite build (ścieżki względne, działa też w podkatalogu)
 ```
+
+Wdrożenie: każdy push na `main` buduje stronę i publikuje ją na GitHub Pages
+(`.github/workflows/pages.yml`).
 
 ## Co jest w aplikacji
 
