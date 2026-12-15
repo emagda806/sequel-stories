@@ -35,7 +35,25 @@
 
   /* Tosia mniejsza, dymek może się zwężać */
   .mascot .bubble { min-width: 0; }
+  .map-view .map-board.interview-board .interview-decor { zoom: 0.5; }
+}
 
-  /* piętro 3: scena w gabinecie prezesa jako obrazek nad listą (na liście alejek nie ma na nią miejsca) */
-  .map-board.interview-board .interview-decor { display: flex; justify-content: center; position: static; transform: none; order: -1; zoom: 0.5; }
+/* Tablety pionowo i telefony (do 900 px): mapa jako lista alejek (app.css), tu poprawki pięter 2 i 3.
+   Selektory z .map-view, bo floor2.css i elevator.css ładują się później. */
+@media (max-width: 900px) {
+  .map-view .map-board.office-board,
+  .map-view .map-board.interview-board { aspect-ratio: auto; }
+  .map-view .map-board .map-shelf,
+  .map-view .map-board .office-prop { display: none; }
+  /* piętro 3: scena w gabinecie prezesa jako obrazek nad listą */
+  .map-view .map-board.interview-board .interview-decor {
+    display: flex; justify-content: center; position: static; transform: none; order: -1; zoom: 0.75;
+  }
+}
+
+/* Tablety pionowo (iPad 768–820 px): alejki w dwóch kolumnach zamiast jednej wąskiej */
+@media (min-width: 601px) and (max-width: 900px) {
+  .map-view .map-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
+  .map-view .map-board > .map-escalator,
+  .map-view .map-board > .interview-decor { grid-column: 1 / -1; }
 }
