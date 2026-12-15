@@ -59,6 +59,7 @@ przez 7 dni.
 Dlatego co jakiś czas pobieraj kopię: **Gablota → Kopia zapasowa postępu → Eksportuj postęp (JSON)**.
 Ten sam plik wczytasz przyciskiem „Importuj z pliku”, także na innym komputerze lub w innej
 przeglądarce. Import zastępuje cały obecny postęp, więc przed wczytaniem aplikacja pyta o potwierdzenie.
+Przy pierwszym wejściu aplikacja pokazuje o tym informację na mapie (do zamknięcia przyciskiem „Rozumiem”).
 Do pliku nie trafiają wersje robocze zapytań ani rekordy czasów z rund na czas.
 
 ## Uruchomienie

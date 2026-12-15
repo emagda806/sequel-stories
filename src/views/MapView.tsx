@@ -156,6 +156,23 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
   );
 }
 
+/** Jednorazowa informacja przy pierwszym wejściu: postęp żyje tylko w przeglądarce, kopia jest w Gablocie. */
+function BackupTip() {
+  const [seen, setSeen] = useLocalState('sequel-stories:backup-tip', '');
+  if (seen) return null;
+  const close = () => setSeen('1');
+  return (
+    <p className="backup-tip">
+      <strong>Ważne na start:</strong> postęp zapisuje się tylko w tej przeglądarce i znika po wyczyszczeniu jej danych.
+      Na dole Gabloty pobierzesz kopię do pliku JSON i wczytasz ją później, także na innym komputerze.
+      <span className="backup-tip-actions">
+        <a className="btn btn-small" href={href({ name: 'shelf' })} onClick={close}>Do Gabloty</a>
+        <button className="btn btn-small btn-accent" onClick={close}>Rozumiem</button>
+      </span>
+    </p>
+  );
+}
+
 export function MapView() {
   const [floorRaw, setFloor] = useLocalState('sequel-stories:floor', '1');
   const progress = useProgress();
@@ -191,6 +208,7 @@ export function MapView() {
                 Na końcu ścieżki czeka boss.
               </p>
               <ReviewNote />
+              <BackupTip />
             </Mascot>
           </div>
           <Board
