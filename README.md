@@ -53,8 +53,7 @@ Aplikacja nie ma kont ani serwera. Postęp (karty, quizy, zadania, poziomy opano
 jest zapisany tylko w localStorage tej przeglądarki, na tym urządzeniu.
 
 **Wyczyszczenie danych przeglądarki (cache, ciasteczka, dane witryn) usuwa postęp.**
-W oknie prywatnym postęp znika po jego zamknięciu. Safari może usunąć dane strony, której nie odwiedzasz
-przez 7 dni.
+W oknie prywatnym postęp znika po jego zamknięciu.
 
 Dlatego co jakiś czas pobieraj kopię: **Gablota → Kopia zapasowa postępu → Eksportuj postęp (JSON)**.
 Ten sam plik wczytasz przyciskiem „Importuj z pliku”, także na innym komputerze lub w innej
