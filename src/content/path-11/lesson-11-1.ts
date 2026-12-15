@@ -124,7 +124,7 @@ export const lesson111: Lesson = {
       kind: 'choice',
       prompt: 'Obrót sieci w styczniu 2026 jest o 36% niższy niż w grudniu 2025. Co powiesz zarządowi?',
       options: [
-        { text: 'To efekt świąt w grudniu. Ważniejsze, że styczeń 2026 jest o 2,7% wyżej niż styczeń 2025.', correct: true, why: 'Porównanie r/r usuwa sezonowość — ten sam miesiąc, te same święta.' },
+        { text: 'To efekt świąt w grudniu. Ważniejsze jest porównanie stycznia 2026 ze styczniem 2025.', correct: true, why: 'Porównanie r/r usuwa sezonowość — ten sam miesiąc, te same święta. W danych styczeń 2026 jest o 2,7% wyżej niż styczeń 2025.' },
         { text: 'Sprzedaż się załamała, trzeba ciąć koszty.', why: 'Spadek po grudniu powtarza się co roku. Bez porównania r/r to fałszywy alarm.' },
         { text: 'Nic nie da się powiedzieć bez danych z lutego.', why: 'Da się — wystarczy porównać styczeń z poprzednim styczniem.' },
       ],

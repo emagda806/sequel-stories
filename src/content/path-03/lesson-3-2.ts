@@ -124,10 +124,10 @@ export const lesson32: Lesson = {
     {
       id: 'q3.2.8',
       kind: 'choice',
-      prompt: 'Co zwróci zapytanie?',
+      prompt: 'Żaden produkt nie kosztuje ponad 1000 zł. Co zwróci zapytanie?',
       sql: "SELECT unit, COUNT(*) AS products\nFROM products\nWHERE list_price > 1000\nGROUP BY unit;",
       options: [
-        { text: 'Zero wierszy (żaden produkt nie kosztuje ponad 1000 zł).', correct: true, why: 'Z GROUP BY: nie ma wierszy → nie ma grup → nie ma wyniku.' },
+        { text: 'Zero wierszy.', correct: true, why: 'Z GROUP BY: nie ma wierszy → nie ma grup → nie ma wyniku.' },
         { text: 'Jeden wiersz z liczbą 0.', why: 'Jeden wiersz z zerem dostałabyś bez GROUP BY.' },
         { text: 'Dwa wiersze (kg i szt) z zerami.', why: 'Grupy powstają z istniejących wierszy — puste grupy nie pojawiają się w wyniku.' },
       ],

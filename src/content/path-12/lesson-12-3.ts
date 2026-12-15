@@ -167,7 +167,7 @@ export const lesson123: Lesson = {
       kind: 'choice',
       prompt: 'Na 31 grudnia 2025 aktywnych było 232 klientów, na 30 czerwca 2026 — 195. Czy baza się kurczy?',
       options: [
-        { text: 'Nie wiadomo bez porównania tej samej pory roku: na 30 czerwca 2025 aktywnych było 144.', correct: true, why: 'Grudzień jest sezonowo wysoki; rok do roku aktywnych przybyło.' },
+        { text: 'Nie wiadomo bez porównania z tą samą porą roku: trzeba sprawdzić stan na 30 czerwca 2025.', correct: true, why: 'Grudzień jest sezonowo wysoki. W danych na 30 czerwca 2025 aktywnych było 144, więc rok do roku aktywnych przybyło.' },
         { text: 'Tak, o 16%.', why: 'To porównanie szczytu świątecznego ze zwykłym miesiącem.' },
         { text: 'Nie, bo klientów z kartą jest coraz więcej.', why: 'Liczba kart nie mówi, ilu klientów kupuje.' },
       ],
