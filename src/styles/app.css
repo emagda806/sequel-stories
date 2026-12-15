@@ -430,6 +430,10 @@ code, pre, .mono, .cm-editor { font-family: var(--font-mono); font-variant-ligat
 .option-btn:hover:not(:disabled) { background: var(--pink-light); transform: translateY(-1px); }
 .option-btn:disabled { cursor: default; }
 .option-mark { font-family: var(--font-mono); color: var(--rose-deep); }
+.option-text { flex: 1; min-width: 0; }
+.option-text .inline-code, .option-why .inline-code, .q-prompt .inline-code {
+  white-space: pre-wrap; overflow-wrap: anywhere; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
 .opt-selected .option-btn { background: var(--lav-light); box-shadow: var(--frame), 0 5px 0 0 var(--shadow-lav); }
 .opt-correct .option-btn { background: var(--mint-light); box-shadow: var(--frame), 0 5px 0 0 var(--mint); }
 .opt-wrong .option-btn { background: #fff0f3; box-shadow: var(--frame), 0 5px 0 0 var(--pink); }
