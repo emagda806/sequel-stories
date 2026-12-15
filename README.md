@@ -1,9 +1,53 @@
-# Sequel Stories — nauka SQL w sklepie „Truskaweczka”
+# Sequel Stories
 
-Pikselowa aplikacja webowa do nauki SQL przed rozmową na stanowisko analityczki danych (Junior/Mid).
-Każda lekcja to karta składni, quiz i zadania. Zadania rozwiązuje się na prawdziwym Postgresie
-(PGlite), który działa w przeglądarce. Treści są po polsku, słowa kluczowe SQL po angielsku.
-Aplikacja nie używa emoji.
+**Nauka SQL na danych sieci sklepów, od pierwszego `SELECT` do rozmowy rekrutacyjnej.**
+
+[Otwórz aplikację](https://emagda806.github.io/sequel-stories/) · działa w przeglądarce, bez instalacji i bez konta
+
+![Mapa ścieżek](docs/screenshots/map-floor1.png)
+
+Sequel Stories to pikselowa gra edukacyjna dla osób, które przygotowują się do pracy analityczki
+albo analityka danych. Zatrudniasz się w sieci sklepów „Truskaweczka” i dostajesz zadania,
+które naprawdę padają w takiej pracy: ranking sklepów, kohorty klientów, analiza koszyka,
+test A/B, widok pod raport w Power BI.
+
+Zapytania wykonują się na prawdziwym Postgresie, który działa w całości w przeglądarce.
+Baza ma 29 tabel i półtora roku danych. Wynik jest porównywany z rozwiązaniem wzorcowym,
+więc od razu wiesz, czy zapytanie jest poprawne, a nie tylko czy się wykonało.
+
+**W liczbach:** 18 ścieżek, 77 lekcji, 333 zadania, 564 pytania w quizach, 282 fiszki.
+
+### Od składni do analizy
+
+Każda lekcja zaczyna się od karty składni z przykładami, które można uruchomić.
+Potem jest krótki quiz i zadania z historią biznesową. Zadania mają precyzyjne polecenie,
+podpowiedzi i rozwiązanie wzorcowe z komentarzem.
+
+| Karta składni | Zadanie |
+|---|---|
+| ![Karta składni](docs/screenshots/lesson-card.png) | ![Zadanie z weryfikacją wyniku](docs/screenshots/problem.png) |
+
+### Trzy piętra
+
+Na parterze jest składnia SQL. Na drugim piętrze są analizy, o które prosi biznes.
+Na trzecim czeka rozmowa rekrutacyjna: rundy na czas i finał u prezesa.
+
+| Piętro 2: analityczka w akcji | Piętro 3: rekrutacja |
+|---|---|
+| ![Piętro 2](docs/screenshots/map-floor2.png) | ![Piętro 3](docs/screenshots/map-floor3.png) |
+
+### Wiedza, która zostaje
+
+Powtórki działają według harmonogramu (1, 3, 7, 14 i 30 dni). Fiszki sprawdzają się
+automatycznie, tak jak zadania. Mają też warianty: przy kolejnej powtórce pytanie dotyczy
+innego sklepu, miesiąca albo progu, więc nie da się odpowiedzieć z pamięci wzrokowej.
+W gablocie widać poziom opanowania każdej ścieżki. Postęp można wyeksportować do `skills.md`.
+
+| Powtórki | Gablota |
+|---|---|
+| ![Powtórki](docs/screenshots/review.png) | ![Gablota](docs/screenshots/gablota.png) |
+
+## Uruchomienie
 
 ```bash
 npm install
@@ -16,7 +60,12 @@ npm run build    # tsc -b + vite build (ścieżki względne, działa też w podk
 Wdrożenie: każdy push na `main` buduje stronę i publikuje ją na GitHub Pages
 (`.github/workflows/pages.yml`).
 
-## Co jest w aplikacji
+## Technologie
+
+React 19, TypeScript, Vite, PGlite (Postgres w WebAssembly, w Web Workerze), CodeMirror 6, Vitest.
+Bez backendu: postęp jest w localStorage, a eksport i import postępu w formacie JSON.
+
+## Funkcje
 
 **Mapa (trzy piętra)**
 
