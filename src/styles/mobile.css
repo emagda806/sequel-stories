@@ -1,0 +1,41 @@
+/* Telefony (do 600 px): zwarty nagłówek, nic nie wystaje poza ekran. Ładowane po app.css. */
+@media (max-width: 600px) {
+  html, body { overflow-x: hidden; }
+
+  /* nagłówek: logo, poziom i baza w pierwszym rzędzie, menu pełną szerokością pod spodem */
+  .app-header { gap: 6px 10px; padding: 8px 10px; }
+  .logo-text { font-size: 12px; }
+  .logo-sparkle { display: none; }
+  .logo > .sprite { width: 28px; height: 28px; }
+  .main-nav { order: 10; width: 100%; gap: 0; justify-content: space-between; }
+  .main-nav a { font-size: 12.5px; padding: 5px 6px; margin: 2px 0; }
+  .xp { gap: 6px; margin-left: auto; }
+  .xp-level { font-size: 12px; padding: 1px 6px; white-space: nowrap; }
+  .xp-bar { width: 56px; height: 12px; }
+  .xp-text { display: none; }
+  .db-status { font-size: 12px; }
+  .app-header > .btn-small { font-size: 12px; padding: 4px 8px; }
+
+  .main { padding: 16px 10px 60px; }
+  .pixel-title { font-size: 22px; }
+
+  /* zakładki lekcji w jednym rzędzie */
+  .tabs { gap: 4px; margin-left: 2px; flex-wrap: nowrap; }
+  .tab { font-size: 12.5px; padding: 8px 8px 7px; white-space: nowrap; }
+
+  /* szerokie tabele przewijają się w poziomie zamiast rozpychać stronę */
+  .ref-table, .timed-table { display: block; overflow-x: auto; max-width: 100%; }
+
+  /* odznaki i statystyki po dwie w rzędzie */
+  .stats { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+  .stat { padding: 12px 8px; }
+  .stat-num { font-size: 20px; }
+  .badge-grid { grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .badge { padding: 14px 6px 10px; font-size: 14px; }
+
+  /* Tosia mniejsza, dymek może się zwężać */
+  .mascot .bubble { min-width: 0; }
+
+  /* piętro 3: scena w gabinecie prezesa jako obrazek nad listą (na liście alejek nie ma na nią miejsca) */
+  .map-board.interview-board .interview-decor { display: flex; justify-content: center; position: static; transform: none; order: -1; zoom: 0.5; }
+}
