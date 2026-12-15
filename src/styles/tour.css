@@ -45,3 +45,11 @@
 
 /* na czas oprowadzania Tosia „wychodzi” z powitania */
 .map-hello-touring > .mascot .mascot-figure { visibility: hidden; }
+
+/* telefon: dymek na całą szerokość, mniejsza Tosia */
+@media (max-width: 600px) {
+  .tour-card { width: calc(100vw - 16px); }
+  .tour-card .mascot-sprite { width: 56px; height: 56px; }
+  .tour-card .bubble { font-size: 15px; padding: 10px 12px; }
+  .tour-actions { margin-top: 8px; }
+}

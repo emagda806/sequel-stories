@@ -127,14 +127,19 @@ export function Tour({ onClose }: { onClose: () => void }) {
     const vh = window.innerHeight;
     let left: number;
     let top: number;
-    if (!b) {
+    if (vw <= 600) {
+      // telefon: dymek na całą szerokość, u dołu ekranu (albo u góry, gdy cel jest w dolnej połowie)
+      left = MARGIN / 2;
+      top = b && b.top + b.height / 2 > vh / 2 ? MARGIN / 2 : vh - h - MARGIN / 2;
+    } else if (!b) {
       left = (vw - w) / 2;
       top = (vh - h) / 2;
     } else {
       left = b.left + b.width / 2 - 48;
       top = b.top + b.height + GAP + h <= vh - MARGIN ? b.top + b.height + GAP : b.top - GAP - h;
     }
-    setPos({ left: Math.max(MARGIN, Math.min(left, vw - w - MARGIN)), top: Math.max(MARGIN, Math.min(top, vh - h - MARGIN)) });
+    const m = vw <= 600 ? MARGIN / 2 : MARGIN;
+    setPos({ left: Math.max(m, Math.min(left, vw - w - m)), top: Math.max(m, Math.min(top, vh - h - m)) });
   }, [step.target]);
 
   // przejście do kroku: przewiń do celu, potem Tosia idzie na miejsce
