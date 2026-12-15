@@ -36,6 +36,7 @@
   /* Tosia mniejsza, dymek może się zwężać */
   .mascot .bubble { min-width: 0; }
   .map-view .map-board.interview-board .interview-decor { zoom: 0.5; }
+  .map-view .map-board { gap: 14px; padding: 20px 10px; }
 }
 
 /* Tablety pionowo i telefony (do 900 px): mapa jako lista alejek (app.css), tu poprawki pięter 2 i 3.
@@ -45,6 +46,19 @@
   .map-view .map-board.interview-board { aspect-ratio: auto; }
   .map-view .map-board .map-shelf,
   .map-view .map-board .office-prop { display: none; }
+  /* alejka jako karta: kafelek po lewej, po prawej numer, nazwa, pasek postępu i powtórki jeden pod drugim */
+  .map-view .map-node > a, .map-view .map-node > div {
+    display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 14px; row-gap: 5px;
+    align-items: center; justify-items: start; text-align: left;
+    background: rgba(255, 255, 255, 0.88); box-shadow: var(--frame-thin); padding: 12px 14px 12px 12px; margin: 3px;
+  }
+  .map-view .map-node .node-tile { grid-row: 1 / span 4; width: 60px; height: 60px; }
+  .map-view .map-node .node-num { font-size: 12px; box-shadow: var(--frame-thin); }
+  .map-view .map-node .node-title { margin: 0; padding: 0; background: none; box-shadow: none; font-size: 15px; }
+  .map-view .map-node .node-bar { width: 100%; margin: 0; }
+  .map-view .map-node .node-review { margin: 0; }
+  .map-view .map-node a:hover .node-tile { transform: none; }
+
   /* piętro 3: scena w gabinecie prezesa jako obrazek nad listą */
   .map-view .map-board.interview-board .interview-decor {
     display: flex; justify-content: center; position: static; transform: none; order: -1; zoom: 0.75;
