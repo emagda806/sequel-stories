@@ -1,0 +1,47 @@
+/* Oprowadzanie po aplikacji (src/ui/Tour.tsx) */
+.tour { position: fixed; inset: 0; z-index: 60; }
+.tour-catcher { position: absolute; inset: 0; }
+
+/* podświetlenie: „dziura” w przyciemnieniu wokół wskazanego elementu */
+.tour-spot {
+  position: fixed; pointer-events: none; border-radius: 6px;
+  box-shadow: 0 0 0 4px var(--pink-deep), 0 0 0 9999px rgba(74, 59, 82, 0.55);
+  transition: left 450ms ease, top 450ms ease, width 450ms ease, height 450ms ease;
+  animation: tour-pulse 1.4s ease-in-out infinite;
+}
+.tour-spot-none { box-shadow: 0 0 0 9999px rgba(74, 59, 82, 0.55); animation: none; }
+@keyframes tour-pulse {
+  50% { box-shadow: 0 0 0 7px var(--pink), 0 0 0 9999px rgba(74, 59, 82, 0.55); }
+}
+
+/* Tosia z dymkiem idzie od miejsca do miejsca */
+.tour-card {
+  position: fixed; width: min(460px, calc(100vw - 32px));
+  transition: left 900ms steps(9), top 900ms steps(9);
+}
+.tour-hidden { visibility: hidden; left: 0; top: 0; }
+.tour-card .mascot { margin: 0; }
+.tour-card .bubble { flex: 1; animation: pop 220ms ease-out; }
+.tour-card .bubble p + p { margin-top: 8px; }
+.tour-walking .mascot-figure { animation: tour-walk 300ms steps(2) infinite; }
+@keyframes tour-walk {
+  0% { transform: translateY(0) rotate(-4deg); }
+  50% { transform: translateY(-6px) rotate(4deg); }
+}
+
+/* wyjście ze sklepu: Tosia wyskakuje z drzwi, dymek pojawia się, gdy dojdzie na miejsce */
+.tour-first .mascot-figure { animation: tour-emerge 500ms steps(5) both; }
+.tour-first.tour-walking .mascot-figure { animation: tour-emerge 500ms steps(5) both, tour-walk 300ms steps(2) 500ms infinite; }
+.tour-first.tour-walking .bubble { visibility: hidden; }
+@keyframes tour-emerge {
+  from { transform: translateY(24px) scale(0.4); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.tour-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; justify-content: flex-end; }
+.tour-count { margin-right: auto; font-size: 0.85em; color: var(--muted); }
+
+.tour-replay { margin-top: 8px; }
+
+/* na czas oprowadzania Tosia „wychodzi” z powitania */
+.map-hello-touring > .mascot .mascot-figure { visibility: hidden; }

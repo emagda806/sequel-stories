@@ -13,6 +13,7 @@ import { Mascot } from '../ui/Mascot';
 import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
 import { href } from '../ui/router';
 import { Sprite } from '../ui/Sprite';
+import { Tour, TOUR_KEY } from '../ui/Tour';
 
 type Pt = [number, number];
 
@@ -156,25 +157,10 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
   );
 }
 
-/** Jednorazowa informacja przy pierwszym wejściu: postęp żyje tylko w przeglądarce, kopia jest w Gablocie. */
-function BackupTip() {
-  const [seen, setSeen] = useLocalState('sequel-stories:backup-tip', '');
-  if (seen) return null;
-  const close = () => setSeen('1');
-  return (
-    <p className="backup-tip">
-      <strong>Ważne na start:</strong> postęp zapisuje się tylko w tej przeglądarce i znika po wyczyszczeniu jej danych.
-      Na dole Gabloty pobierzesz kopię do pliku JSON i wczytasz ją później, także na innym komputerze.
-      <span className="backup-tip-actions">
-        <a className="btn btn-small" href={href({ name: 'shelf' })} onClick={close}>Do Gabloty</a>
-        <button className="btn btn-small btn-accent" onClick={close}>Rozumiem</button>
-      </span>
-    </p>
-  );
-}
-
 export function MapView() {
   const [floorRaw, setFloor] = useLocalState('sequel-stories:floor', '1');
+  const [tourSeen, setTourSeen] = useLocalState(TOUR_KEY, '');
+  const closeTour = useCallback(() => setTourSeen('1'), [setTourSeen]);
   const progress = useProgress();
   // finał sprawdza wszystko z pięter 1–2: liczymy ukończone ścieżki, żeby uprzedzić przed tematami, których jeszcze nie było
   const before = PATHS.filter((p) => (p.floor ?? 1) < 3);
@@ -194,10 +180,11 @@ export function MapView() {
     <div className="map-view">
       <h1 className="pixel-title">{floor === 1 ? 'Mapa ścieżek' : floor === 2 ? 'Piętro 2: Analityczka w akcji' : 'Piętro 3: Rekrutacja'}</h1>
       {riding && <EscalatorScene onDone={arrive} />}
+      {floor === 1 && !tourSeen && <Tour onClose={closeTour} />}
       {lifting && <ElevatorScene onDone={arriveTop} />}
       {floor === 1 ? (
         <>
-          <div className="map-hello">
+          <div className={`map-hello ${floor === 1 && !tourSeen ? 'map-hello-touring' : ''}`}>
             <span className="map-hello-shop" aria-hidden><Sprite name="shop" size={128} /></span>
             <Mascot mood="happy">
               <p>
@@ -208,7 +195,9 @@ export function MapView() {
                 Na końcu ścieżki czeka boss.
               </p>
               <ReviewNote />
-              <BackupTip />
+              <p className="tour-replay">
+                <button className="btn btn-small" onClick={() => setTourSeen('')}>Oprowadź mnie</button>
+              </p>
             </Mascot>
           </div>
           <Board

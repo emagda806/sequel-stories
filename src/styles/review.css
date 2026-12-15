@@ -42,8 +42,6 @@
 .review-legend { margin-top: 12px; text-align: center; }
 
 /* dymek Tosi na mapie */
-.backup-tip { margin-top: 10px; padding-top: 8px; border-top: 2px dashed var(--lavender); }
-.backup-tip-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
 .review-note { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
 
 /* wskaźnik przy alejce */
