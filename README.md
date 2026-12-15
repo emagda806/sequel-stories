@@ -58,7 +58,8 @@ W oknie prywatnym postęp znika po jego zamknięciu.
 Dlatego co jakiś czas pobieraj kopię: **Gablota → Kopia zapasowa postępu → Eksportuj postęp (JSON)**.
 Ten sam plik wczytasz przyciskiem „Importuj z pliku”, także na innym komputerze lub w innej
 przeglądarce. Import zastępuje cały obecny postęp, więc przed wczytaniem aplikacja pyta o potwierdzenie.
-Przy pierwszym wejściu aplikacja pokazuje o tym informację na mapie (do zamknięcia przyciskiem „Rozumiem”).
+Przy pierwszym wejściu Tosia oprowadza po aplikacji i mówi też o kopii. Oprowadzanie można powtórzyć
+przyciskiem „Oprowadź mnie” w powitaniu na mapie.
 Do pliku nie trafiają wersje robocze zapytań ani rekordy czasów z rund na czas.
 
 ## Uruchomienie
