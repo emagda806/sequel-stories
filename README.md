@@ -47,6 +47,20 @@ W gablocie widać poziom opanowania każdej ścieżki. Postęp można wyeksporto
 |---|---|
 | ![Powtórki](docs/screenshots/review.png) | ![Gablota](docs/screenshots/gablota.png) |
 
+### Postęp i kopia zapasowa
+
+Aplikacja nie ma kont ani serwera. Postęp (karty, quizy, zadania, poziomy opanowania, powtórki)
+jest zapisany tylko w localStorage tej przeglądarki, na tym urządzeniu.
+
+**Wyczyszczenie danych przeglądarki (cache, ciasteczka, dane witryn) usuwa postęp.**
+W oknie prywatnym postęp znika po jego zamknięciu. Safari może usunąć dane strony, której nie odwiedzasz
+przez 7 dni.
+
+Dlatego co jakiś czas pobieraj kopię: **Gablota → Kopia zapasowa postępu → Eksportuj postęp (JSON)**.
+Ten sam plik wczytasz przyciskiem „Importuj z pliku”, także na innym komputerze lub w innej
+przeglądarce. Import zastępuje cały obecny postęp, więc przed wczytaniem aplikacja pyta o potwierdzenie.
+Do pliku nie trafiają wersje robocze zapytań ani rekordy czasów z rund na czas.
+
 ## Uruchomienie
 
 ```bash
