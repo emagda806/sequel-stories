@@ -23,6 +23,32 @@ export const lesson61: Lesson = {
         note: '`SUM(SUM(total_amount)) OVER ()`: wewnętrzny SUM to agregat GROUP BY (obrót sklepu), zewnętrzny to okno — suma obrotów wszystkich sklepów. Bez drugiego podzapytania i bez powtarzania warunku na datę.',
       },
       {
+        kind: 'why',
+        title: 'Jak czytać okno na agregacie',
+        text: 'Czytaj od środka, w kolejności wykonania:\n\n• `GROUP BY store_id` zwija paragony: zostaje 8 wierszy, po jednym na sklep.\n• Wewnętrzny `SUM(total_amount)` to obrót **jednego** sklepu, kolumna tej małej tabeli.\n• Zewnętrzny `SUM(…) OVER ()` sumuje tę kolumnę po **wszystkich 8 wierszach**, czyli daje obrót sieci, i dokleja go do każdego sklepu.\n• Dzielisz obrót sklepu przez obrót sieci i masz udział.\n\nJeśli zagnieżdżenie myli, napisz to w dwóch krokach (przykład niżej). Wynik jest ten sam.',
+      },
+      {
+        kind: 'example',
+        title: 'To samo w dwóch krokach: najpierw GROUP BY w CTE',
+        sql: "WITH s AS (\n  SELECT store_id, SUM(total_amount) AS revenue\n  FROM receipts\n  WHERE issued_at >= '2026-01-01'\n  GROUP BY store_id\n)\nSELECT store_id, revenue,\n       ROUND(100 * revenue / SUM(revenue) OVER (), 2) AS share_pct\nFROM s\nORDER BY revenue DESC;",
+        note: 'W CTE `revenue` to zwykła kolumna, więc okno to po prostu `SUM(revenue) OVER ()`. Wersja skrócona wkleja `SUM(total_amount)` w miejsce `revenue`, stąd `SUM(SUM(total_amount)) OVER ()`.',
+      },
+      {
+        kind: 'table',
+        headers: ['Po GROUP BY napisz', 'Co dostajesz'],
+        rows: [
+          ['SUM(x) / SUM(SUM(x)) OVER ()', 'udział grupy w sumie wszystkich grup'],
+          ['COUNT(*) / SUM(COUNT(*)) OVER ()', 'udział grupy w liczbie wierszy'],
+          ['SUM(SUM(x)) OVER (PARTITION BY store_id)', 'sumę nadgrupy (np. sklepu) do udziału w jej obrębie'],
+          ['RANK() OVER (ORDER BY SUM(x) DESC)', 'ranking grup'],
+          ['SUM(SUM(x)) OVER (ORDER BY month)', 'sumę narastającą po miesiącach'],
+        ],
+      },
+      {
+        kind: 'pitfall',
+        text: '`COUNT(*) OVER ()` po GROUP BY liczy **grupy**, nie wiersze źródłowe. Przy 3 metodach płatności da 3, więc „udział” wyjdzie w tysiącach procent. Liczbę wszystkich wierszy daje `SUM(COUNT(*)) OVER ()`.',
+      },
+      {
         kind: 'table',
         headers: ['Krok', 'Co się dzieje'],
         rows: [
@@ -121,6 +147,39 @@ export const lesson61: Lesson = {
       ],
       explanation: 'Okno jest najkrótsze i nie gubi wierszy z NULL w kategorii.',
     },
+    {
+      id: 'q6.1.8',
+      kind: 'choice',
+      prompt: 'Sieć ma 8 sklepów, a w 2026 roku jest 3007 paragonów. Zapytanie `SELECT store_id, COUNT(*) AS n, COUNT(*) OVER () AS total FROM receipts WHERE issued_at >= \'2026-01-01\' GROUP BY store_id` zwraca 8 wierszy. Co jest w kolumnie `total`?',
+      options: [
+        { text: '8 w każdym wierszu.', correct: true, why: 'Okno liczy się po GROUP BY: widzi 8 wierszy, po jednym na sklep.' },
+        { text: '3007 w każdym wierszu.', why: 'Tyle dałoby `SUM(COUNT(*)) OVER ()`, które sumuje liczby paragonów sklepów.' },
+        { text: 'To samo co w `n`.', why: 'Tak byłoby przy `OVER (PARTITION BY store_id)`: wtedy każde okno ma jeden wiersz, więc wynik to 1, a nie `n`.' },
+      ],
+      explanation: 'Po GROUP BY `COUNT(*) OVER ()` liczy grupy. Liczbę wierszy źródłowych daje `SUM(COUNT(*)) OVER ()`.',
+    },
+    {
+      id: 'q6.1.9',
+      kind: 'gap',
+      prompt: 'Uzupełnij: udział każdej metody płatności w liczbie paragonów **swojego sklepu**.',
+      template: 'SELECT store_id, payment_method, COUNT(*) AS receipts,\n       100.0 * COUNT(*) / {{0}}(COUNT(*)) OVER (PARTITION BY {{1}}) AS share_in_store\nFROM receipts\nGROUP BY store_id, payment_method;',
+      gaps: [
+        { options: ['SUM', 'COUNT', 'AVG'], answer: 'SUM', why: { COUNT: '`COUNT(COUNT(*))` policzyłby wiersze w oknie, czyli metody płatności w sklepie (3), a nie paragony.', AVG: 'Średnia liczba paragonów na metodę to nie całość sklepu.' } },
+        { options: ['store_id', 'payment_method', 'receipt_id'], answer: 'store_id', why: { payment_method: 'To byłby udział sklepu w paragonach danej metody w całej sieci.', receipt_id: 'Po GROUP BY nie ma już kolumny `receipt_id`, a okno widzi tylko wynik grupowania.' } },
+      ],
+      explanation: 'Zewnętrzny SUM sumuje liczby paragonów wszystkich wierszy z tym samym `store_id`, czyli daje liczbę paragonów sklepu.',
+    },
+    {
+      id: 'q6.1.10',
+      kind: 'choice',
+      prompt: 'Zapytanie ma `GROUP BY store_id, payment_method`. Co liczy `SUM(SUM(total_amount)) OVER (PARTITION BY store_id)`?',
+      options: [
+        { text: 'Obrót całego sklepu, doklejony do każdego wiersza tego sklepu.', correct: true, why: 'Wewnętrzny SUM to obrót pary sklep–metoda, zewnętrzny sumuje te pary w obrębie sklepu.' },
+        { text: 'Obrót całej sieci.', why: 'Tak byłoby przy pustym `OVER ()`.' },
+        { text: 'Obrót danej metody płatności w sklepie.', why: 'To jest wewnętrzny `SUM(total_amount)`, bez okna.' },
+      ],
+      explanation: 'PARTITION BY w oknie na agregacie wybiera „całość”, do której porównujesz: tu sklep zamiast całej sieci.',
+    },
   ],
   problems: [
     {
@@ -139,6 +198,21 @@ export const lesson61: Lesson = {
       solutionNote: 'Druga pułapka (podzapytanie skorelowane) daje NULL produktom bez kategorii — okno liczy im średnią w ich grupie.',
     },
     {
+      id: 'p6.1.5',
+      title: 'Tort w dwóch krokach',
+      difficulty: 1,
+      story: 'Zanim skrócisz zapis, policz udział tak, jak się go rozumie: najpierw tabela grup, potem okno na niej.',
+      task: "Dla paragonów z czerwca 2026 (`issued_at` od 1 do 30 czerwca) zwróć **payment_method**, `receipts` — liczbę paragonów tą metodą — i `share_pct` — udział metody w liczbie wszystkich czerwcowych paragonów w procentach, zaokrąglony do 1 miejsca. Policz to w dwóch krokach: GROUP BY w CTE, okno w głównym zapytaniu. Posortuj malejąco po `receipts`. Tabela: `receipts`.",
+      hints: ['CTE: `SELECT payment_method, COUNT(*) AS receipts FROM receipts WHERE … GROUP BY payment_method`.', 'Na zewnątrz: `ROUND(100.0 * receipts / SUM(receipts) OVER (), 1)`.'],
+      solution: "WITH m AS (\n  SELECT payment_method, COUNT(*) AS receipts\n  FROM receipts\n  WHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01'\n  GROUP BY payment_method\n)\nSELECT payment_method, receipts,\n       ROUND(100.0 * receipts / SUM(receipts) OVER (), 1) AS share_pct\nFROM m\nORDER BY receipts DESC;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT payment_method, COUNT(*) AS receipts, ROUND(100.0 * COUNT(*) / COUNT(*) OVER (), 1) AS share_pct FROM receipts WHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01' GROUP BY payment_method ORDER BY receipts DESC;",
+        "WITH m AS (SELECT payment_method, COUNT(*) AS receipts FROM receipts WHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01' GROUP BY payment_method) SELECT payment_method, receipts, ROUND(100.0 * receipts / SUM(receipts) OVER (PARTITION BY payment_method), 1) AS share_pct FROM m ORDER BY receipts DESC;",
+      ],
+      solutionNote: 'Pierwsza pułapka dzieli przez `COUNT(*) OVER ()`, czyli przez liczbę grup (3), i wychodzi ponad 8000%. Druga dzieli każdą metodę przez samą siebie: wszędzie 100%.',
+    },
+    {
       id: 'p6.1.2',
       title: 'Udział sklepu, krócej',
       difficulty: 2,
@@ -154,6 +228,21 @@ export const lesson61: Lesson = {
       solutionNote: 'Okno widzi tylko wiersze po WHERE, więc warunek na rok wystarczy wpisać raz. `PARTITION BY store_id` dałoby wszędzie 100%.',
     },
     {
+      id: 'p6.1.6',
+      title: 'Regiony na mapie',
+      difficulty: 2,
+      story: 'Zarząd pyta, jak paragony z 2026 roku rozkładają się na regiony. Tym razem bez CTE.',
+      task: "Dla każdego regionu sklepu (`stores.region`) zwróć **region**, `receipts` — liczbę paragonów z 2026 roku (`issued_at` od 1 stycznia 2026) — i `share_pct` — udział regionu w liczbie wszystkich paragonów z 2026 w procentach, zaokrąglony do 1 miejsca. Jedno zapytanie z GROUP BY i oknem na agregacie. Posortuj malejąco po `receipts`. Tabele: `receipts`, `stores`.",
+      hints: ['`JOIN stores USING (store_id)`, potem `GROUP BY s.region`.', 'Całość to suma liczb z grup: `SUM(COUNT(*)) OVER ()`, a nie `COUNT(*) OVER ()`.'],
+      solution: "SELECT s.region,\n       COUNT(*) AS receipts,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct\nFROM receipts r\nJOIN stores s USING (store_id)\nWHERE r.issued_at >= '2026-01-01'\nGROUP BY s.region\nORDER BY receipts DESC;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT s.region, COUNT(*) AS receipts, ROUND(100.0 * COUNT(*) / COUNT(*) OVER (), 1) AS share_pct FROM receipts r JOIN stores s USING (store_id) WHERE r.issued_at >= '2026-01-01' GROUP BY s.region ORDER BY receipts DESC;",
+        "SELECT s.region, COUNT(*) AS receipts, ROUND(100.0 * COUNT(*) / (SELECT COUNT(*) FROM receipts), 1) AS share_pct FROM receipts r JOIN stores s USING (store_id) WHERE r.issued_at >= '2026-01-01' GROUP BY s.region ORDER BY receipts DESC;",
+      ],
+      solutionNote: '`SUM(COUNT(*)) OVER ()` sumuje liczby paragonów sześciu regionów. Druga pułapka dzieli przez paragony z całej historii, bo podzapytanie nie widzi warunku na rok.',
+    },
+    {
       id: 'p6.1.3',
       title: 'Paragon kontra sklep',
       difficulty: 2,
@@ -167,6 +256,21 @@ export const lesson61: Lesson = {
         "SELECT receipt_id, store_id, total_amount, ROUND(store_avg, 2) AS store_avg, ROUND(total_amount - store_avg, 2) AS diff FROM (SELECT receipt_id, store_id, total_amount, AVG(total_amount) OVER (PARTITION BY store_id) AS store_avg, issued_at FROM receipts) t WHERE issued_at >= '2026-06-01' AND issued_at < '2026-07-01';",
       ],
       solutionNote: 'Druga pułapka liczy średnią sklepu z całej historii, bo filtr na czerwiec jest dopiero piętro wyżej. Miejsce WHERE zmienia okno.',
+    },
+    {
+      id: 'p6.1.7',
+      title: 'Jak płacą w moim sklepie',
+      difficulty: 3,
+      story: 'Każdy kierownik chce znać strukturę płatności w swoim sklepie, a nie w całej sieci.',
+      task: "Dla paragonów z 2026 roku (`issued_at` od 1 stycznia 2026) zwróć **store_id**, **payment_method**, `receipts` — liczbę paragonów sklepu tą metodą — i `share_in_store` — udział tej metody w liczbie paragonów **tego sklepu** w procentach, zaokrąglony do 1 miejsca. Posortuj po `store_id`, potem po `payment_method`. Tabela: `receipts`.",
+      hints: ['`GROUP BY store_id, payment_method`.', 'Całość sklepu: `SUM(COUNT(*)) OVER (PARTITION BY store_id)`.'],
+      solution: "SELECT store_id, payment_method,\n       COUNT(*) AS receipts,\n       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY store_id), 1) AS share_in_store\nFROM receipts\nWHERE issued_at >= '2026-01-01'\nGROUP BY store_id, payment_method\nORDER BY store_id, payment_method;",
+      ordered: true,
+      wrongSolutions: [
+        "SELECT store_id, payment_method, COUNT(*) AS receipts, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_in_store FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id, payment_method ORDER BY store_id, payment_method;",
+        "SELECT store_id, payment_method, COUNT(*) AS receipts, ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY payment_method), 1) AS share_in_store FROM receipts WHERE issued_at >= '2026-01-01' GROUP BY store_id, payment_method ORDER BY store_id, payment_method;",
+      ],
+      solutionNote: 'W każdym sklepie udziały sumują się do 100%. Pusty `OVER ()` daje udział w całej sieci, a `PARTITION BY payment_method` udział sklepu w danej metodzie.',
     },
     {
       id: 'p6.1.4',

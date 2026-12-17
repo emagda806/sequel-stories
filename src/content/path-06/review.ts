@@ -3,7 +3,7 @@ import type { PathReview } from '../types';
 /** Powtórki ścieżki 6: fiszki składniowe i pytania quizu wybrane do powtórek. */
 export const review06: PathReview = {
   pathId: 6,
-  quiz: ['q6.1.2', 'q6.1.3', 'q6.2.2', 'q6.2.3', 'q6.3.1', 'q6.3.3', 'q6.4.2', 'q6.4.3', 'q6.5.2', 'q6.5.4'],
+  quiz: ['q6.1.3', 'q6.1.8', 'q6.2.2', 'q6.2.3', 'q6.3.1', 'q6.3.3', 'q6.4.2', 'q6.4.3', 'q6.5.2', 'q6.5.4'],
   flashcards: [
     // 6.1 OVER i PARTITION BY
     {
@@ -28,6 +28,22 @@ export const review06: PathReview = {
       front: 'Produkty droższe od średniej swojej kategorii — przy użyciu funkcji okna.',
       answer: 'SELECT product_id, name\nFROM (\n  SELECT product_id, name, list_price,\n         AVG(list_price) OVER (PARTITION BY category_id) AS avg_cat\n  FROM products\n) AS t\nWHERE list_price > avg_cat;',
       why: 'Okno liczy się po WHERE, więc filtruje się je piętro wyżej.',
+      runnable: true,
+    },
+    {
+      id: 'f6.1.4',
+      lessonId: '6.1',
+      front: 'Liczba paragonów każdej metody płatności (`receipts`) i jej udział w liczbie wszystkich paragonów w % (`share_pct`, bez zaokrąglania), jednym zapytaniem.',
+      answer: 'SELECT payment_method,\n       COUNT(*) AS receipts,\n       100.0 * COUNT(*) / SUM(COUNT(*)) OVER () AS share_pct\nFROM receipts\nGROUP BY payment_method;',
+      why: 'Po GROUP BY `COUNT(*) OVER ()` liczy grupy. Wszystkie paragony to suma liczb z grup: `SUM(COUNT(*)) OVER ()`.',
+      runnable: true,
+    },
+    {
+      id: 'f6.1.5',
+      lessonId: '6.1',
+      front: 'Dla każdego sklepu i metody płatności: liczba paragonów (`receipts`) i udział metody w paragonach tego sklepu w % (`share_in_store`, bez zaokrąglania).',
+      answer: 'SELECT store_id, payment_method,\n       COUNT(*) AS receipts,\n       100.0 * COUNT(*) / SUM(COUNT(*)) OVER (PARTITION BY store_id) AS share_in_store\nFROM receipts\nGROUP BY store_id, payment_method;',
+      why: 'PARTITION BY wybiera całość do porównania: tu sklep, nie sieć.',
       runnable: true,
     },
     // 6.2 Rankingi
