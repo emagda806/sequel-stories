@@ -8,6 +8,7 @@ import { useLocalState } from '../ui/hooks';
 import { MapCart } from '../ui/MapCart';
 import { MapProps } from '../ui/MapProps';
 import { OfficeProps } from '../ui/OfficeProps';
+import { MapStoryEntry } from '../ui/StoryProp';
 import '../styles/floor2.css';
 import { Mascot } from '../ui/Mascot';
 import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
@@ -31,6 +32,8 @@ const ESCALATOR_DOWN: Pt = [7, 58];
 const NODES2: Pt[] = [[24, 36], [43, 33], [62, 36], [81, 33], [84, 79], [63, 82], [42, 79]];
 /** Winda na piętro 3: na końcu dolnego rzędu, za alejką 17. */
 const ELEVATOR_UP: Pt = [21, 72];
+/** Tablica z mapą miasta (dodatek „Tosia szuka miejsca na sklep”): na ścianie między regałem a tablicą z wykresem. */
+const STORY_ENTRY: Pt = [20, 1.5];
 
 /** Piętro 3 (rekrutacja): winda w dół z lewej, gabinet pośrodku, ścieżka 18 przed biurkiem. */
 const ELEVATOR_DOWN3: Pt = [9, 58];
@@ -230,6 +233,7 @@ export function MapView() {
             extra={
               <>
                 <MapEscalator direction="down" x={ESCALATOR_DOWN[0]} y={ESCALATOR_DOWN[1]} onClick={() => goTo('1')} />
+                <MapStoryEntry x={STORY_ENTRY[0]} y={STORY_ENTRY[1]} />
                 {FLOOR3.length > 0 && <MapElevator direction="up" x={ELEVATOR_UP[0]} y={ELEVATOR_UP[1]} onClick={() => setLifting(true)} />}
               </>
             }
