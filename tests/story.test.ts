@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { STORIES } from '../src/content/extras/lokalizacja';
 import { PATHS } from '../src/content/paths';
 import { checkAnswer } from '../src/engine/quiz';
-import { emptyProgress, storyXp, XP } from '../src/state/progress';
+import { emptyProgress, storyProgress, storyXp, XP } from '../src/state/progress';
 import { href, parseHash } from '../src/ui/router';
 import { describeAnswer, describeCorrect } from '../src/views/StoryView';
 import type { Answer, Question } from '../src/content/types';
@@ -92,6 +92,16 @@ describe('dodatki-opowieści: podsumowanie, XP i adresy', () => {
       'geo1.2': { ok: false, answer: { kind: 'choice', selected: [1] }, attempts: 2, firstOk: false },
     };
     expect(storyXp(pr)).toBe(XP.storyQuestion);
+  });
+
+  it('postęp dodatku: poprawne, z odpowiedzią i za pierwszym razem', () => {
+    const pr = emptyProgress();
+    pr.story = {
+      'geo1.1': { ok: true, answer: { kind: 'choice', selected: [0] }, attempts: 1, firstOk: true },
+      'geo1.2': { ok: true, answer: { kind: 'choice', selected: [0] }, attempts: 2, firstOk: false },
+      'geo1.3': { ok: false, answer: { kind: 'gap', values: ['POLYGON'] }, attempts: 1, firstOk: false },
+    };
+    expect(storyProgress(STORIES[0], pr)).toEqual({ ok: 2, answered: 3, firstOk: 1, total: questions.length });
   });
 
   it('adresy wstępu, rozdziału i podsumowania', () => {
