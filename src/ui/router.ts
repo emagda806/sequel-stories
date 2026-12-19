@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react';
  *   #/podsumowanie/1           poziom opanowania ścieżki
  *   #/gablota                  półka z odznakami + eksport skills.md
  *   #/powtorki                 dzienna sesja powtórek
+ *   #/dodatek/lokalizacja[/2|/podsumowanie]  dodatek-opowieść: wstęp, rozdział, podsumowanie
  */
 export type Route =
   | { name: 'map' }
@@ -20,7 +21,8 @@ export type Route =
   | { name: 'badges' }
   | { name: 'summary'; pathId: number }
   | { name: 'shelf' }
-  | { name: 'review' };
+  | { name: 'review' }
+  | { name: 'story'; storyId: string; chapter?: number; recap?: boolean };
 
 export function parseHash(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
@@ -43,6 +45,12 @@ export function parseHash(hash: string): Route {
       return { name: 'shelf' };
     case 'powtorki':
       return { name: 'review' };
+    case 'dodatek': {
+      const storyId = parts[1] ?? 'lokalizacja';
+      if (parts[2] === 'podsumowanie') return { name: 'story', storyId, recap: true };
+      const n = Number(parts[2]);
+      return { name: 'story', storyId, chapter: Number.isInteger(n) && n >= 1 ? n : undefined };
+    }
     default:
       return { name: 'map' };
   }
@@ -59,6 +67,7 @@ export function href(r: Route): string {
     case 'summary': return `#/podsumowanie/${r.pathId}`;
     case 'shelf': return '#/gablota';
     case 'review': return '#/powtorki';
+    case 'story': return `#/dodatek/${r.storyId}${r.recap ? '/podsumowanie' : r.chapter ? '/' + r.chapter : ''}`;
   }
 }
 

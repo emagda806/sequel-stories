@@ -11,6 +11,7 @@ import { GablotaView, SummaryView } from './views/MasteryViews';
 import { BadgesView, BossView, ConsoleView } from './views/OtherViews';
 import { PathView } from './views/PathView';
 import { ReviewView } from './views/ReviewView';
+import { StoryView } from './views/StoryView';
 
 type Toast = { id: number; text: string; kind: 'xp' | 'badge' | 'level' };
 
@@ -50,7 +51,7 @@ function Header({ onSchema, schemaOpen }: { onSchema: () => void; schemaOpen: bo
         <span className="logo-sparkle twinkle"><Sprite name="sparkle" size={14} /></span>
       </a>
       <nav className="main-nav">
-        <a className={route.name === 'map' || route.name === 'path' || route.name === 'lesson' || route.name === 'boss' ? 'active' : ''} href="#/">Mapa</a>
+        <a className={route.name === 'map' || route.name === 'path' || route.name === 'lesson' || route.name === 'boss' || route.name === 'story' ? 'active' : ''} href="#/">Mapa</a>
         <a className={route.name === 'console' ? 'active' : ''} href="#/konsola">Konsola</a>
         <a className={route.name === 'badges' ? 'active' : ''} href="#/odznaki">Odznaki</a>
         <a className={route.name === 'review' ? 'active' : ''} href="#/powtorki">Powtórki</a>
@@ -86,7 +87,7 @@ export function App() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [route.name, route.name === 'lesson' ? route.lessonId + route.tab : '']);
+  useEffect(() => { window.scrollTo(0, 0); }, [route.name, route.name === 'lesson' ? route.lessonId + route.tab : route.name === 'story' ? `${route.chapter}${route.recap}` : '']);
 
   return (
     <div className={`app ${schemaOpen ? 'with-schema' : ''}`}>
@@ -101,6 +102,7 @@ export function App() {
         {route.name === 'summary' && <SummaryView pathId={route.pathId} />}
         {route.name === 'shelf' && <GablotaView />}
         {route.name === 'review' && <ReviewView />}
+        {route.name === 'story' && <StoryView storyId={route.storyId} chapter={route.chapter} recap={route.recap} />}
       </main>
       <SchemaPanel open={schemaOpen} onClose={() => setSchemaOpen(false)} />
       <div className="toasts" aria-live="polite">

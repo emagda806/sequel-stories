@@ -1,0 +1,70 @@
+/* ---------- dodatek-opowieść (#/dodatek/…) ---------- */
+.story-view { max-width: 900px; }
+.story-subtitle { font-size: 18px; color: var(--muted); margin: -6px 0 18px; }
+.story-view .story-intro { padding: 16px 20px; margin-bottom: 22px; }
+
+/* spis rozdziałów */
+.story-chapters { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-direction: column; gap: 12px; }
+.story-chapter-item a {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 14px;
+  padding: 10px 14px; margin: 3px; color: var(--text); text-decoration: none; background: var(--paper);
+  box-shadow: var(--frame-thin), 0 5px 0 0 var(--shadow-lav); transition: transform 80ms ease-out;
+}
+.story-chapter-item a:hover { background: var(--pink-light); transform: translateY(-1px); }
+.story-chapter-num {
+  font-family: var(--font-pixel); font-size: 18px; width: 34px; height: 34px; display: grid; place-items: center;
+  background: var(--lav-light); box-shadow: var(--frame-thin);
+}
+.story-chapter-item.current .story-chapter-num { background: var(--pink); }
+.story-chapter-item.done .story-chapter-num { background: var(--mint); }
+.story-chapter-title { font-family: var(--font-pixel); font-size: 17px; }
+.story-chapter-state { color: var(--muted); text-align: right; }
+
+/* sceny: Tosia z lewej, rozmówcy z prawej */
+.story-scenes { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.story-scene { display: flex; align-items: flex-end; gap: 6px; margin: 6px 0 14px; }
+.story-scene.story-right { flex-direction: row-reverse; }
+.story-figure svg { display: block; animation: hop 420ms ease-out; }
+.story-scene .story-bubble { margin-bottom: 22px; }
+.story-scene.story-right .story-bubble { margin: 0 12px 22px 3px; }
+.story-scene.story-right .bubble-tail { left: auto; right: -17px; transform: scaleX(-1); }
+.story-speaker-pomidor .mascot-name { background: var(--pink); }
+.story-speaker-banan .mascot-name { background: var(--butter, #fff3b0); }
+.story-bubble .story-code { margin: 10px 0 6px; font-size: 13.5px; }
+.story-note { color: var(--muted); margin-top: 6px; font-family: var(--font-body, inherit); }
+
+/* podsumowanie */
+.story-recap { display: flex; flex-direction: column; gap: 18px; margin: 18px 0; }
+.story-view .story-recap-item { padding: 14px 18px; }
+.story-recap-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 8px 0 12px; }
+.story-recap-cols > div { min-width: 0; padding: 8px 12px; box-shadow: var(--frame-thin); }
+.story-recap-bad { background: #fff0f3; }
+.story-recap-good { background: var(--mint-light); }
+.story-recap-label { font-family: var(--font-pixel); font-size: 14px; margin-bottom: 6px; }
+.story-recap-bad .story-recap-label { color: var(--bad); }
+.story-recap-good .story-recap-label { color: var(--ok); }
+.story-answer-list { margin: 0; padding-left: 18px; }
+.story-answer-list .inline-code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.story-recap-cols .code-block { margin: 0; font-size: 13px; }
+
+/* wejście z mapy (piętro 2): tablica z mapą miasta na ścianie */
+.map-story { position: absolute; transform: translate(-50%, 0); z-index: 2; }
+.map-story a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); text-decoration: none; }
+.map-story-art { display: block; filter: drop-shadow(3px 3px 0 var(--shadow-lav, #cdb4db)); transition: transform 0.15s; }
+.map-story a:hover .map-story-art, .map-story a:focus-visible .map-story-art { transform: translateY(-3px) rotate(-1deg); }
+.map-story a:focus-visible { outline: 3px dashed var(--text); outline-offset: 4px; }
+.map-story-label {
+  font-family: var(--font-pixel); font-size: 13px; line-height: 1.2; text-align: center;
+  background: var(--butter-light, #fff8d6); padding: 3px 7px 2px; box-shadow: var(--frame-thin);
+}
+
+@media (max-width: 900px) {
+  .map-view .map-story { position: static; transform: none; }
+  .map-view .map-story a { flex-direction: row; gap: 14px; }
+}
+@media (max-width: 600px) {
+  .story-recap-cols { grid-template-columns: 1fr; }
+  .story-chapter-item a { grid-template-columns: auto minmax(0, 1fr); }
+  .story-chapter-state { grid-column: 2; text-align: left; }
+  .story-figure svg { width: 44px; height: auto; }
+}
