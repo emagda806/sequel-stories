@@ -47,7 +47,35 @@ export const lesson62: Lesson = {
       },
       {
         kind: 'pitfall',
-        text: 'Filtr `WHERE rn <= 3` nie może stać w tym samym zapytaniu co ROW_NUMBER (okna liczą się po WHERE). W BigQuery jest skrót `QUALIFY rn <= 3`, w Postgresie potrzebne jest CTE albo podzapytanie.',
+        text: 'Filtr `WHERE rn <= 3` nie może stać w tym samym zapytaniu co ROW_NUMBER (okna liczą się po WHERE). W Postgresie potrzebne jest CTE albo podzapytanie. W BigQuery jest skrót `QUALIFY`, opisany niżej.',
+      },
+      {
+        kind: 'why',
+        title: 'QUALIFY w BigQuery: WHERE dla funkcji okna',
+        text: '`QUALIFY` filtruje wiersze **po** policzeniu funkcji okna. Jest dla okien tym, czym `HAVING` dla agregatów. Dzięki temu „top N w grupie” i „ostatni rekord klienta” piszesz bez CTE.\n\nMa go BigQuery, a także Snowflake, Databricks i DuckDB. **PostgreSQL go nie ma**, dlatego tej aplikacji nie da się na nim uruchomić: przykłady poniżej są tylko do czytania.\n\nKolejność wykonania: FROM → WHERE → GROUP BY → HAVING → **funkcje okna → QUALIFY** → SELECT DISTINCT → ORDER BY → LIMIT.',
+      },
+      {
+        kind: 'syntax',
+        code: "-- PostgreSQL (i każdy SQL): okno w CTE, filtr piętro wyżej\nWITH ranked AS (\n  SELECT store_id, product_id, revenue,\n         ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC, product_id) AS rn\n  FROM store_sales\n)\nSELECT store_id, product_id, revenue FROM ranked WHERE rn <= 3;\n\n-- BigQuery: to samo z QUALIFY\nSELECT store_id, product_id, revenue\nFROM store_sales\nQUALIFY ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC, product_id) <= 3;",
+      },
+      {
+        kind: 'table',
+        headers: ['BigQuery', 'Do czego'],
+        rows: [
+          ['QUALIFY ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY issued_at DESC) = 1', 'ostatni rekord klienta, usuwanie duplikatów'],
+          ['QUALIFY ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC) <= 3', 'top 3 w każdej grupie'],
+          ['QUALIFY RANK() OVER (PARTITION BY category_id ORDER BY list_price DESC) = 1', 'najdroższe w kategorii, z remisami'],
+          ['QUALIFY total_amount > AVG(total_amount) OVER (PARTITION BY store_id)', 'wiersze powyżej średniej swojej grupy'],
+          ['SELECT …, ROW_NUMBER() OVER (…) AS rn … QUALIFY rn = 1', 'okno z aliasem z SELECT, wtedy widać też rn w wyniku'],
+        ],
+      },
+      {
+        kind: 'pitfall',
+        text: '`QUALIFY` nie zmienia tego, co widzi okno: okno liczy się na wierszach po WHERE. `WHERE issued_at >= \'2026-01-01\' QUALIFY ROW_NUMBER() OVER (PARTITION BY card_id ORDER BY issued_at) = 1` daje pierwszy paragon karty **w 2026 roku**, a nie pierwszy w ogóle. Żeby znaleźć karty, których pierwszy zakup był w 2026, ponumeruj wszystkie paragony, a warunek na rok dopisz do QUALIFY: `QUALIFY ROW_NUMBER() OVER (…) = 1 AND issued_at >= \'2026-01-01\'`.',
+      },
+      {
+        kind: 'pitfall',
+        text: 'Z `RANK` albo `DENSE_RANK` filtr `QUALIFY … <= 3` przepuszcza remisy, więc grupa może mieć więcej niż 3 wiersze. Dokładnie N wierszy daje tylko `ROW_NUMBER` z rozstrzygnięciem remisu.',
       },
     ],
   },
@@ -120,6 +148,35 @@ export const lesson62: Lesson = {
         { text: '`… LIMIT 3 PER store_id`', why: 'Nie ma takiej składni.' },
       ],
       explanation: 'W Postgresie QUALIFY nie istnieje — tam CTE z filtrem.',
+    },
+    {
+      id: 'q6.2.8',
+      kind: 'order',
+      prompt: 'BigQuery: ułóż etapy wykonania zapytania z `GROUP BY`, funkcją okna i `QUALIFY`.',
+      items: ['FROM / JOIN', 'WHERE', 'GROUP BY / HAVING', 'funkcje okna', 'QUALIFY', 'ORDER BY / LIMIT'],
+      explanation: 'QUALIFY stoi zaraz po oknach: widzi ich wyniki, a WHERE i HAVING jeszcze nie.',
+    },
+    {
+      id: 'q6.2.9',
+      kind: 'choice',
+      prompt: 'Pewna karta lojalnościowa ma 5 paragonów: 3 z 2025 roku i 2 z 2026 roku. Zapytanie w BigQuery: `SELECT * FROM receipts WHERE issued_at >= \'2026-01-01\' QUALIFY ROW_NUMBER() OVER (PARTITION BY card_id ORDER BY issued_at) = 1`. Który paragon tej karty zwróci?',
+      options: [
+        { text: 'Pierwszy paragon z 2026 roku.', correct: true, why: 'WHERE działa przed oknem, więc numeracja zaczyna się od paragonów z 2026.' },
+        { text: 'Żaden, bo jego pierwszy paragon w ogóle jest z 2025 roku.', why: 'Tak byłoby, gdyby okno liczyło się przed WHERE. Liczy się po nim.' },
+        { text: 'Najwcześniejszy paragon z 2025 roku.', why: 'Paragony z 2025 odpadają w WHERE, zanim powstanie numeracja.' },
+      ],
+      explanation: 'Okno widzi tylko wiersze po WHERE. Pierwszy paragon w ogóle wymagałby filtra na rok dopiero po rankingu: w CTE albo w QUALIFY.',
+    },
+    {
+      id: 'q6.2.10',
+      kind: 'choice',
+      prompt: 'W kategorii 52 dwa najdroższe produkty kosztują po 6,49 zł, a trzeci 5,79 zł. Ile wierszy z tej kategorii zwróci w BigQuery `QUALIFY RANK() OVER (PARTITION BY category_id ORDER BY list_price DESC) = 1`?',
+      options: [
+        { text: '2', correct: true, why: 'Oba produkty po 6,49 zł mają RANK = 1.' },
+        { text: '1', why: 'Jeden wiersz dałby `ROW_NUMBER() = 1`.' },
+        { text: '3', why: 'Produkt za 5,79 zł ma RANK = 3.' },
+      ],
+      explanation: 'QUALIFY z RANK zostawia remisy. Dokładnie jeden wiersz na grupę daje ROW_NUMBER.',
     },
     {
       id: 'q6.2.7',
