@@ -1,4 +1,4 @@
-import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PATHS } from '../content/paths';
 import type { Path } from '../content/types';
 import { pathComplete, pathProgressRatio, useProgress } from '../state/progress';
@@ -8,7 +8,7 @@ import { useLocalState } from '../ui/hooks';
 import { MapCart } from '../ui/MapCart';
 import { MapProps } from '../ui/MapProps';
 import { OfficeProps } from '../ui/OfficeProps';
-import { MapStoryEntry } from '../ui/StoryProp';
+import { MapStoryNode } from '../ui/StoryProp';
 import '../styles/floor2.css';
 import { Mascot } from '../ui/Mascot';
 import { PathReviewMeter, ReviewNote } from '../ui/ReviewWidgets';
@@ -32,8 +32,8 @@ const ESCALATOR_DOWN: Pt = [7, 58];
 const NODES2: Pt[] = [[24, 36], [43, 33], [62, 36], [81, 33], [84, 79], [63, 82], [42, 79]];
 /** Winda na piętro 3: na końcu dolnego rzędu, za alejką 17. */
 const ELEVATOR_UP: Pt = [21, 72];
-/** Tablica z mapą miasta (dodatek „Tosia szuka miejsca na sklep”): na ścianie między regałem a tablicą z wykresem. */
-const STORY_ENTRY: Pt = [20, 1.5];
+/** Dodatek „Tosia szuka miejsca na sklep”: kafelek przy drodze między alejkami 14 i 15. */
+const STORY_NODE: Pt = [93, 55];
 
 /** Piętro 3 (rekrutacja): winda w dół z lewej, gabinet pośrodku, ścieżka 18 przed biurkiem. */
 const ELEVATOR_DOWN3: Pt = [9, 58];
@@ -86,7 +86,7 @@ function useBoardScale() {
 }
 
 /** Plansza piętra: droga, dekoracje, wózek i węzły ścieżek; `extra` — elementy dodatkowe (schody). */
-function Board({ paths, nodes, road, decor, extra, withProps, office, interview }: { paths: Path[]; nodes: Pt[]; road: Pt[]; decor: Decor[]; extra: ReactNode; withProps?: boolean; office?: boolean; interview?: boolean }) {
+function Board({ paths, nodes, road, decor, extra, withProps, office, interview, after }: { paths: Path[]; nodes: Pt[]; road: Pt[]; decor: Decor[]; extra: ReactNode; withProps?: boolean; office?: boolean; interview?: boolean; after?: { pathId: number; node: ReactNode } }) {
   const progress = useProgress();
   const firstOpen = paths.findIndex((p) => p.lessons.length > 0 && !pathComplete(p, progress));
   // wózek stoi przy alejce, którą teraz przerabiasz (gdy wszystko ukończone — przy ostatniej dostępnej)
@@ -146,13 +146,16 @@ function Board({ paths, nodes, road, decor, extra, withProps, office, interview 
           </>
         );
         return (
-          <div key={p.id} role="listitem" className={`map-node node-${state}`} style={{ left: `${x}%`, top: `${y}%` }}>
+          <Fragment key={p.id}>
+          <div role="listitem" className={`map-node node-${state}`} style={{ left: `${x}%`, top: `${y}%` }}>
             {available ? (
               <a href={href({ name: 'path', pathId: p.id })} title={p.subtitle}>{content}</a>
             ) : (
               <div title={`${p.subtitle} — w przygotowaniu`}>{content}</div>
             )}
           </div>
+          {after?.pathId === p.id && after.node}
+          </Fragment>
         );
       })}
     </div>
@@ -230,10 +233,10 @@ export function MapView() {
             road={road2}
             decor={[]}
             office
+            after={{ pathId: 14, node: <MapStoryNode x={STORY_NODE[0]} y={STORY_NODE[1]} /> }}
             extra={
               <>
                 <MapEscalator direction="down" x={ESCALATOR_DOWN[0]} y={ESCALATOR_DOWN[1]} onClick={() => goTo('1')} />
-                <MapStoryEntry x={STORY_ENTRY[0]} y={STORY_ENTRY[1]} />
                 {FLOOR3.length > 0 && <MapElevator direction="up" x={ELEVATOR_UP[0]} y={ELEVATOR_UP[1]} onClick={() => setLifting(true)} />}
               </>
             }

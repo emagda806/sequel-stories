@@ -47,24 +47,21 @@
 .story-answer-list .inline-code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .story-recap-cols .code-block { margin: 0; font-size: 13px; }
 
-/* wejście z mapy (piętro 2): tablica z mapą miasta na ścianie */
-.map-story { position: absolute; transform: translate(-50%, 0); z-index: 2; }
-.map-story a { display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--text); text-decoration: none; }
-.map-story-art { display: block; filter: drop-shadow(3px 3px 0 var(--shadow-lav, #cdb4db)); transition: transform 0.15s; }
-.map-story a:hover .map-story-art, .map-story a:focus-visible .map-story-art { transform: translateY(-3px) rotate(-1deg); }
-.map-story a:focus-visible { outline: 3px dashed var(--text); outline-offset: 4px; }
-.map-story-label {
-  font-family: var(--font-pixel); font-size: 13px; line-height: 1.2; text-align: center;
-  background: var(--butter-light, #fff8d6); padding: 3px 7px 2px; box-shadow: var(--frame-thin);
-}
+/* kafelek dodatku na planszy piętra 2 (w stylu alejki) */
+.map-story-node .story-sign { background: var(--butter); }
+.map-story-node .node-tile { background: var(--butter-light); }
 
-@media (max-width: 900px) {
-  .map-view .map-story { position: static; transform: none; }
-  .map-view .map-story a { flex-direction: row; gap: 14px; }
-}
 @media (max-width: 600px) {
   .story-recap-cols { grid-template-columns: 1fr; }
   .story-chapter-item a { grid-template-columns: auto minmax(0, 1fr); }
   .story-chapter-state { grid-column: 2; text-align: left; }
   .story-figure svg { width: 44px; height: auto; }
 }
+
+/* osiągnięcie dodatku w Gablocie */
+.story-shelf { margin: 8px 0 24px; }
+.story-shelf h2 { font-size: 20px; margin-bottom: 8px; }
+.story-medal { display: grid; place-items: center; width: 96px; height: 96px; margin: 0 auto; background: var(--lav-light); box-shadow: var(--frame-thin), 0 5px 0 0 var(--shadow-lav); transition: transform 0.12s steps(2); }
+.story-achievement.is-earned .story-medal { background: var(--butter-light); box-shadow: var(--frame), 0 5px 0 0 var(--butter-deep); }
+.story-achievement.is-gold .story-medal { background: var(--butter); }
+a.story-achievement:hover .story-medal, a.story-achievement:focus-visible .story-medal { transform: translateY(-4px); }
