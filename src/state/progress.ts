@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { PATHS } from '../content/paths';
 import type { Answer, Lesson, Path, Problem } from '../content/types';
+import type { Story } from '../content/extras/story';
 import { REVIEWS } from '../content/review';
 import { isoDay, syncRecords, type PathRecord } from '../engine/mastery';
 import { applyGrade, buildSession, syncReview, type ReviewGrade, type ReviewState } from '../engine/review';
@@ -80,6 +81,13 @@ export function totalXp(paths: Path[], pr: Progress): number {
   let xp = 0;
   for (const path of paths) xp += Math.max(pathXp(path, pr), pr.pathRecords?.[String(path.id)]?.xp ?? 0);
   return xp + storyXp(pr);
+}
+
+/** Postęp dodatku: poprawne (ostatnia odpowiedź), z odpowiedzią, poprawne za pierwszym razem, wszystkie pytania. */
+export function storyProgress(story: Story, pr: Progress) {
+  const qs = story.chapters.flatMap((c) => c.quiz);
+  const got = qs.map((q) => pr.story?.[q.id]).filter((a) => !!a);
+  return { ok: got.filter((a) => a!.ok).length, answered: got.length, firstOk: got.filter((a) => a!.firstOk).length, total: qs.length };
 }
 
 /** XP z dodatków-opowieści. */
