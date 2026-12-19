@@ -32,6 +32,8 @@ podpowiedzi i rozwiązanie wzorcowe z komentarzem.
 Na parterze jest składnia SQL. Na drugim piętrze są analizy, o które prosi biznes.
 Na trzecim czeka rozmowa rekrutacyjna: rundy na czas i finał u prezesa.
 
+Na drugim piętrze wisi też tablica z mapą miasta. To dodatek „Tosia szuka miejsca na sklep”: opowieść o geografii w BigQuery (punkty, odległości, złączenia przestrzenne). Zamiast karty składni są krótkie sceny, po każdym rozdziale jest kilka pytań, a na końcu lista złych odpowiedzi do poprawienia.
+
 | Piętro 2: analityczka w akcji | Piętro 3: rekrutacja |
 |---|---|
 | ![Piętro 2](docs/screenshots/map-floor2.png) | ![Piętro 3](docs/screenshots/map-floor3.png) |
