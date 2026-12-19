@@ -103,7 +103,7 @@ export const lesson113: Lesson = {
     {
       id: 'q11.3.2',
       kind: 'choice',
-      prompt: 'Obrót sieci w I półroczu 2026 jest o 5,8% wyższy niż rok wcześniej, a obrót LFL — o 1,8% niższy. Jak to możliwe?',
+      prompt: 'Sklep 8 otwarto 1 września 2025, a sklep 5 był w lutym 2026 zamknięty na remont. Obrót sieci w I półroczu 2026 jest o 5,8% wyższy niż rok wcześniej, a obrót LFL — o 1,8% niższy. Jak to możliwe?',
       options: [
         { text: 'Cały wzrost i więcej daje nowy sklep 8; te same sklepy sprzedają trochę mniej.', correct: true, why: 'Sklep 8 dodał ok. 13,9 tys. zł, którego rok wcześniej nie było.' },
         { text: 'To błąd w obliczeniach — LFL nie może być ujemny przy wzroście sieci.', why: 'Może: nowe sklepy potrafią przykryć spadek w starych.' },
