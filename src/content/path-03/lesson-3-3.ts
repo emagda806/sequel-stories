@@ -129,7 +129,7 @@ export const lesson33: Lesson = {
       kind: 'choice',
       prompt: 'Które zdanie o `HAVING` bez `GROUP BY` jest prawdziwe?',
       options: [
-        { text: 'Jest dozwolone — cała tabela to wtedy jedna grupa, a wynik ma 0 albo 1 wiersz.', correct: true, why: 'Np. `SELECT COUNT(*) FROM receipts HAVING COUNT(*) > 10000` zwróci zero wierszy.' },
+        { text: 'Jest dozwolone — cała tabela to wtedy jedna grupa, a wynik ma 0 albo 1 wiersz.', correct: true, why: 'Tabela `receipts` ma 8893 paragony. `SELECT COUNT(*) FROM receipts HAVING COUNT(*) > 10000` zwróci więc zero wierszy, a z `HAVING COUNT(*) > 1000` jeden wiersz z liczbą 8893.' },
         { text: 'Zawsze kończy się błędem.', why: 'Standard SQL i Postgres na to pozwalają.' },
         { text: 'Działa jak WHERE.', why: 'HAVING nadal filtruje grupę (tu jedną), nie pojedyncze wiersze.' },
       ],
