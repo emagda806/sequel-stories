@@ -15,7 +15,7 @@ Zapytania wykonują się na prawdziwym Postgresie, który działa w całości w 
 Baza ma 29 tabel i półtora roku danych. Wynik jest porównywany z rozwiązaniem wzorcowym,
 więc od razu wiesz, czy zapytanie jest poprawne, a nie tylko czy się wykonało.
 
-**W liczbach:** 18 ścieżek, 77 lekcji, 336 zadań, 567 pytań w quizach, 284 fiszki.
+**W liczbach:** 18 ścieżek, 77 lekcji, 336 zadań, 570 pytań w quizach, 285 fiszek.
 
 ### Od składni do analizy
 
