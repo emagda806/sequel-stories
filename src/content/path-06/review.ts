@@ -78,6 +78,13 @@ export const review06: PathReview = {
       answer: 'SELECT *\nFROM store_sales\nQUALIFY ROW_NUMBER() OVER (PARTITION BY store_id ORDER BY revenue DESC) <= 3;',
       why: 'QUALIFY filtruje po funkcjach okna; w Postgresie go nie ma.',
     },
+    {
+      id: 'f6.2.5',
+      lessonId: '6.2',
+      front: 'BigQuery: ostatni paragon (`issued_at`) każdej karty (`card_id`) z tabeli `receipts`, bez CTE, dokładnie jeden wiersz na kartę.',
+      answer: 'SELECT *\nFROM receipts\nWHERE card_id IS NOT NULL\nQUALIFY ROW_NUMBER() OVER (PARTITION BY card_id ORDER BY issued_at DESC, receipt_id DESC) = 1;',
+      why: 'QUALIFY = WHERE dla okien. ROW_NUMBER z rozstrzygnięciem remisu daje dokładnie jeden wiersz.',
+    },
     // 6.3 LAG / LEAD
     {
       id: 'f6.3.1',
