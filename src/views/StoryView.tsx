@@ -326,7 +326,7 @@ function Recap({ story }: { story: Story }) {
             ? `Dobrze: ${okCount} z ${all.length}. Poniżej pytania, w których ostatnia odpowiedź była zła: Twoja odpowiedź, poprawna i dlaczego.`
             : unanswered
               ? `Na razie bez złych odpowiedzi. Zostało ${unanswered} pytań bez odpowiedzi.`
-              : `Wszystkie ${all.length} odpowiedzi poprawne. Sklep ma lokalizację, a Ty komplet!`}
+              : `Wszystkie ${all.length} odpowiedzi poprawne. Sklep ma lokalizację, a w Gablocie czeka osiągnięcie Lokalizatorka!`}
         </p>
       </Mascot>
       {wrong.length > 0 && (

@@ -7,6 +7,7 @@ import { Mascot } from '../ui/Mascot';
 import { loadTimerRecord, mmss } from '../ui/LessonTimer';
 import { BADGE_ART, ProductBadge } from '../ui/ProductBadge';
 import { href } from '../ui/router';
+import { StoryShelf } from '../ui/StoryProp';
 import { Window } from '../ui/Window';
 import '../styles/mastery.css';
 
@@ -180,6 +181,8 @@ export function GablotaView() {
           </div>
         ))}
       </div>
+
+      <StoryShelf />
 
       <Window title="Eksport do skills.md" icon="receipt">
         <p className="small">Jedna linia na ukończoną ścieżkę, z najlepszym wynikiem. Wklej do swojego pliku skills.md.</p>
