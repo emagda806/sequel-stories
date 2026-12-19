@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { PATHS } from '../content/paths';
-import type { Lesson, Path, Problem } from '../content/types';
+import type { Answer, Lesson, Path, Problem } from '../content/types';
 import { REVIEWS } from '../content/review';
 import { isoDay, syncRecords, type PathRecord } from '../engine/mastery';
 import { applyGrade, buildSession, syncReview, type ReviewGrade, type ReviewState } from '../engine/review';
@@ -30,6 +30,16 @@ export interface Progress {
   pathRecords?: Record<string, PathRecord>;
   /** Powtórki: odstępy, terminy, historia odpowiedzi, dzisiejsza sesja. */
   review?: ReviewState;
+  /** Dodatki-opowieści: ostatnia odpowiedź na każde pytanie (klucz = id pytania). */
+  story?: Record<string, StoryAnswer>;
+}
+
+export interface StoryAnswer {
+  ok: boolean;
+  answer: Answer;
+  attempts: number;
+  /** Czy pierwsza odpowiedź była poprawna. */
+  firstOk: boolean;
 }
 
 const KEY = 'sequel-stories:progress:v1';
@@ -41,6 +51,8 @@ export const XP = {
   quiz: 50,
   problem: { 1: 20, 2: 35, 3: 50 } as Record<1 | 2 | 3, number>,
   boss: 150,
+  /** Za każde pytanie dodatku z poprawną (ostatnią) odpowiedzią. */
+  storyQuestion: 10,
   /** Gdy rozwiązanie odsłonięto przed własnym rozwiązaniem. */
   revealedFactor: 0.25,
 };
@@ -67,8 +79,11 @@ export function pathXp(path: Path, pr: Progress): number {
 export function totalXp(paths: Path[], pr: Progress): number {
   let xp = 0;
   for (const path of paths) xp += Math.max(pathXp(path, pr), pr.pathRecords?.[String(path.id)]?.xp ?? 0);
-  return xp;
+  return xp + storyXp(pr);
 }
+
+/** XP z dodatków-opowieści. */
+export const storyXp = (pr: Progress) => Object.values(pr.story ?? {}).filter((a) => a.ok).length * XP.storyQuestion;
 
 /**
  * Poziomy rozłożone na cały kurs (ok. 1100 XP na ścieżkę, ok. 11 000 XP łącznie).
@@ -193,6 +208,16 @@ export function recordQuiz(lessonId: string, ratio: number, passed: boolean) {
           first: prev ? prev.first : ratio,
         },
       },
+    };
+  });
+}
+
+export function recordStoryAnswer(questionId: string, answer: Answer, ok: boolean) {
+  updateProgress((p) => {
+    const prev = p.story?.[questionId];
+    return {
+      ...p,
+      story: { ...p.story, [questionId]: { ok, answer, attempts: (prev?.attempts ?? 0) + 1, firstOk: prev ? prev.firstOk : ok } },
     };
   });
 }
